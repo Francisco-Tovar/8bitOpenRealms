@@ -1,0 +1,58 @@
+[gd_scene load_steps=3 format=3 uid="uid://mainscene123"]
+
+[ext_resource type="Shader" path="res://src/Shaders/CRT.gdshader" id="1_crt"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("1_crt")
+shader_parameter/scanline_count = 256.0
+shader_parameter/scanline_strength = 0.3
+shader_parameter/aberration_amount = 1.0
+
+[node name="Main" type="Node"]
+
+[node name="Background" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="UILayer" type="CanvasLayer" parent="."]
+
+[node name="GameLayer" type="CanvasLayer" parent="."]
+
+[node name="TubeContainer" type="SubViewportContainer" parent="GameLayer"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -128.0
+offset_top = -128.0
+offset_right = 128.0
+offset_bottom = 128.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GameViewport" type="SubViewport" parent="GameLayer/TubeContainer"]
+disable_3d = true
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(256, 256)
+render_target_update_mode = 4
+
+[node name="WorldRoot" type="Node2D" parent="GameLayer/TubeContainer/GameViewport"]
+
+[node name="PostProcessingLayer" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="CRTOverlay" type="ColorRect" parent="PostProcessingLayer"]
+material = SubResource("ShaderMaterial_crt")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
