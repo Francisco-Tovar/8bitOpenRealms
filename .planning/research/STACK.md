@@ -3,7 +3,7 @@
 ## Recommended Stack: Godot 4.x (GDScript)
 
 ### Core Components
-- **Engine**: Godot 4.3+ for modern 2D performance and improved tilemap systems.
+- **Engine**: Godot 4.6.2 for modern 2D performance and improved tilemap systems.
 - **Language**: GDScript (Native performance is sufficient for Bullet Hell with optimization).
 - **Rendering**: 
   - **Viewport**: 256x256 base resolution with "Integer Scaling" enabled to prevent pixel shimmering.
