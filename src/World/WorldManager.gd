@@ -53,3 +53,7 @@ func _recalculate_active_chunks() -> void:
             
             # Example: Load state from chunk_memory
             # if chunk_memory.has(pos): new_chunk.load_state(chunk_memory[pos])
+            
+    if StatBus:
+        StatBus.map_updated.emit(active_chunks)
+
