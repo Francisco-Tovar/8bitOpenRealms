@@ -1,5 +1,5 @@
 63f7b34db8d8cdea90c76aacccf841ec
-::res://::1776049121
+::res://::1776092356
 ::res://src/::1776050225
 Main.tscn::PackedScene::842776023628497674::1776058137::0::1::::<><><>0<>0<><>::res://src/Shaders/CRT.gdshader<>res://src/Player/Player.tscn<>res://src/UI/ChassisLayout.tscn
 ::res://src/Assets/::1776058881
@@ -223,7 +223,7 @@ Tilesheet.txt::TextFile::-1::1657053480::0::1::::<><><>0<>0<><>::
 ::res://src/Assets/kenney_tiny-dungeon/Tilemap/::1776037340
 tilemap.png::CompressedTexture2D::6043768192387057875::1657054868::1776037340::1::::<><><>0<>0<>3c34adbb80926207d53a48eac9999369<>res://.godot/imported/tilemap.png-3acac75d210a95a0481240f0d3ac3877.ctex::
 tilemap_packed.png::CompressedTexture2D::688269972844900287::1657054868::1776037340::1::::<><><>0<>0<>80255f5cf627c47ab33fc7d7f0f04898<>res://.godot/imported/tilemap_packed.png-24d26f34ec3e29fccfd7ebd0c155ca6b.ctex::
-::res://src/Assets/kenney_tiny-dungeon/Tiles/::1776060707
+::res://src/Assets/kenney_tiny-dungeon/Tiles/::1776060903
 tile_0000.png::CompressedTexture2D::5130670441001473471::1657054867::1776037340::1::::<><><>0<>0<>879647568f6cd618401a2cb060721f09<>res://.godot/imported/tile_0000.png-df40861dcdddb97172d7ca08c4e2609a.ctex::
 tile_0001.png::CompressedTexture2D::4541835699207190692::1657054867::1776037340::1::::<><><>0<>0<>2a39f21825672ac56e6d520db52625d6<>res://.godot/imported/tile_0001.png-5c3bc5257d8dde2942790879f11330d8.ctex::
 tile_0002.png::CompressedTexture2D::5984557900017045184::1657054867::1776037340::1::::<><><>0<>0<>07c4824210bb55df096ed7075a73688d<>res://.godot/imported/tile_0002.png-02129501288d53e42ddf2ce72a0059f6.ctex::
@@ -646,9 +646,9 @@ tile_0131.png::CompressedTexture2D::6662861997487913393::1673525845::1776037338:
 AudioManager.gd::GDScript::3248542175766731084::1776036181::0::1::::<>Node<><>0<>0<><>::
 BulletManager.gd::GDScript::710779744142521197::1776058295::0::1::::<>Node2D<><>0<>0<><>::
 StatBus.gd::GDScript::5307042830480249373::1776051789::0::1::::<>Node<><>0<>0<><>::
-::res://src/Enemies/::1776050694
+::res://src/Enemies/::1776061654
 EnemyBase.gd::GDScript::8543037789358210335::1776059040::0::1::::<>CharacterBody2D<><>0<>0<><>::
-EnemyBase.tscn::PackedScene::307857844982281370::1776059324::0::1::::<><><>0<>0<><>::res://src/Enemies/EnemyBase.gd<>uid://cbnc3u0fl36nm::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0110.png
+EnemyBase.tscn::PackedScene::307857844982281370::1776061654::0::1::::<><><>0<>0<><>::uid://dtykt4m4k5tt4::::res://src/Enemies/EnemyBase.gd<>uid://cbnc3u0fl36nm::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0110.png
 LootOrb.gd::GDScript::3318678927384862226::1776040724::0::1::::<>Area2D<><>0<>0<><>::
 LootOrb.tscn::PackedScene::693653372169522::1776040743::0::1::::<><><>0<>0<><>::res://src/Enemies/LootOrb.gd<>uid://xmvy8i8x7g7g::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0089.png
 ::res://src/Items/::1776050288
