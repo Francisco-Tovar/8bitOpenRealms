@@ -1,24 +1,30 @@
 extends Control
 
+var tex_off = load("res://src/Assets/switchOFF.png")
+var tex_on = load("res://src/Assets/switchON.png")
+
 @onready var hp_meter = $VUMeter_HP
 @onready var stamina_meter = $VUMeter_Stamina
-@onready var ammo_container = $AmmoBox/HBoxContainer
+@onready var ammo_container = $AmmoBox/AmmoGrid
 var artifact_tween: Tween = null
 
 func _ready():
 	if StatBus:
 		StatBus.hp_changed.connect(_on_hp_changed)
 		StatBus.stamina_changed.connect(_on_stamina_changed)
+		StatBus.ammo_changed.connect(_on_ammo_changed)
+		StatBus.gold_changed.connect(_on_gold_changed)
 		StatBus.artifact_equipped.connect(_on_artifact_equipped)
 		StatBus.session_fail.connect(func(): _on_artifact_equipped(false))
 		StatBus.map_updated.connect(_on_map_updated)
 	
-	# Initial setup for ammo pips (6)
-	for i in range(6):
+	# Initial setup for ammo pips (20)
+	for i in range(20):
 		var pip = TextureRect.new()
-		pip.texture = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0114.png")
+		pip.texture = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0103.png")
 		pip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pip.custom_minimum_size = Vector2(8, 8)
+		pip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pip.custom_minimum_size = Vector2(24, 24)
 		ammo_container.add_child(pip)
 
 func _on_hp_changed(current, max_val):
@@ -33,17 +39,16 @@ func _on_ammo_changed(current, max_val):
 		ammo_container.get_child(i).visible = (i < ammo_count)
 
 func _on_artifact_equipped(is_equipped: bool):
-	if artifact_tween:
-		artifact_tween.kill()
-		
-	if has_node("ArtifactSwitch/Glow"):
-		$ArtifactSwitch/Glow.visible = is_equipped
-		if is_equipped:
-			artifact_tween = create_tween().set_loops()
-			artifact_tween.tween_property($ArtifactSwitch/Glow, "modulate:a", 0.8, 1.0)
-			artifact_tween.tween_property($ArtifactSwitch/Glow, "modulate:a", 0.2, 1.0)
-		else:
-			$ArtifactSwitch/Glow.modulate.a = 0.5
+	if has_node("ArtifactSwitch"):
+		$ArtifactSwitch.texture = tex_on if is_equipped else tex_off
+
+var _current_gold: int = 0
+
+func _on_gold_changed(amount: int):
+	_current_gold = amount
+	if has_node("GoldDisplay"):
+		# Retro style padding with zeros and "G:" prefix
+		$GoldDisplay.text = "G: %06d" % amount
 
 func _process(_delta):
 	if WorldManager and has_node("CoordLabel"):

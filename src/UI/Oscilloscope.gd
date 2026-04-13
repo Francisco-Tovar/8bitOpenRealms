@@ -1,6 +1,7 @@
 extends Control
 
 var _active_chunks: Dictionary = {}
+const LCD_FONT = preload("res://src/Assets/fonts/DSEG7-Classic/DSEG7Classic-Regular.ttf")
 
 func _ready() -> void:
 	if StatBus:
@@ -40,6 +41,14 @@ func _draw() -> void:
 		if draw_pos.distance_to(center) < radar_radius:
 			draw_circle(draw_pos, 2, Color.LIME_GREEN)
 
+	# Draw Gold (Yellow Dots)
+	var gold_items = get_tree().get_nodes_in_group("gold")
+	for coin in gold_items:
+		var diff = coin.global_position - player_pos
+		var draw_pos = center + (diff * scale_factor)
+		if draw_pos.distance_to(center) < radar_radius:
+			draw_circle(draw_pos, 2, Color.GOLD)
+
 	
 	# Draw portal tracking
 	if WorldManager and WorldManager.portal_spawned:
@@ -59,7 +68,7 @@ func _draw() -> void:
 				draw_circle(edge_pos, 4, Color(0, 1, 1, blink))
 			else:
 				draw_rect(Rect2(raw_pos - Vector2(4,4), Vector2(8, 8)), Color.CYAN)
-				draw_string(get_theme_font("font"), raw_pos + Vector2(10, 0), "EXIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.CYAN)
+				draw_string(LCD_FONT, raw_pos + Vector2(10, 0), "EXIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.CYAN)
 
 	# Draw player (The Radar Sweep Heartbeat)
 	var p_pulse = 0.8 + sin(Time.get_ticks_msec() * 0.005) * 0.2

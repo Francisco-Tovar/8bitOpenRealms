@@ -7,3 +7,4 @@ signal map_updated(active_chunks: Dictionary)
 signal artifact_equipped(is_active: bool)
 signal session_win
 signal session_fail
+signal gold_changed(amount: int)

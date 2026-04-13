@@ -90,6 +90,7 @@ var grid_pos: Vector2i = Vector2i.ZERO
 var map_layer: TileMapLayer
 var static_body: StaticBody2D
 var enemy_scene = preload("res://src/Enemies/EnemyBase.tscn")
+var artifact_scene = preload("res://src/Items/ArtifactItem.tscn")
 
 # Logical Buffer
 var logical_grid: Array = []
@@ -139,6 +140,7 @@ func initialize(pos: Vector2i) -> void:
 	_generate_from_pattern()
 	_generate_collisions()
 	_spawn_enemies()
+	_spawn_relic()
 
 func _generate_from_pattern() -> void:
 	
@@ -255,3 +257,14 @@ func _on_enemy_died(id: String):
 	if WorldManager and not WorldManager.session_killed_enemies.has(id):
 		WorldManager.session_killed_enemies.append(id)
 		print("WorldManager: Tracked death of ", id)
+
+func _spawn_relic():
+	if not artifact_scene: return
+	
+	# Spawn SPECIFICALLY in the second chunk (1, 0) for testing
+	if grid_pos == Vector2i(1, 0):
+		# We use get_first_floor_pos to ensure it's not in a wall
+		var relic = artifact_scene.instantiate()
+		relic.global_position = get_first_floor_pos()
+		get_parent().add_child(relic)
+		print("WorldChunk: TEST RELIC SPAWNED in second room (1,0)!")

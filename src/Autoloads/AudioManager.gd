@@ -1,20 +1,76 @@
 extends Node
 
 var _sfx_pool : Array[AudioStreamPlayer] = []
-var _pool_size : int = 8
+var _pool_size : int = 12
+var _music_player: AudioStreamPlayer
+
+# Preload assets
+var sfx_player_shoot = preload("res://src/Assets/sound/playershoot.wav")
+var sfx_enemy_shoot = preload("res://src/Assets/sound/enemyshoot.wav")
+var sfx_hit = preload("res://src/Assets/sound/hitHurt.wav")
+var sfx_potion = preload("res://src/Assets/sound/potion.wav")
+var sfx_pickup = preload("res://src/Assets/sound/pickupCoin.wav")
+var sfx_dash = preload("res://src/Assets/sound/dash.wav")
+var sfx_relic = preload("res://src/Assets/relicpickup.wav")
+var bgm_track = preload("res://src/Assets/bgm/robloxeur-pixel-245147.mp3")
 
 func _ready():
-    # Initialize basic pool of audio players for UI/overlap sounds
-    for i in range(_pool_size):
-        var player = AudioStreamPlayer.new()
-        add_child(player)
-        _sfx_pool.append(player)
+	process_mode = PROCESS_MODE_ALWAYS
+	
+	# Initialize music player
+	_music_player = AudioStreamPlayer.new()
+	add_child(_music_player)
+	_music_player.stream = bgm_track
+	_music_player.volume_db = -10.0
+	_music_player.play()
+	
+	# Initialize pool of audio players for SFX
+	for i in range(_pool_size):
+		var player = AudioStreamPlayer.new()
+		add_child(player)
+		_sfx_pool.append(player)
+
+func _get_idle_player() -> AudioStreamPlayer:
+	for player in _sfx_pool:
+		if not player.playing:
+			return player
+	return _sfx_pool[0] # Fallback override
+
+func play_player_shoot():
+	var p = _get_idle_player()
+	p.stream = sfx_player_shoot
+	p.play()
+
+func play_enemy_shoot():
+	var p = _get_idle_player()
+	p.stream = sfx_enemy_shoot
+	p.play()
+
+func play_hit():
+	var p = _get_idle_player()
+	p.stream = sfx_hit
+	p.play()
+
+func play_potion():
+	var p = _get_idle_player()
+	p.stream = sfx_potion
+	p.play()
+
+func play_pickup():
+	var p = _get_idle_player()
+	p.stream = sfx_pickup
+	p.play()
+
+func play_dash():
+	var p = _get_idle_player()
+	p.stream = sfx_dash
+	p.play()
+
+func play_relic():
+	var p = _get_idle_player()
+	p.stream = sfx_relic
+	p.play()
 
 func play_tactile_clack():
-    # Placeholder: Look for a free player
-    for player in _sfx_pool:
-        if not player.playing:
-            # player.stream = preload("res://assets/sfx/clack.wav") # wait for real asset
-            # player.play()
-            print("AudioManager: [PLAY TACTILE CLACK]")
-            return
+	# Keep legacy for compatibility but could use pickup sound
+	play_pickup()

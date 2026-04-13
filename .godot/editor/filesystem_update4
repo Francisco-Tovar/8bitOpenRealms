@@ -1,12 +1,10 @@
+res://src/Autoloads/AudioManager.gd
 res://src/Autoloads/StatBus.gd
 res://src/Enemies/EnemyBase.gd
+res://src/Player/Player.gd
 res://src/UI/ChassisLayout.gd
+res://src/UI/Oscilloscope.gd
+res://src/UI/ChassisLayout.tscn
 res://src/World/WorldChunk.gd
 res://src/World/WorldManager.gd
-res://src/World/ExtractionPortal.tscn
-res://src/Items/ArtifactItem.tscn
-res://src/World/ExtractionPortal.gd
-res://src/UI/Oscilloscope.gd
-res://src/UI/VUMeter.tscn
-res://src/UI/ChassisLayout.tscn
-res://src/Items/HealthPotion.gd
+res://src/Items/ArtifactItem.gd

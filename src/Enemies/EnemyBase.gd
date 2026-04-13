@@ -12,6 +12,7 @@ var fire_rate = 1.0
 var player_ref: Node2D = null
 var potion_small = preload("res://src/Items/HealthPotion_Small.tscn")
 var potion_large = preload("res://src/Items/HealthPotion_Large.tscn")
+var gold_coin_scene = preload("res://src/Items/GoldCoin.tscn")
 
 func _ready():
 	add_to_group("enemies")
@@ -72,6 +73,7 @@ func _fire_pattern():
 	
 	var dir = (player_ref.global_position - global_position).normalized()
 	if BulletManager:
+		AudioManager.play_enemy_shoot()
 		BulletManager.spawn_bullet(global_position, dir, 100.0, false, 3.0)
 
 func take_damage(amount: float):
@@ -85,9 +87,17 @@ func take_damage(amount: float):
 		_die()
 		
 func _die():
+	# Health Potion Drop
 	if randf() < 0.15: # 15% total drop chance
 		var pot_scene = potion_small if randf() < 0.75 else potion_large # 75% small, 25% large
 		var pot = pot_scene.instantiate()
 		pot.global_position = global_position
 		get_parent().add_child(pot)
+	
+	# Gold Coin Drop
+	if randf() < 0.40: # 40% chance for gold
+		var coin = gold_coin_scene.instantiate()
+		coin.global_position = global_position
+		get_parent().add_child(coin)
+		
 	queue_free()

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://vu123"]
 
 [ext_resource type="Script" uid="uid://chwr6txf3yki2" path="res://src/UI/VUMeter.gd" id="1_vugd"]
+[ext_resource type="FontFile" path="res://src/Assets/fonts/DSEG7-Classic/DSEG7Classic-Regular.ttf" id="2_dseg"]
 
 [node name="VUMeter" type="Control" unique_id=794975876]
 layout_mode = 3
@@ -38,5 +39,7 @@ anchor_right = 1.0
 offset_bottom = 23.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = ExtResource("2_dseg")
+theme_override_font_sizes/font_size = 14
 text = "STAM"
 horizontal_alignment = 1

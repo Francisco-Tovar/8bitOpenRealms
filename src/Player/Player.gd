@@ -14,18 +14,21 @@ var max_stamina: float = 100.0
 var stamina_regen: float = 30.0 # per second
 var dodge_cost: float = 40.0
 
-var ammo: float = 6.0
-var max_ammo: float = 6.0
+var ammo: float = 20.0
+var max_ammo: float = 20.0
 var ammo_regen_rate: float = 1.0 # 1 per second
 
 var hp: float = 100.0
 var max_hp: float = 100.0
+var gold: int = 0
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 func _ready():
 	add_to_group("player")
 	StatBus.hp_changed.emit(hp, max_hp)
+	StatBus.gold_changed.emit(gold)
+	StatBus.ammo_changed.emit(ammo, max_ammo)
 
 func _process(delta: float) -> void:
 	# Regenerate Stamina
@@ -35,15 +38,17 @@ func _process(delta: float) -> void:
 		StatBus.stamina_changed.emit(stamina, max_stamina)
 	
 	# Regenerate Ammo
-	var old_ammo = ammo
 	if ammo < max_ammo:
+		var old_ammo_floor = floor(ammo)
 		ammo = min(max_ammo, ammo + ammo_regen_rate * delta)
-	if floor(ammo) != floor(old_ammo) or ammo == max_ammo:
-		StatBus.ammo_changed.emit(ammo, max_ammo)
+		if floor(ammo) != old_ammo_floor:
+			StatBus.ammo_changed.emit(ammo, max_ammo)
 
 func take_damage(amount: float):
 	hp = max(0.0, hp - amount)
 	StatBus.hp_changed.emit(hp, max_hp)
+	
+	AudioManager.play_hit()
 	
 	# Blink Effect
 	var tween = create_tween()
@@ -59,6 +64,11 @@ func take_damage(amount: float):
 func heal(amount: float):
 	hp = min(max_hp, hp + amount)
 	StatBus.hp_changed.emit(hp, max_hp)
+
+func collect_gold(amount: int):
+	gold += amount
+	StatBus.gold_changed.emit(gold)
+	AudioManager.play_pickup()
 
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("shoot"):
@@ -84,7 +94,7 @@ func _physics_process(delta: float) -> void:
 			is_dodging = true
 			dodge_timer = dodge_duration
 			dodge_direction = input_dir.normalized()
-			AudioManager.play_tactile_clack()
+			AudioManager.play_dash()
 			
 	move_and_slide()
 	
@@ -112,4 +122,6 @@ func _shoot():
 
 	if BulletManager:
 		ammo -= 1.0
+		StatBus.ammo_changed.emit(ammo, max_ammo)
+		AudioManager.play_player_shoot()
 		BulletManager.spawn_bullet(global_position, dir, 200.0, true, 2.0)

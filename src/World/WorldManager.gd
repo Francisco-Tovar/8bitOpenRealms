@@ -15,9 +15,12 @@ var portal_instance: Node = null # Persistent instance
 var portal_scene = preload("res://src/World/ExtractionPortal.tscn")
 
 func _ready():
-	# Set Custom Mouse Cursor
-	var cursor = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0060.png")
-	Input.set_custom_mouse_cursor(cursor, Input.CURSOR_ARROW, Vector2(8, 8))
+	# Set Custom Mouse Cursor (2.0x size)
+	var cursor_tex = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0060.png")
+	var cursor_img = cursor_tex.get_image()
+	cursor_img.resize(32, 32, Image.INTERPOLATE_NEAREST)
+	var cursor_final = ImageTexture.create_from_image(cursor_img)
+	Input.set_custom_mouse_cursor(cursor_final, Input.CURSOR_ARROW, Vector2(16, 16))
 	
 	# Attempt to find world root on start
 	await get_tree().process_frame
