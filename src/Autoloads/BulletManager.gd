@@ -11,7 +11,7 @@ class Bullet:
 
 var bullets: Array[Bullet] = []
 var knife_texture = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0103.png") # Player Knife
-var ball_texture = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0114.png") # Enemy Ball
+var ball_texture = preload("res://src/Assets/bullet.png") # Enemy Ball
 
 func _ready():
 	pass
@@ -46,8 +46,9 @@ func _physics_process(delta: float) -> void:
 			
 		# Collision vs Player (Math distance squared check, approx 4 pixel radius)
 		if not b.is_player_bullet and player:
-			if b.pos.distance_squared_to(player_pos) < 16.0:
-				# if StatBus: StatBus.hp_changed.emit(...) # Later feature
+			if b.pos.distance_squared_to(player_pos) < 64.0: # 8 pixel radius
+				if player.has_method("take_damage"):
+					player.take_damage(10.0)
 				b.lifespan = 0 # Mark for deletion
 		
 		elif b.is_player_bullet:
@@ -62,13 +63,15 @@ func _physics_process(delta: float) -> void:
 		
 		# Collision vs World (Walls - Layer 1)
 		# IMPORTANT: We must use the player's world_2d because the game runs in a SubViewport
-		if player:
-			var space_state = player.get_world_2d().direct_space_state
-			var query = PhysicsPointQueryParameters2D.new()
-			query.position = b.pos
-			query.collision_mask = 1 
-			var result = space_state.intersect_point(query, 1)
-			if not result.is_empty():
-				b.lifespan = 0
+		if player and player.is_inside_tree():
+			var world = player.get_world_2d()
+			if world:
+				var space_state = world.direct_space_state
+				var query = PhysicsPointQueryParameters2D.new()
+				query.position = b.pos
+				query.collision_mask = 1 
+				var result = space_state.intersect_point(query, 1)
+				if not result.is_empty():
+					b.lifespan = 0
 			
 		idx -= 1

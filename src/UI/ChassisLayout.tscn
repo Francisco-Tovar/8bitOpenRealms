@@ -1,7 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://chaslayout1"]
+[gd_scene load_steps=5 format=3 uid="uid://chaslayout1"]
 
+[ext_resource type="Script" path="res://src/UI/ChassisLayout.gd" id="1_chgd"]
 [ext_resource type="PackedScene" path="res://src/UI/VUMeter.tscn" id="1_vu"]
-[ext_resource type="PackedScene" path="res://src/UI/Oscilloscope.tscn" id="2_osc"]
+[ext_resource type="Texture2D" uid="uid://uichasis1" path="res://src/Assets/UI_Chasis.png" id="4_tex"]
 
 [node name="ChassisLayout" type="Control"]
 layout_mode = 3
@@ -10,58 +11,69 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("1_chgd")
 
-[node name="WoodBorderLeft" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 9
-anchor_bottom = 1.0
-offset_right = 128.0
-color = Color(0.25, 0.16, 0.11, 1)
-
-[node name="WoodBorderTop" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_bottom = 128.0
-color = Color(0.25, 0.16, 0.11, 1)
-
-[node name="WoodBorderBottom" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -128.0
-color = Color(0.25, 0.16, 0.11, 1)
-
-[node name="PlasticBezel" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 11
-anchor_left = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -128.0
-grow_horizontal = 0
-grow_vertical = 2
-color = Color(0.18, 0.18, 0.18, 1)
-
-[node name="VBoxContainer" type="VBoxContainer" parent="PlasticBezel"]
+[node name="ChassisTexture" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 160.0
-offset_right = -8.0
-offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 32
+texture = ExtResource("4_tex")
+expand_mode = 1
 
-[node name="Oscilloscope" parent="PlasticBezel/VBoxContainer" instance=ExtResource("2_osc")]
-custom_minimum_size = Vector2(0, 128)
-layout_mode = 2
+[node name="VUMeter_HP" parent="." instance=ExtResource("1_vu")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -146.0
+offset_top = 40.0
+offset_right = -56.0
+offset_bottom = 140.0
+min_angle = -65.0 
+max_angle = 50.0
+grow_horizontal = 0
+show_decoration = false
+needle_color = Color(1, 0, 0, 1)
 
-[node name="VUMeter_HP" parent="PlasticBezel/VBoxContainer" instance=ExtResource("1_vu")]
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
+[node name="VUMeter_Stamina" parent="." instance=ExtResource("1_vu")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -146.0
+offset_top = 114.0
+offset_right = -56.0
+offset_bottom = 265.0
+min_angle = -65.0 
+max_angle = 50.0
+grow_horizontal = 0
+meter_name = "STAMINA"
+show_decoration = false
+needle_color = Color(0, 0.4, 1, 1)
+
+[node name="AmmoBox" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -390.0
+offset_top = -132.0
+offset_right = -90.0
+offset_bottom = -60.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="HBoxContainer" type="HBoxContainer" parent="AmmoBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 0.70
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 4
+alignment = 0

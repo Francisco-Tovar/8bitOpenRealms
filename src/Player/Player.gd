@@ -18,33 +18,36 @@ var ammo: float = 6.0
 var max_ammo: float = 6.0
 var ammo_regen_rate: float = 1.0 # 1 per second
 
+var hp: float = 100.0
+var max_hp: float = 100.0
+
 @onready var sprite: Sprite2D = $Sprite2D
-@onready var stamina_bar: ProgressBar = $StaminaBar
-@onready var ammo_container: HBoxContainer = $AmmoContainer
 
 func _ready():
 	add_to_group("player")
-	# Create 6 pips for ammo
-	for i in range(6):
-		var tr = TextureRect.new()
-		tr.texture = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0114.png")
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.custom_minimum_size = Vector2(6, 6)
-		ammo_container.add_child(tr)
+	StatBus.hp_changed.emit(hp, max_hp)
 
 func _process(delta: float) -> void:
 	# Regenerate Stamina
+	var old_stamina = stamina
 	stamina = min(max_stamina, stamina + stamina_regen * delta)
-	stamina_bar.value = stamina
+	if stamina != old_stamina:
+		StatBus.stamina_changed.emit(stamina, max_stamina)
 	
 	# Regenerate Ammo
+	var old_ammo = ammo
 	if ammo < max_ammo:
 		ammo = min(max_ammo, ammo + ammo_regen_rate * delta)
-	
-	# Update Pips
-	var current_ammo = floor(ammo)
-	for i in range(ammo_container.get_child_count()):
-		ammo_container.get_child(i).visible = (i < current_ammo)
+	if floor(ammo) != floor(old_ammo) or ammo == max_ammo:
+		StatBus.ammo_changed.emit(ammo, max_ammo)
+
+func take_damage(amount: float):
+	hp = max(0.0, hp - amount)
+	StatBus.hp_changed.emit(hp, max_hp)
+	if hp <= 0:
+		if BulletManager:
+			BulletManager.bullets.clear()
+		get_tree().reload_current_scene()
 
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("shoot"):

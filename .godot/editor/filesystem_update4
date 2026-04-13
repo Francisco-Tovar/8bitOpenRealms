@@ -5,3 +5,6 @@ res://src/Autoloads/BulletManager.gd
 res://src/Enemies/EnemyBase.gd
 res://src/Enemies/EnemyBase.tscn
 res://src/World/BulletRenderer.gd
+res://src/Autoloads/StatBus.gd
+res://src/UI/VUMeter.gd
+res://src/UI/ChassisLayout.gd
