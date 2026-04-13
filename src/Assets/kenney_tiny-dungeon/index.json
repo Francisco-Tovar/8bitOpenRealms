@@ -1,105 +1,46 @@
 {
   "project": "8-bit Open Realms",
   "asset_pack": "Kenney Tiny Dungeon",
-  "description": "Index mapping for procedural generation logic and entity instantiation.",
-  "assets": [
-    {
-      "name": "Tilemap Packed",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tilemap/tilemap_packed.png",
-      "type": "spritesheet",
-      "utilization": "Visual reference master. 12 columns x 11 rows. Tile size 16x16.",
-      "location": { "col": 0, "row": 0 }
-    },
-    {
-      "name": "Void Ceiling",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0000.png",
-      "type": "tile_environment",
-      "utilization": "Unwalkable solid mass representing building roofs or abysses.",
-      "location": { "col": 0, "row": 0 }
-    },
-    {
-      "name": "Sand Floor",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0036.png",
-      "type": "tile_environment",
-      "utilization": "Standard walkable floor for interior rooms and corridors.",
-      "location": { "col": 0, "row": 3 }
-    },
-    {
-      "name": "Wall Top Horizon",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0003.png",
-      "type": "tile_environment",
-      "utilization": "The horizontal cap for North and South boundaries.",
-      "location": { "col": 3, "row": 0 }
-    },
-    {
-      "name": "Wall Top Corner NW",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0002.png",
-      "type": "tile_environment",
-      "utilization": "The top-left structural cap (North-West corner) of a building border.",
-      "location": { "col": 2, "row": 0 }
-    },
-    {
-      "name": "Wall Top Corner NE",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0004.png",
-      "type": "tile_environment",
-      "utilization": "The top-right structural cap (North-East corner) of a building border.",
-      "location": { "col": 4, "row": 0 }
-    },
-    {
-      "name": "Wall Face Horizon",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0015.png",
-      "type": "tile_environment",
-      "utilization": "The vertical grey brick facing South into a room. Central pieces.",
-      "location": { "col": 3, "row": 1 }
-    },
-    {
-      "name": "Wall Face Corner NW",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0014.png",
-      "type": "tile_environment",
-      "utilization": "The shadowed vertical left corner face looking South.",
-      "location": { "col": 2, "row": 1 }
-    },
-    {
-      "name": "Wall Face Corner NE",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0016.png",
-      "type": "tile_environment",
-      "utilization": "The shadowed vertical right corner face looking South.",
-      "location": { "col": 4, "row": 1 }
-    },
-    {
-      "name": "Wall Edge West",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0026.png",
-      "type": "tile_environment",
-      "utilization": "Left vertical boundary of a sand room (East-facing).",
-      "location": { "col": 2, "row": 2 }
-    },
-    {
-      "name": "Wall Edge East",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0027.png",
-      "type": "tile_environment",
-      "utilization": "Right vertical boundary of a sand room (West-facing).",
-      "location": { "col": 3, "row": 2 }
-    },
-    {
-      "name": "Player Knight",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087.png",
-      "type": "sprite_entity",
-      "utilization": "Avatar representing the Player character.",
-      "location": { "col": 3, "row": 7 }
-    },
-    {
-      "name": "Enemy Ghost",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0084.png",
-      "type": "sprite_entity",
-      "utilization": "Base enemy type for Phase 4 Bullet Hell AI.",
-      "location": { "col": 0, "row": 7 }
-    },
-    {
-      "name": "Loot Orb Potion",
-      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0089.png",
-      "type": "sprite_entity",
-      "utilization": "Modulated via code to represent colored rarity loot drops and bullets.",
-      "location": { "col": 5, "row": 7 }
-    }
-  ]
+  "tile_size": 16,
+  "spritesheet_columns": 12,
+  "description": "Index mapping verified by visual inspection of every PNG tile.",
+  "environment_tiles": {
+    "void_roof": [
+      { "id": "tile_0000", "path": "Tiles/tile_0000.png", "description": "Dark brown solid mass", "walkable": false, "grid": [0, 0] },
+      { "id": "tile_0001", "path": "Tiles/tile_0001.png", "description": "Dark brown variant", "walkable": false, "grid": [1, 0] }
+    ],
+    "floor": [
+      { "id": "tile_0048", "path": "Tiles/tile_0048.png", "description": "Plain orange/sand floor (PRIMARY)", "walkable": true, "grid": [0, 4] },
+      { "id": "tile_0049", "path": "Tiles/tile_0049.png", "description": "Orange with tiny speck", "walkable": true, "grid": [1, 4] },
+      { "id": "tile_0050", "path": "Tiles/tile_0050.png", "description": "Clean orange", "walkable": true, "grid": [2, 4] },
+      { "id": "tile_0030", "path": "Tiles/tile_0030.png", "description": "Orange solid variant", "walkable": true, "grid": [6, 2] }
+    ],
+    "wall_face": [
+      { "id": "tile_0014", "path": "Tiles/tile_0014.png", "description": "Grey bricks left shadow (NW corner)", "walkable": false, "grid": [2, 1] },
+      { "id": "tile_0015", "path": "Tiles/tile_0015.png", "description": "Grey bricks center", "walkable": false, "grid": [3, 1] },
+      { "id": "tile_0016", "path": "Tiles/tile_0016.png", "description": "Grey bricks right darker (NE corner)", "walkable": false, "grid": [4, 1] }
+    ],
+    "wall_top": [
+      { "id": "tile_0002", "path": "Tiles/tile_0002.png", "description": "Top left corner cap (NW)", "walkable": false, "grid": [2, 0] },
+      { "id": "tile_0003", "path": "Tiles/tile_0003.png", "description": "Top center horizontal cap", "walkable": false, "grid": [3, 0] },
+      { "id": "tile_0004", "path": "Tiles/tile_0004.png", "description": "Top right corner cap (NE)", "walkable": false, "grid": [4, 0] }
+    ],
+    "side_walls": [
+      { "id": "tile_0026", "path": "Tiles/tile_0026.png", "description": "West wall edge (floor is east)", "walkable": false, "grid": [2, 2] },
+      { "id": "tile_0027", "path": "Tiles/tile_0027.png", "description": "East wall edge (floor is west)", "walkable": false, "grid": [3, 2] }
+    ],
+    "bottom_edges": [
+      { "id": "tile_0005", "path": "Tiles/tile_0005.png", "description": "Bottom center edge (floor meets void)", "walkable": false, "grid": [5, 0] },
+      { "id": "tile_0017", "path": "Tiles/tile_0017.png", "description": "Bottom left corner (SW)", "walkable": false, "grid": [5, 1] },
+      { "id": "tile_0006", "path": "Tiles/tile_0006.png", "description": "Bottom right corner (SE)", "walkable": false, "grid": [6, 0] }
+    ]
+  },
+  "entity_sprites": {
+    "player": { "id": "tile_0087", "path": "Tiles/tile_0087.png", "description": "Knight in armor (Player avatar)", "grid": [3, 7] },
+    "enemy_ghost": { "id": "tile_0084", "path": "Tiles/tile_0084.png", "description": "Ghost/skull enemy", "grid": [0, 7] },
+    "loot_potion": { "id": "tile_0089", "path": "Tiles/tile_0089.png", "description": "Potion/orb for loot drops and bullets", "grid": [5, 7] }
+  },
+  "spritesheets": {
+    "tilemap_packed": { "path": "Tilemap/tilemap_packed.png", "description": "Full 12x11 tilemap spritesheet", "columns": 12, "rows": 11 }
+  }
 }

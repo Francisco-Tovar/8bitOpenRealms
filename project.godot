@@ -21,7 +21,6 @@ WorldManager="*res://src/World/WorldManager.gd"
 StatBus="*res://src/Autoloads/StatBus.gd"
 BulletManager="*res://src/Autoloads/BulletManager.gd"
 
-
 [display]
 
 window/size/viewport_width=1024
