@@ -3,6 +3,7 @@
 [ext_resource type="Shader" path="res://src/Shaders/CRT.gdshader" id="1_crt"]
 [ext_resource type="PackedScene" path="res://src/Player/Player.tscn" id="2_pl"]
 [ext_resource type="PackedScene" path="res://src/UI/ChassisLayout.tscn" id="3_ch"]
+[ext_resource type="Script" path="res://src/World/BulletRenderer.gd" id="4_br"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("1_crt")
@@ -57,6 +58,10 @@ size = Vector2i(256, 256)
 render_target_update_mode = 4
 
 [node name="WorldRoot" type="Node2D" parent="GameLayer/TubeContainer/GameViewport"]
+
+[node name="BulletRenderer" type="Node2D" parent="GameLayer/TubeContainer/GameViewport/WorldRoot"]
+z_index = 5
+script = ExtResource("4_br")
 
 [node name="Player" parent="GameLayer/TubeContainer/GameViewport/WorldRoot" instance=ExtResource("2_pl")]
 position = Vector2(128, 128)

@@ -8,6 +8,7 @@ var chunk_scene: PackedScene = preload("res://src/World/WorldChunk.tscn")
 var world_root: Node = null
 
 var current_grid_pos: Vector2i = Vector2i(-9999, -9999)
+var first_spawn_done: bool = false
 
 func _ready():
     # Attempt to find world root on start
@@ -56,8 +57,17 @@ func _recalculate_active_chunks() -> void:
             new_chunk.initialize(pos)
             active_chunks[pos] = new_chunk
             
-            # Example: Load state from chunk_memory
-            # if chunk_memory.has(pos): new_chunk.load_state(chunk_memory[pos])
+            # SAFE SPAWN: If this is the start chunk (0,0), find a valid floor for player
+            if pos == Vector2i.ZERO and not first_spawn_done:
+                first_spawn_done = true
+                _teleport_player_to_safe_zone(new_chunk)
+
+func _teleport_player_to_safe_zone(chunk: WorldChunk):
+    var world_root = get_tree().root.get_node_or_null("Main/GameLayer/TubeContainer/GameViewport/WorldRoot")
+    if world_root and world_root.has_node("Player"):
+        var player = world_root.get_node("Player")
+        player.global_position = chunk.get_first_floor_pos()
+        print("WorldManager: Player spawned safely at ", player.global_position)
             
     if StatBus:
         StatBus.map_updated.emit(active_chunks)

@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://src/Player/Player.gd" id="1_pl"]
 [ext_resource type="Texture2D" uid="uid://bn8fqm5shseej" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087.png" id="2_tex"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stamina"]
+bg_color = Color(0, 0.4, 0.9, 1)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 4.0
@@ -23,3 +25,20 @@ shape = SubResource("CircleShape2D_player")
 texture = ExtResource("2_tex")
 
 [node name="Camera2D" type="Camera2D" parent="."]
+
+[node name="StaminaBar" type="ProgressBar" parent="."]
+offset_left = -8.0
+offset_top = -12.0
+offset_right = 8.0
+offset_bottom = -10.0
+theme_override_styles/fill = SubResource("StyleBoxFlat_stamina")
+value = 100.0
+show_percentage = false
+
+[node name="AmmoContainer" type="HBoxContainer" parent="."]
+offset_left = -20.0
+offset_top = 4.0
+offset_right = 20.0
+offset_bottom = 12.0
+theme_override_constants/separation = 1
+alignment = 1

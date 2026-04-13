@@ -1,0 +1,7 @@
+res://src/World/WorldChunk.gd
+res://src/World/WorldManager.gd
+res://src/Player/Player.gd
+res://src/Autoloads/BulletManager.gd
+res://src/Enemies/EnemyBase.gd
+res://src/Enemies/EnemyBase.tscn
+res://src/World/BulletRenderer.gd

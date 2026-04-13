@@ -1,5 +1,5 @@
 63f7b34db8d8cdea90c76aacccf841ec
-::res://::1776042012
+::res://::1776049121
 ::res://src/::1776040688
 Main.tscn::PackedScene::842776023628497674::1776038962::0::1::::<><><>0<>0<><>::res://src/Shaders/CRT.gdshader<>res://src/Player/Player.tscn<>res://src/UI/ChassisLayout.tscn
 ::res://src/Assets/::1776037267
@@ -212,7 +212,7 @@ tile_0195.png::CompressedTexture2D::3815446253226967981::1691487349::1776037340:
 tile_0196.png::CompressedTexture2D::7506203627054214882::1691487349::1776037340::1::::<><><>0<>0<>de5406984210b03251efdea3a9b35778<>res://.godot/imported/tile_0196.png-5aab191ab14d4ad98668376c93cf6d04.ctex::
 tile_0197.png::CompressedTexture2D::468445772527523871::1691487349::1776037340::1::::<><><>0<>0<>500518ef9664d62d4f2b23a31d910875<>res://.godot/imported/tile_0197.png-e17c955da836513b893198dda2c118cc.ctex::
 ::res://src/Assets/kenney_tiny-dungeon/::1776041913
-index.json::JSON::-1::1776041913::0::1::::<><><>0<>0<><>::
+index.json::JSON::-1::1776042288::0::1::::<><><>0<>0<><>::
 License.txt::TextFile::-1::1657053595::0::1::::<><><>0<>0<><>::
 Preview.png::CompressedTexture2D::9097987415936238970::1657054869::1776037338::1::::<><><>0<>0<>ebb5978ef82ad98713faad98b38996b4<>res://.godot/imported/Preview.png-3ce248ade462c799402466671effdde3.ctex::
 Sample.png::CompressedTexture2D::316013473078464229::1657054869::1776037338::1::::<><><>0<>0<>c054fbce1888d4e4037d91e2d77efa1b<>res://.godot/imported/Sample.png-1429e1d0af79231f79e00eed4ef326c2.ctex::
@@ -639,15 +639,15 @@ tile_0130.png::CompressedTexture2D::2536267401456779613::1673525845::1776037338:
 tile_0131.png::CompressedTexture2D::6662861997487913393::1673525845::1776037338::1::::<><><>0<>0<>72b59d36aa6989eaf0c196ea55da36f2<>res://.godot/imported/tile_0131.png-d320ede40359b84297f618a72d17c7e4.ctex::
 ::res://src/Autoloads/::1776040741
 AudioManager.gd::GDScript::3248542175766731084::1776036181::0::1::::<>Node<><>0<>0<><>::
-BulletManager.gd::GDScript::710779744142521197::1776040676::0::1::::<>Node2D<><>0<>0<><>::
+BulletManager.gd::GDScript::710779744142521197::1776046341::0::1::::<>Node2D<><>0<>0<><>::
 StatBus.gd::GDScript::5307042830480249373::1776036939::0::1::::<>Node<><>0<>0<><>::
 ::res://src/Enemies/::1776040741
-EnemyBase.gd::GDScript::8543037789358210335::1776040745::0::1::::<>CharacterBody2D<><>0<>0<><>::
-EnemyBase.tscn::PackedScene::307857844982281370::1776040708::0::1::::<><><>0<>0<><>::res://src/Enemies/EnemyBase.gd<>uid://btqveagr8ykdx::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0084.png
+EnemyBase.gd::GDScript::8543037789358210335::1776046328::0::1::::<>CharacterBody2D<><>0<>0<><>::
+EnemyBase.tscn::PackedScene::307857844982281370::1776048682::0::1::::<><><>0<>0<><>::res://src/Enemies/EnemyBase.gd<>uid://cbnc3u0fl36nm::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0110.png
 LootOrb.gd::GDScript::3318678927384862226::1776040724::0::1::::<>Area2D<><>0<>0<><>::
 LootOrb.tscn::PackedScene::693653372169522::1776040743::0::1::::<><><>0<>0<><>::res://src/Enemies/LootOrb.gd<>uid://xmvy8i8x7g7g::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0089.png
 ::res://src/Player/::1776036600
-Player.gd::GDScript::8903373304047168347::1776036567::0::1::::Player<>CharacterBody2D<><>0<>0<><>::
+Player.gd::GDScript::8903373304047168347::1776046350::0::1::::Player<>CharacterBody2D<><>0<>0<><>::
 Player.tscn::PackedScene::7701680694785364389::1776040352::0::1::::<><><>0<>0<><>::res://src/Player/Player.gd<>uid://bn8fqm5shseej::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087.png
 ::res://src/Shaders/::1776036337
 CRT.gdshader::Shader::7454937541397033098::1776037216::0::1::::<><><>0<>0<><>::
@@ -657,7 +657,7 @@ Oscilloscope.gd::GDScript::7982089642536052286::1776036956::0::1::::<>Control<><
 Oscilloscope.tscn::PackedScene::22448826225::1776036954::0::1::::<><><>0<>0<><>::res://src/UI/Oscilloscope.gd
 VUMeter.gd::GDScript::5310668165669529523::1776036971::0::1::::<>Control<><>0<>0<><>::
 VUMeter.tscn::PackedScene::28880138::1776036969::0::1::::<><><>0<>0<><>::res://src/UI/VUMeter.gd
-::res://src/World/::1776036600
-WorldChunk.gd::GDScript::5630168692354543956::1776041774::0::1::::WorldChunk<>Node2D<><>0<>0<><>::
-WorldChunk.tscn::PackedScene::39413085258976::1776039826::0::1::::<><><>0<>0<><>::res://src/World/WorldChunk.gd
-WorldManager.gd::GDScript::495083563557713047::1776037469::0::1::::<>Node<><>0<>0<><>::
+::res://src/World/::1776047884
+WorldChunk.gd::GDScript::5630168692354543956::1776048250::0::1::::WorldChunk<>Node2D<><>0<>0<><>::
+WorldChunk.tscn::PackedScene::39413085258976::1776045499::0::1::::<><><>0<>0<><>::uid://cmhkb5qtxo2bg::::res://src/World/WorldChunk.gd<>uid://j2nyaarifux0::::res://src/Assets/kenney_tiny-dungeon/Tilemap/tilemap_packed.png
+WorldManager.gd::GDScript::495083563557713047::1776047282::0::1::::<>Node<><>0<>0<><>::
