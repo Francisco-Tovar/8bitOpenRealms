@@ -1,0 +1,105 @@
+{
+  "project": "8-bit Open Realms",
+  "asset_pack": "Kenney Tiny Dungeon",
+  "description": "Index mapping for procedural generation logic and entity instantiation.",
+  "assets": [
+    {
+      "name": "Tilemap Packed",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tilemap/tilemap_packed.png",
+      "type": "spritesheet",
+      "utilization": "Visual reference master. 12 columns x 11 rows. Tile size 16x16.",
+      "location": { "col": 0, "row": 0 }
+    },
+    {
+      "name": "Void Ceiling",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0000.png",
+      "type": "tile_environment",
+      "utilization": "Unwalkable solid mass representing building roofs or abysses.",
+      "location": { "col": 0, "row": 0 }
+    },
+    {
+      "name": "Sand Floor",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0036.png",
+      "type": "tile_environment",
+      "utilization": "Standard walkable floor for interior rooms and corridors.",
+      "location": { "col": 0, "row": 3 }
+    },
+    {
+      "name": "Wall Top Horizon",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0003.png",
+      "type": "tile_environment",
+      "utilization": "The horizontal cap for North and South boundaries.",
+      "location": { "col": 3, "row": 0 }
+    },
+    {
+      "name": "Wall Top Corner NW",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0002.png",
+      "type": "tile_environment",
+      "utilization": "The top-left structural cap (North-West corner) of a building border.",
+      "location": { "col": 2, "row": 0 }
+    },
+    {
+      "name": "Wall Top Corner NE",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0004.png",
+      "type": "tile_environment",
+      "utilization": "The top-right structural cap (North-East corner) of a building border.",
+      "location": { "col": 4, "row": 0 }
+    },
+    {
+      "name": "Wall Face Horizon",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0015.png",
+      "type": "tile_environment",
+      "utilization": "The vertical grey brick facing South into a room. Central pieces.",
+      "location": { "col": 3, "row": 1 }
+    },
+    {
+      "name": "Wall Face Corner NW",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0014.png",
+      "type": "tile_environment",
+      "utilization": "The shadowed vertical left corner face looking South.",
+      "location": { "col": 2, "row": 1 }
+    },
+    {
+      "name": "Wall Face Corner NE",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0016.png",
+      "type": "tile_environment",
+      "utilization": "The shadowed vertical right corner face looking South.",
+      "location": { "col": 4, "row": 1 }
+    },
+    {
+      "name": "Wall Edge West",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0026.png",
+      "type": "tile_environment",
+      "utilization": "Left vertical boundary of a sand room (East-facing).",
+      "location": { "col": 2, "row": 2 }
+    },
+    {
+      "name": "Wall Edge East",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0027.png",
+      "type": "tile_environment",
+      "utilization": "Right vertical boundary of a sand room (West-facing).",
+      "location": { "col": 3, "row": 2 }
+    },
+    {
+      "name": "Player Knight",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087.png",
+      "type": "sprite_entity",
+      "utilization": "Avatar representing the Player character.",
+      "location": { "col": 3, "row": 7 }
+    },
+    {
+      "name": "Enemy Ghost",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0084.png",
+      "type": "sprite_entity",
+      "utilization": "Base enemy type for Phase 4 Bullet Hell AI.",
+      "location": { "col": 0, "row": 7 }
+    },
+    {
+      "name": "Loot Orb Potion",
+      "path": "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0089.png",
+      "type": "sprite_entity",
+      "utilization": "Modulated via code to represent colored rarity loot drops and bullets.",
+      "location": { "col": 5, "row": 7 }
+    }
+  ]
+}
