@@ -48,6 +48,55 @@ func _draw() -> void:
 		var draw_pos = center + (diff * scale_factor)
 		if draw_pos.distance_to(center) < radar_radius:
 			draw_circle(draw_pos, 2, Color.GOLD)
+	
+	# Draw Boss tracking
+	var bosses = get_tree().get_nodes_in_group("bosses")
+	var boss_defeated = WorldManager.chunk_memory.has("boss_encountered") if WorldManager else false
+	
+	if not boss_defeated:
+		for boss in bosses:
+			var diff = boss.global_position - player_pos
+			var raw_pos = center + (diff * scale_factor)
+			
+			var dist = raw_pos.distance_to(center)
+			var is_clamped = dist > radar_radius
+			
+			var draw_pos = raw_pos
+			if is_clamped:
+				var dir = (raw_pos - center).normalized()
+				draw_pos = center + dir * radar_radius
+			
+			_draw_skull(draw_pos, Color.RED if not is_clamped else Color(1, 0, 0, 0.8))
+	
+	# Draw Boss Rooms (Potential Locations)
+	# 1. Active Loaded Rooms
+	var boss_rooms = get_tree().get_nodes_in_group("boss_rooms")
+	if not boss_defeated:
+		for room in boss_rooms:
+			var has_nearby_boss = false
+			for boss in bosses:
+				if boss.global_position.distance_to(room.global_position + Vector2(128, 128)) < 150:
+					has_nearby_boss = true
+					break
+			if has_nearby_boss: continue
+			
+			_draw_radar_marker(room.global_position + Vector2(128, 128), player_pos, scale_factor, radar_radius, center, Color.RED)
+
+	# 2. UNLOADED Rooms from memory (Deep Scan)
+	if WorldManager and not boss_defeated:
+		for pos in WorldManager.chunk_memory:
+			var data = WorldManager.chunk_memory[pos]
+			if typeof(data) == TYPE_DICTIONARY and data.get("is_boss_room", false):
+				# Only draw if not already active to avoid duplicates
+				var is_active = false
+				for active_pos in WorldManager.active_chunks:
+					if active_pos == pos: 
+						is_active = true
+						break
+				
+				if not is_active:
+					var world_pos = Vector2(pos.x * 256 + 128, pos.y * 256 + 128)
+					_draw_radar_marker(world_pos, player_pos, scale_factor, radar_radius, center, Color(0.9, 0, 0, 0.6))
 
 	
 	# Draw portal tracking
@@ -74,3 +123,29 @@ func _draw() -> void:
 	var p_pulse = 0.8 + sin(Time.get_ticks_msec() * 0.005) * 0.2
 	draw_circle(center, 3, Color(1, 1, 1, p_pulse))
 	draw_circle(center, 7, Color(1, 1, 1, p_pulse * 0.3))
+
+func _draw_radar_marker(world_pos: Vector2, player_pos: Vector2, scale_factor: float, radius: float, center: Vector2, color: Color):
+	var diff = world_pos - player_pos
+	var raw_pos = center + (diff * scale_factor)
+	var dist = raw_pos.distance_to(center)
+	var is_clamped = dist > radius
+	
+	var draw_pos = raw_pos
+	if is_clamped:
+		var dir = (raw_pos - center).normalized()
+		draw_pos = center + dir * radius
+	
+	_draw_skull(draw_pos, color)
+
+func _draw_skull(pos: Vector2, color: Color):
+	# Draw a simple tactical skull icon (Larger 2.0x)
+	# 1. Cranium
+	draw_circle(pos - Vector2(0, 4), 7, color)
+	draw_circle(pos - Vector2(0, 4), 8, Color(0,0,0,0.5)) # Shadow outline
+	
+	# 2. Jaw/Teeth
+	draw_rect(Rect2(pos + Vector2(-4, 0), Vector2(8, 6)), color)
+	
+	# 3. Eyes (cutouts) - Scaled up for visibility
+	draw_rect(Rect2(pos + Vector2(-4, -6), Vector2(3, 3)), Color.BLACK)
+	draw_rect(Rect2(pos + Vector2(1, -6), Vector2(3, 3)), Color.BLACK)

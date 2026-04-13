@@ -5,9 +5,13 @@
 [ext_resource type="Texture2D" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087c.png" id="3_idlb"]
 [ext_resource type="Texture2D" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087b.png" id="4_walkb"]
 [ext_resource type="Texture2D" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087b1.png" id="5_walkb1"]
+[ext_resource type="Texture2D" path="res://src/Assets/vfx_sword_slash.png" id="6_slash"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 4.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_sword"]
+radius = 10.0
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_idle1"]
 atlas = ExtResource("2_tex")
@@ -79,3 +83,19 @@ animation = &"walk"
 autoplay = "idle"
 
 [node name="Camera2D" type="Camera2D" parent="."]
+
+[node name="SwordPivot" type="Node2D" parent="."]
+
+[node name="SwordArea" type="Area2D" parent="SwordPivot"]
+position = Vector2(12, 0)
+collision_layer = 8
+collision_mask = 4
+monitoring = false
+
+[node name="SlashSprite" type="Sprite2D" parent="SwordPivot/SwordArea"]
+visible = false
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("6_slash")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SwordPivot/SwordArea"]
+shape = SubResource("CircleShape2D_sword")

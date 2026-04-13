@@ -7,8 +7,11 @@ var tex_on = load("res://src/Assets/switchON.png")
 @onready var stamina_meter = $VUMeter_Stamina
 @onready var ammo_container = $AmmoBox/AmmoGrid
 var artifact_tween: Tween = null
+var r_press_time: int = 0
+var r_triggered: bool = false
 
 func _ready():
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	if StatBus:
 		StatBus.hp_changed.connect(_on_hp_changed)
 		StatBus.stamina_changed.connect(_on_stamina_changed)
@@ -26,6 +29,50 @@ func _ready():
 		pip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pip.custom_minimum_size = Vector2(24, 24)
 		ammo_container.add_child(pip)
+
+func _unhandled_input(event):
+	if event is InputEventKey and not event.echo:
+		if event.physical_keycode == KEY_P and event.pressed:
+			if has_node("PowerButton"):
+				var pb = $PowerButton
+				pb.button_pressed = not pb.button_pressed
+			
+			# Toggle Pause
+			get_tree().paused = not get_tree().paused
+			if has_node("PauseOverlay"):
+				$PauseOverlay.visible = get_tree().paused
+			get_viewport().set_input_as_handled()
+			
+		elif event.physical_keycode == KEY_R:
+			if has_node("ResetButton"):
+				var rb = $ResetButton
+				rb.button_pressed = event.pressed
+			
+			if event.pressed:
+				if r_press_time == 0:
+					r_press_time = Time.get_ticks_msec()
+					r_triggered = false
+			else:
+				if r_press_time > 0 and not r_triggered:
+					var hold_time = Time.get_ticks_msec() - r_press_time
+					r_press_time = 0
+					
+					# Only handle short press if it wasn't triggered as a long press yet
+					if hold_time < 3000:
+						if WorldManager and WorldManager.has_method("clear_session_state"):
+							WorldManager.clear_session_state()
+						
+						get_tree().paused = false
+						get_viewport().set_input_as_handled()
+						# Short press: Restart Level
+						get_tree().change_scene_to_file("res://src/Main.tscn")
+						return
+				
+				# If we released after a trigger or normally, reset timer
+				r_press_time = 0
+				r_triggered = false
+			
+			get_viewport().set_input_as_handled()
 
 func _on_hp_changed(current, max_val):
 	hp_meter.set_value(current, max_val)
@@ -65,11 +112,40 @@ func _process(_delta):
 			if portal:
 				portal_coords = "(%.0f, %.0f)" % [portal.global_position.x, portal.global_position.y]
 		
-		$CoordLabel.text = "LOC: (%.0f, %.0f) | EXIT: %s @ %s" % [
-			p_pos.x, p_pos.y,
-			portal_status,
-			portal_coords
-		]
+		if WorldManager:
+			var grid_pos = Vector2i(floor(p_pos.x / 256.0), floor(p_pos.y / 256.0))
+			
+			var k_count = WorldManager.session_killed_enemies.size()
+			var r_count = WorldManager.session_visited_rooms.size()
+			var boss_info = "BOSS: K%d/10 R%d/10" % [k_count, r_count]
+			
+			var flags = ""
+			if WorldManager.boss_spawned_this_session: flags += "[S]"
+			if WorldManager.chunk_memory.has("boss_encountered"): 
+				flags += "[D]"
+				boss_info = "BOSS: DEFEATED"
+				
+			$CoordLabel.text = "CHUNK: (%d, %d) | %s %s | EXIT: %s @ %s" % [
+				grid_pos.x, grid_pos.y,
+				boss_info,
+				flags,
+				portal_status,
+				portal_coords
+			]
+	
+	# Handle Long Press Reset (Immediate trigger at 3 seconds)
+	if r_press_time > 0 and not r_triggered:
+		var current_hold = Time.get_ticks_msec() - r_press_time
+		if current_hold >= 3000:
+			r_triggered = true
+			r_press_time = 0 # Stop timer
+			
+			print("ChassisLayout: Long Press Reset Detected (3s) - Aborting to Hub.")
+			if WorldManager and WorldManager.has_method("clear_session_state"):
+				WorldManager.clear_session_state()
+			
+			get_tree().paused = false
+			get_tree().change_scene_to_file("res://src/UI/CharacterHub.tscn")
 
 func _on_map_updated(_chunks):
 	pass

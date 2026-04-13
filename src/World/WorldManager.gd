@@ -4,6 +4,7 @@ var chunk_size: float = 256.0
 var active_chunks: Dictionary = {}
 var chunk_memory: Dictionary = {}
 var session_killed_enemies: Array = [] # Global kill list for session persistence
+var session_visited_rooms: Array[Vector2i] = [] # Rooms actually entered by player
 
 var chunk_scene: PackedScene = preload("res://src/World/WorldChunk.tscn")
 var world_root: Node = null
@@ -11,8 +12,13 @@ var world_root: Node = null
 var current_grid_pos: Vector2i = Vector2i(-9999, -9999)
 var first_spawn_done: bool = false
 var portal_spawned: bool = false
+var boss_spawned_this_session: bool = false
 var portal_instance: Node = null # Persistent instance
 var portal_scene = preload("res://src/World/ExtractionPortal.tscn")
+
+const BOSS_GOAL_KILLS = 10
+const BOSS_GOAL_ROOMS = 10
+const EXTRACTION_DISTANCE = 40.0
 
 func _ready():
 	# Set Custom Mouse Cursor (2.0x size)
@@ -48,6 +54,9 @@ func update_grid(player_pos: Vector2) -> void:
 	
 	if new_grid_pos != current_grid_pos:
 		current_grid_pos = new_grid_pos
+		if not session_visited_rooms.has(current_grid_pos):
+			session_visited_rooms.append(current_grid_pos)
+			print("WorldManager: Room Discovered: ", current_grid_pos, " | Total Visited: ", session_visited_rooms.size())
 		_recalculate_active_chunks()
 		_check_extraction_eligibility()
 
@@ -86,20 +95,39 @@ func _recalculate_active_chunks() -> void:
 	# Load required chunks
 	for pos in required_chunks:
 		if not active_chunks.has(pos):
-			var new_chunk = chunk_scene.instantiate() as WorldChunk
+			var chunk = chunk_scene.instantiate()
+			
+			# Determine if it's a boss room
+			var dist = pos.length()
+			
+			# Case A: It's already in memory as a boss room
+			var was_boss_room = false
+			if chunk_memory.has(pos) and chunk_memory[pos].get("is_boss_room", false):
+				was_boss_room = true
+				chunk.is_boss_room = true
+			
+			# Case B: New designation (Only if not already spawned in this session/loop)
+			var spawn_reason = _get_boss_spawn_reason()
+			if not was_boss_room and spawn_reason != "" and not boss_spawned_this_session and not chunk_memory.has("boss_encountered") and not _is_boss_room_tracked():
+				_clear_all_boss_designations() # ENSURE SINGULARITY
+				chunk.is_boss_room = true
+				boss_spawned_this_session = true
+				print("WorldManager: BOSS ARENA DESIGNATED! Reason: ", spawn_reason, " | Pos: ", pos)
+			
+			world_root.add_child(chunk)
+			
+			# Initialize AFTER adding to the tree so get_parent() is valid for spawned entities
+			chunk.initialize(pos)
+			active_chunks[pos] = chunk
 			
 			# PERSISTENCE: Apply state if it exists
 			if chunk_memory.has(pos):
-				new_chunk.set_state(chunk_memory[pos])
-				
-			world_root.add_child(new_chunk)
-			new_chunk.initialize(pos)
-			active_chunks[pos] = new_chunk
+				chunk.set_state(chunk_memory[pos])
 			
 			# SAFE SPAWN: If this is the start chunk (0,0), find a valid floor for player
 			if pos == Vector2i.ZERO and not first_spawn_done:
 				first_spawn_done = true
-				_teleport_player_to_safe_zone(new_chunk)
+				_teleport_player_to_safe_zone(chunk)
 				
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)
@@ -169,6 +197,62 @@ func _on_session_fail():
 
 func clear_session_state():
 	chunk_memory.clear()
+	active_chunks.clear()
 	session_killed_enemies.clear()
+	session_visited_rooms.clear()
+	first_spawn_done = false
+	current_grid_pos = Vector2i(-9999, -9999)
 	portal_spawned = false
+	boss_spawned_this_session = false
 	print("WorldManager: Session state cleared (Roguelite Reset).")
+
+func mark_boss_as_defeated():
+	chunk_memory["boss_encountered"] = true
+	print("WorldManager: Boss officially defeated - Progression saved.")
+
+func _is_boss_room_tracked() -> bool:
+	# Check Active Chunks nearby
+	for p in active_chunks:
+		if active_chunks[p].is_boss_room: return true
+		
+	# Check Persistent Memory but only if it's reasonably close (< 10 chunks)
+	var player = get_tree().get_nodes_in_group("player").front()
+	if player:
+		var p_grid = Vector2i(floor(player.global_position.x / 256.0), floor(player.global_position.y / 256.0))
+		for p in chunk_memory:
+			var data = chunk_memory[p]
+			if typeof(data) == TYPE_DICTIONARY and data.get("is_boss_room", false):
+				var dist_to_boss = (p - p_grid).length()
+				if dist_to_boss < 10.0:
+					return true
+				else:
+					# Player is too far, allow a new boss designation closer to current path
+					# We don't remove the old one from memory yet, but we allow Case B to trigger again
+					pass
+			
+	return false
+
+func _clear_all_boss_designations():
+	# 1. Clear Active Chunks
+	for p in active_chunks:
+		var chunk = active_chunks[p]
+		if chunk.is_boss_room:
+			chunk.is_boss_room = false
+			if chunk.is_in_group("boss_rooms"):
+				chunk.remove_from_group("boss_rooms")
+				
+	# 2. Clear Persistent Memory
+	for p in chunk_memory:
+		var data = chunk_memory[p]
+		if typeof(data) == TYPE_DICTIONARY and data.has("is_boss_room"):
+			data["is_boss_room"] = false
+func _get_boss_spawn_reason() -> String:
+	var kill_count = session_killed_enemies.size()
+	var room_count = session_visited_rooms.size()
+	
+	if kill_count >= BOSS_GOAL_KILLS:
+		return "KILL GOAL MET (%d/10)" % kill_count
+	if room_count >= BOSS_GOAL_ROOMS:
+		return "EXPLORATION GOAL MET (%d/10)" % room_count
+		
+	return ""

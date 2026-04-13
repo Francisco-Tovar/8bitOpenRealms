@@ -23,6 +23,11 @@ var max_hp: float = 100.0
 var gold: int = 0
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var sword_pivot: Node2D = $SwordPivot
+@onready var sword_area: Area2D = $SwordPivot/SwordArea
+@onready var slash_sprite: Sprite2D = $SwordPivot/SwordArea/SlashSprite
+
+var is_swinging: bool = false
 
 func _ready():
 	add_to_group("player")
@@ -73,6 +78,8 @@ func collect_gold(amount: int):
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("shoot"):
 		_shoot()
+	if Input.is_action_just_pressed("shoot_secondary") and stamina >= 30.0 and not is_swinging:
+		_swing_sword()
 		
 	if is_dodging:
 		dodge_timer -= delta
@@ -99,7 +106,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	
 	# Flip sprite based on movement (only if not shooting)
-	if not Input.is_action_pressed("shoot"):
+	if not Input.is_action_pressed("shoot") and not Input.is_action_pressed("shoot_secondary"):
 		if velocity.x > 0:
 			sprite.flip_h = false
 		elif velocity.x < 0:
@@ -107,6 +114,52 @@ func _physics_process(delta: float) -> void:
 	
 	if WorldManager and WorldManager.has_method("update_grid"):
 		WorldManager.update_grid(global_position)
+
+func _swing_sword():
+	is_swinging = true
+	stamina -= 30.0
+	StatBus.stamina_changed.emit(stamina, max_stamina)
+	
+	var mouse_pos = get_global_mouse_position()
+	var base_dir = (mouse_pos - global_position).normalized()
+	
+	# Initial Rotation
+	sword_pivot.rotation = base_dir.angle()
+	
+	# Animation
+	slash_sprite.visible = true
+	slash_sprite.modulate.a = 1.0
+	slash_sprite.scale = Vector2(0.5, 0.5)
+	
+	# Hit tracking to avoid double-hitting the same enemy in one swing
+	var hit_enemies = []
+	
+	var tween = create_tween().set_parallel(true)
+	# Sweep 180 degrees (from -90 to +90 relative to mouse)
+	sword_pivot.rotation -= PI/2.0
+	tween.tween_property(sword_pivot, "rotation", sword_pivot.rotation + PI, 0.15)
+	tween.tween_property(slash_sprite, "scale", Vector2(1.5, 1.5), 0.1)
+	tween.tween_property(slash_sprite, "modulate:a", 0.0, 0.2).set_delay(0.1)
+	
+	# Active collision window
+	sword_area.monitoring = true
+	
+	# We poll for overlaps during the swing
+	var timer = 0.0
+	while timer < 0.15:
+		var bodies = sword_area.get_overlapping_bodies()
+		for body in bodies:
+			if body.is_in_group("enemies") and not hit_enemies.has(body):
+				hit_enemies.append(body)
+				if body.has_method("take_damage"):
+					body.take_damage(60.0)
+		
+		await get_tree().process_frame
+		timer += get_process_delta_time()
+	
+	sword_area.monitoring = false
+	slash_sprite.visible = false
+	is_swinging = false
 
 func _shoot():
 	if ammo < 1.0: return
@@ -125,3 +178,4 @@ func _shoot():
 		StatBus.ammo_changed.emit(ammo, max_ammo)
 		AudioManager.play_player_shoot()
 		BulletManager.spawn_bullet(global_position, dir, 200.0, true, 2.0)
+

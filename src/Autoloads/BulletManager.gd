@@ -1,27 +1,34 @@
 extends Node2D
 
 # Optimized structure for thousands of identical bullets
-# We use RenderingServer to bypass standard generic Node overhead
+# We use CanvasItem commands to minimize Node overhead
 
 class Bullet:
 	var pos: Vector2
 	var velocity: Vector2
 	var lifespan: float
 	var is_player_bullet: bool
+	var damage: float = 25.0
+	var texture: Texture2D
 
 var bullets: Array[Bullet] = []
 var knife_texture = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0103.png") # Player Knife
 var ball_texture = preload("res://src/Assets/bullet.png") # Enemy Ball
+var sword_texture = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0106.png") # Player Sword
 
-func _ready():
-	pass
-	
-func spawn_bullet(start_pos: Vector2, direction: Vector2, speed: float, player_owned: bool, life: float = 5.0) -> void:
+func spawn_bullet(start_pos: Vector2, direction: Vector2, speed: float, player_owned: bool, life: float = 5.0, dmg: float = 25.0, tex_override: Texture2D = null) -> void:
 	var b = Bullet.new()
 	b.pos = start_pos
 	b.velocity = direction.normalized() * speed
 	b.is_player_bullet = player_owned
 	b.lifespan = life
+	b.damage = dmg
+	
+	if tex_override:
+		b.texture = tex_override
+	else:
+		b.texture = knife_texture if player_owned else ball_texture
+		
 	bullets.append(b)
 
 func _physics_process(delta: float) -> void:
@@ -46,25 +53,25 @@ func _physics_process(delta: float) -> void:
 			idx -= 1
 			continue
 			
-		# Collision vs Player (Math distance squared check, approx 4 pixel radius)
+		# Collision vs Player
 		if not b.is_player_bullet and player:
 			if b.pos.distance_squared_to(player_pos) < 64.0: # 8 pixel radius
 				if player.has_method("take_damage"):
-					player.take_damage(10.0)
-				b.lifespan = 0 # Mark for deletion
+					player.take_damage(b.damage)
+				b.lifespan = 0
 		
 		elif b.is_player_bullet:
 			# Player bullets check vs enemies
 			var enemies = get_tree().get_nodes_in_group("enemies")
 			for enemy in enemies:
-				if b.pos.distance_squared_to(enemy.global_position) < 64.0: # 8 pixel radius
+				var hitbox_radius = 64.0 if not enemy.is_in_group("bosses") else 256.0
+				if b.pos.distance_squared_to(enemy.global_position) < hitbox_radius:
 					if enemy.has_method("take_damage"):
-						enemy.take_damage(25.0)
+						enemy.take_damage(b.damage)
 					b.lifespan = 0
 					break
 		
-		# Collision vs World (Walls - Layer 1)
-		# IMPORTANT: We must use the player's world_2d because the game runs in a SubViewport
+		# Collision vs World (Layer 1)
 		if player and player.is_inside_tree():
 			var world = player.get_world_2d()
 			if world:
@@ -77,3 +84,12 @@ func _physics_process(delta: float) -> void:
 					b.lifespan = 0
 			
 		idx -= 1
+	
+	queue_redraw()
+
+func _draw():
+	for b in bullets:
+		var tex = b.texture
+		if tex:
+			# Draw centered
+			draw_texture(tex, b.pos - Vector2(8, 8))

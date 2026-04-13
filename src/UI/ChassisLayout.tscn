@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://chaslayout1"]
+[gd_scene format=3]
 
 [ext_resource type="Script" uid="uid://don2s8pxqthpn" path="res://src/UI/ChassisLayout.gd" id="1_chgd"]
 [ext_resource type="PackedScene" uid="uid://vu123" path="res://src/UI/VUMeter.tscn" id="1_vu"]
@@ -6,6 +6,9 @@
 [ext_resource type="PackedScene" uid="uid://osc1234" path="res://src/UI/Oscilloscope.tscn" id="5_osc"]
 [ext_resource type="FontFile" uid="uid://bpj2cqjb8fr77" path="res://src/Assets/Fonts/DSEG7-Classic/DSEG7Classic-Bold.ttf" id="6_dseg"]
 [ext_resource type="Texture2D" uid="uid://j8thrktm65l2" path="res://src/Assets/switchOFF.png" id="7_off"]
+[ext_resource type="Texture2D" uid="uid://gl4unwoe0ad3" path="res://src/Assets/powerOn.png" id="8_power_on"]
+[ext_resource type="Texture2D" uid="uid://buh7d65m4xty4" path="res://src/Assets/powerOff.png" id="9_power_off"]
+[ext_resource type="Texture2D" uid="uid://b786ft3dymwj5" path="res://src/Assets/btnResetPressed.png" id="10_reset_pressed"]
 
 [node name="ChassisLayout" type="Control" unique_id=1685750828]
 layout_mode = 3
@@ -15,6 +18,36 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_chgd")
+
+[node name="PauseOverlay" type="ColorRect" parent="." unique_id=777888999]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -795.0
+offset_top = -390.0
+offset_right = 165.0
+offset_bottom = 330.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.95)
+
+[node name="PauseLabel" type="Label" parent="PauseOverlay" unique_id=666555444]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("6_dseg")
+theme_override_font_sizes/font_size = 48
+text = "-- PAUSE --"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="ChassisTexture" type="TextureRect" parent="." unique_id=1286896446]
 layout_mode = 1
@@ -143,3 +176,49 @@ offset_bottom = -30.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0, 1, 0, 0.7)
 text = "LOC: (0, 0)"
+
+[node name="PowerButton" type="TextureButton" parent="." unique_id=987654321]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -452.0
+offset_top = -119.00006
+offset_right = -372.0
+offset_bottom = -29.000061
+grow_horizontal = 0
+grow_vertical = 0
+scale = Vector2(1.441719, 1.3968824)
+focus_mode = 0
+mouse_filter = 2
+toggle_mode = true
+texture_normal = ExtResource("8_power_on")
+texture_pressed = ExtResource("9_power_off")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="ResetButton" type="TextureButton" parent="." unique_id=123654789]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -211.0
+offset_top = -78.0
+offset_right = -131.0
+offset_bottom = 12.0
+grow_horizontal = 0
+grow_vertical = 0
+scale = Vector2(0.53905314, 0.5234779)
+focus_mode = 0
+mouse_filter = 2
+toggle_mode = true
+texture_pressed = ExtResource("10_reset_pressed")
+ignore_texture_size = true
+stretch_mode = 5
+texture_pressed = ExtResource("10_reset_pressed")
+ignore_texture_size = true
+stretch_mode = 5

@@ -8,3 +8,7 @@ res://src/UI/ChassisLayout.tscn
 res://src/World/WorldChunk.gd
 res://src/World/WorldManager.gd
 res://src/Items/ArtifactItem.gd
+res://src/Enemies/BossEye.tscn
+res://src/Enemies/BossSpider.tscn
+res://src/Autoloads/BulletManager.gd
+res://src/Enemies/BossSpider.gd
