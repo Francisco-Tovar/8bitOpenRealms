@@ -21,7 +21,7 @@ var ammo_regen_rate: float = 1.0 # 1 per second
 var hp: float = 100.0
 var max_hp: float = 100.0
 
-@onready var sprite: Sprite2D = $Sprite2D
+@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 func _ready():
 	add_to_group("player")
@@ -49,6 +49,10 @@ func take_damage(amount: float):
 			BulletManager.bullets.clear()
 		get_tree().reload_current_scene()
 
+func heal(amount: float):
+	hp = min(max_hp, hp + amount)
+	StatBus.hp_changed.emit(hp, max_hp)
+
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("shoot"):
 		_shoot()
@@ -62,6 +66,12 @@ func _physics_process(delta: float) -> void:
 		var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		velocity = input_dir.normalized() * base_speed
 		
+		# Update Animations
+		if velocity.length() > 0:
+			sprite.play("walk")
+		else:
+			sprite.play("idle")
+			
 		if Input.is_action_just_pressed("dodge") and input_dir != Vector2.ZERO and stamina >= dodge_cost:
 			stamina -= dodge_cost
 			is_dodging = true
@@ -71,11 +81,12 @@ func _physics_process(delta: float) -> void:
 			
 	move_and_slide()
 	
-	# Flip sprite based on movement
-	if velocity.x > 0:
-		sprite.flip_h = false
-	elif velocity.x < 0:
-		sprite.flip_h = true
+	# Flip sprite based on movement (only if not shooting)
+	if not Input.is_action_pressed("shoot"):
+		if velocity.x > 0:
+			sprite.flip_h = false
+		elif velocity.x < 0:
+			sprite.flip_h = true
 	
 	if WorldManager and WorldManager.has_method("update_grid"):
 		WorldManager.update_grid(global_position)

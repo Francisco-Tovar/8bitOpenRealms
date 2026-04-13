@@ -34,6 +34,8 @@ func _physics_process(delta: float) -> void:
 	
 	var idx = bullets.size() - 1
 	while idx >= 0:
+		if idx >= bullets.size(): 
+			break
 		var b = bullets[idx]
 		b.pos += b.velocity * delta
 		b.lifespan -= delta

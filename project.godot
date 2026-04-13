@@ -23,10 +23,10 @@ BulletManager="*res://src/Autoloads/BulletManager.gd"
 
 [display]
 
-window/size/viewport_width=1152
-window/size/viewport_height=648
-window/size/window_width_override=1152
-window/size/window_height_override=648
+window/size/viewport_width=1728
+window/size/viewport_height=972
+window/size/window_width_override=1728
+window/size/window_height_override=972
 window/stretch/mode="canvas_items"
 textures/canvas_textures/default_texture_filter=0
 

@@ -1,16 +1,68 @@
-[gd_scene load_steps=4 format=3 uid="uid://dhy0s5rxtjkkr"]
+[gd_scene load_steps=15 format=3 uid="uid://dhy0s5rxtjkkr"]
 
 [ext_resource type="Script" path="res://src/Player/Player.gd" id="1_pl"]
 [ext_resource type="Texture2D" uid="uid://bn8fqm5shseej" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087.png" id="2_tex"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stamina"]
-bg_color = Color(0, 0.4, 0.9, 1)
+[ext_resource type="Texture2D" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087c.png" id="3_idlb"]
+[ext_resource type="Texture2D" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087b.png" id="4_walkb"]
+[ext_resource type="Texture2D" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087b1.png" id="5_walkb1"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 4.0
 
-[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_player"]
-size = Vector2(12, 12)
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle1"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle2"]
+atlas = ExtResource("3_idlb")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk1"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk2"]
+atlas = ExtResource("4_walkb")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk3"]
+atlas = ExtResource("2_tex")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_walk4"]
+atlas = ExtResource("5_walkb1")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_player"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_idle2")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_walk4")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 10.0
+}]
 
 [node name="Player" type="CharacterBody2D"]
 z_index = 10
@@ -21,8 +73,9 @@ script = ExtResource("1_pl")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_player")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-texture = ExtResource("2_tex")
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_player")
+animation = &"walk"
+autoplay = "idle"
 
 [node name="Camera2D" type="Camera2D" parent="."]
-

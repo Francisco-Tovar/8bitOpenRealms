@@ -8,3 +8,5 @@ res://src/World/BulletRenderer.gd
 res://src/Autoloads/StatBus.gd
 res://src/UI/VUMeter.gd
 res://src/UI/ChassisLayout.gd
+res://src/Items/HealthPotion.tscn
+res://src/Items/HealthPotion.gd
