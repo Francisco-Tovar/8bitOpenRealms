@@ -1,6 +1,8 @@
 [gd_scene load_steps=4 format=3 uid="uid://dhy0s5rxtjkkr"]
 
 [ext_resource type="Script" path="res://src/Player/Player.gd" id="1_pl"]
+[ext_resource type="Texture2D" uid="uid://bn8fqm5shseej" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087.png" id="2_tex"]
+
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 4.0
@@ -9,6 +11,7 @@ radius = 4.0
 size = Vector2(12, 12)
 
 [node name="Player" type="CharacterBody2D"]
+z_index = 10
 collision_layer = 2
 collision_mask = 5
 script = ExtResource("1_pl")
@@ -17,4 +20,6 @@ script = ExtResource("1_pl")
 shape = SubResource("CircleShape2D_player")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
-texture = SubResource("PlaceholderTexture2D_player")
+texture = ExtResource("2_tex")
+
+[node name="Camera2D" type="Camera2D" parent="."]
