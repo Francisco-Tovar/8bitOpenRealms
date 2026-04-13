@@ -7,7 +7,13 @@ var chunk_memory: Dictionary = {}
 var chunk_scene: PackedScene = preload("res://src/World/WorldChunk.tscn")
 var world_root: Node = null
 
-var current_grid_pos: Vector2i = Vector2i(-999, -999)
+var current_grid_pos: Vector2i = Vector2i(-9999, -9999)
+
+func _ready():
+    # Attempt to find world root on start
+    await get_tree().process_frame
+    if not world_root:
+        _find_world_root()
 
 func update_grid(player_pos: Vector2) -> void:
     var new_grid_pos = Vector2i(floor(player_pos.x / chunk_size), floor(player_pos.y / chunk_size))
@@ -18,8 +24,7 @@ func update_grid(player_pos: Vector2) -> void:
 
 func _recalculate_active_chunks() -> void:
     if not world_root:
-        # Try to find world root dynamically if not set
-        world_root = get_tree().root.get_node_or_null("Main/GameLayer/TubeContainer/GameViewport/WorldRoot")
+        _find_world_root()
         if not world_root: return
         
     var required_chunks = []
@@ -56,4 +61,9 @@ func _recalculate_active_chunks() -> void:
             
     if StatBus:
         StatBus.map_updated.emit(active_chunks)
+
+func _find_world_root():
+    world_root = get_tree().get_root().find_child("WorldRoot", true, false)
+    if world_root:
+        print("WorldManager: Found WorldRoot at ", world_root.get_path())
 

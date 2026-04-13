@@ -15,7 +15,7 @@ grow_vertical = 2
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
-offset_right = 64.0
+offset_right = 128.0
 color = Color(0.25, 0.16, 0.11, 1)
 
 [node name="WoodBorderTop" type="ColorRect" parent="."]
@@ -40,7 +40,7 @@ anchors_preset = 11
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -256.0
+offset_left = -128.0
 grow_horizontal = 0
 grow_vertical = 2
 color = Color(0.18, 0.18, 0.18, 1)
@@ -50,13 +50,13 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
+offset_left = 8.0
 offset_top = 160.0
-offset_right = -16.0
+offset_right = -8.0
 offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 64
+theme_override_constants/separation = 32
 
 [node name="Oscilloscope" parent="PlasticBezel/VBoxContainer" instance=ExtResource("2_osc")]
 custom_minimum_size = Vector2(0, 128)

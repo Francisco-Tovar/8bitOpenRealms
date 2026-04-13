@@ -9,7 +9,7 @@ void fragment() {
     vec2 uv = SCREEN_UV;
     
     // Chromatic Aberration
-    float offset = aberration_amount * (1.0 / VIEWPORT_SIZE.x);
+    float offset = aberration_amount * SCREEN_PIXEL_SIZE.x;
     float r = texture(screen_texture, vec2(uv.x + offset, uv.y)).r;
     float g = texture(screen_texture, vec2(uv.x, uv.y)).g;
     float b = texture(screen_texture, vec2(uv.x - offset, uv.y)).b;
