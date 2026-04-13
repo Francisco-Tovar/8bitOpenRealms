@@ -57,19 +57,19 @@ Plans:
 - [ ] 03-02: Analog VU meters and Oscilloscope mini-map logic.
 
 ### Phase 4: Bullet Hell & Loot
-**Goal**: Implement high-performance combat mechanics and the rarity system.
+**Goal**: Implement procedural dungeon collisions, high-performance combat mechanics, and rarity loot.
 **Depends on**: Phase 3
 **Requirements**: COMB-02, COMB-03, COMB-04, PROG-04
 **Success Criteria**:
-  1. System can handle 500 projectiles at 60fps.
-  2. Enemies fire geometric patterns (circles, fans).
-  3. Chests drop items with correct rarity-weighted stat multipliers.
+  1. World chunks generate solid 2.5D collisions and terrain logic based on the Dungeon Architect skill.
+  2. Rendering system handles 500+ projectiles at 60fps via pooling.
+  3. Enemy AI fires structural bullet patterns and drops rarity-colored loot.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 04-01: Optimized Projectile Pooler (RenderingServer/MultiMesh).
-- [ ] 04-02: Bullet pattern generator and basic enemy AI.
-- [ ] 04-03: Loot table and Rarity System (White to Legend).
+- [ ] 04-01: Dungeon Architect integration (TileMapLayer & Collisions).
+- [ ] 04-02: Optimized Projectile Pooler (RenderingServer/MultiMesh).
+- [ ] 04-03: Enemy AI patterns and Rarity Loot system.
 
 ### Phase 5: Extraction Loop
 **Goal**: Finalize session persistence and the Roguelite progression loop.
