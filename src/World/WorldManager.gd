@@ -15,6 +15,10 @@ var portal_instance: Node = null # Persistent instance
 var portal_scene = preload("res://src/World/ExtractionPortal.tscn")
 
 func _ready():
+	# Set Custom Mouse Cursor
+	var cursor = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0060.png")
+	Input.set_custom_mouse_cursor(cursor, Input.CURSOR_ARROW, Vector2(8, 8))
+	
 	# Attempt to find world root on start
 	await get_tree().process_frame
 	if not world_root:
@@ -30,6 +34,13 @@ func _ready():
 		update_grid(p.global_position)
 
 func update_grid(player_pos: Vector2) -> void:
+	# Garbage collect bugged portal
+	if portal_spawned and is_instance_valid(portal_instance):
+		if portal_instance.global_position.x < -1000000:
+			portal_instance.queue_free()
+			portal_instance = null
+			portal_spawned = false
+
 	var new_grid_pos = Vector2i(floor(player_pos.x / chunk_size), floor(player_pos.y / chunk_size))
 	
 	if new_grid_pos != current_grid_pos:
@@ -117,9 +128,11 @@ func _find_world_root():
 		print("WorldManager: CRITICAL - WorldRoot not found!")
 
 func _check_extraction_eligibility():
-	# Condition: Distancia total recorrida > 2 chunks
+	if current_grid_pos == Vector2i(-9999, -9999): return
+	
+	# Condition: Distancia total recorrida > 40 chunks
 	var dist = abs(current_grid_pos.x) + abs(current_grid_pos.y)
-	if dist >= 2:
+	if dist >= 40:
 		_spawn_extraction_portal()
 
 func _spawn_extraction_portal():

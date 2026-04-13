@@ -44,6 +44,12 @@ func _process(delta: float) -> void:
 func take_damage(amount: float):
 	hp = max(0.0, hp - amount)
 	StatBus.hp_changed.emit(hp, max_hp)
+	
+	# Blink Effect
+	var tween = create_tween()
+	tween.tween_property(sprite, "modulate", Color(10, 10, 10, 1), 0.05) # Flash white/bright
+	tween.tween_property(sprite, "modulate", Color(1, 1, 1, 1), 0.05)
+	
 	if hp <= 0:
 		if BulletManager:
 			BulletManager.bullets.clear()

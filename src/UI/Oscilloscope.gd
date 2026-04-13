@@ -22,17 +22,24 @@ func _draw() -> void:
 	if not player: return
 	var player_pos = player.global_position
 	
-	# Draw active chunks
-	for pos in _active_chunks.keys():
-		var chunk_world_pos = Vector2(pos.x * 256.0, pos.y * 256.0)
-		var diff = chunk_world_pos - player_pos
+	# Draw Enemies (Red Dots)
+	var enemies = get_tree().get_nodes_in_group("enemies")
+	for enemy in enemies:
+		var diff = enemy.global_position - player_pos
 		var draw_pos = center + (diff * scale_factor)
 		
-		# Only draw if roughly within the circular radar (plus small margin)
-		if draw_pos.distance_to(center) < radar_radius + 40:
-			var rect = Rect2(draw_pos, Vector2(40, 40))
-			draw_rect(rect, Color(0, 0.8, 0, 0.2), true)
-			draw_rect(rect, Color(0, 1, 0, 0.4), false)
+		# Only draw if within the circular radar
+		if draw_pos.distance_to(center) < radar_radius:
+			draw_circle(draw_pos, 2, Color.RED)
+			
+	# Draw Potions (Lime Dots)
+	var potions = get_tree().get_nodes_in_group("potions")
+	for potion in potions:
+		var diff = potion.global_position - player_pos
+		var draw_pos = center + (diff * scale_factor)
+		if draw_pos.distance_to(center) < radar_radius:
+			draw_circle(draw_pos, 2, Color.LIME_GREEN)
+
 	
 	# Draw portal tracking
 	if WorldManager and WorldManager.portal_spawned:

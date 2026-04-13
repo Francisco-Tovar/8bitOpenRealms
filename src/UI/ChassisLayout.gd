@@ -51,9 +51,19 @@ func _process(_delta):
 		var p_pos = Vector2.ZERO
 		if p: p_pos = p.global_position
 		
-		$CoordLabel.text = "GRID: %s | RAW: (%.0f, %.0f)" % [
-			str(WorldManager.current_grid_pos),
-			p_pos.x, p_pos.y
+		var portal_status = "WAITING"
+		var portal_coords = "N/A"
+		
+		if WorldManager.portal_spawned:
+			portal_status = "SPAWNED"
+			var portal = get_tree().get_nodes_in_group("portals").front()
+			if portal:
+				portal_coords = "(%.0f, %.0f)" % [portal.global_position.x, portal.global_position.y]
+		
+		$CoordLabel.text = "LOC: (%.0f, %.0f) | EXIT: %s @ %s" % [
+			p_pos.x, p_pos.y,
+			portal_status,
+			portal_coords
 		]
 
 func _on_map_updated(_chunks):

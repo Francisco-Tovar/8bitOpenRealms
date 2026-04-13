@@ -10,7 +10,8 @@ var fire_timer = 0.0
 var fire_rate = 1.0 
 
 var player_ref: Node2D = null
-var potion_scene = preload("res://src/Items/HealthPotion.tscn")
+var potion_small = preload("res://src/Items/HealthPotion_Small.tscn")
+var potion_large = preload("res://src/Items/HealthPotion_Large.tscn")
 
 func _ready():
 	add_to_group("enemies")
@@ -18,6 +19,9 @@ func _ready():
 	var players = get_tree().get_nodes_in_group("player")
 	if players.size() > 0:
 		player_ref = players[0]
+	
+	if has_node("HPBar"):
+		$HPBar.hide()
 
 func _physics_process(delta: float):
 	if player_ref:
@@ -74,13 +78,16 @@ func take_damage(amount: float):
 	hp -= amount
 	if has_node("HPBar"):
 		$HPBar.value = hp
+		if hp < 100.0:
+			$HPBar.show()
 	if hp <= 0:
 		died.emit(entity_id)
 		_die()
 		
 func _die():
-	if potion_scene and randf() < 0.15: # Buffed drop rate 15%
-		var pot = potion_scene.instantiate()
+	if randf() < 0.15: # 15% total drop chance
+		var pot_scene = potion_small if randf() < 0.75 else potion_large # 75% small, 25% large
+		var pot = pot_scene.instantiate()
 		pot.global_position = global_position
 		get_parent().add_child(pot)
 	queue_free()

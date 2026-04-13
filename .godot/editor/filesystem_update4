@@ -9,3 +9,4 @@ res://src/World/ExtractionPortal.gd
 res://src/UI/Oscilloscope.gd
 res://src/UI/VUMeter.tscn
 res://src/UI/ChassisLayout.tscn
+res://src/Items/HealthPotion.gd
