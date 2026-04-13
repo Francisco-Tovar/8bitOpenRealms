@@ -47,7 +47,8 @@ func take_damage(amount: float):
 	if hp <= 0:
 		if BulletManager:
 			BulletManager.bullets.clear()
-		get_tree().reload_current_scene()
+		if StatBus:
+			StatBus.session_fail.emit()
 
 func heal(amount: float):
 	hp = min(max_hp, hp + amount)

@@ -2,6 +2,9 @@ extends CharacterBody2D
 
 var speed = 40.0
 var hp = 100.0
+var entity_id: String = "" # Used for state persistence
+
+signal died(id)
 
 var fire_timer = 0.0
 var fire_rate = 1.0 
@@ -35,6 +38,10 @@ func _physics_process(delta: float):
 			velocity = velocity.lerp(Vector2.ZERO, delta * 6.0)
 		
 		move_and_slide()
+		
+		# Cleanup if way too far (Out of active 3x3 + buffer = ~800 pixels)
+		if dist > 800.0:
+			queue_free()
 			
 	# Fire pattern Logic
 	fire_timer -= delta
@@ -68,6 +75,7 @@ func take_damage(amount: float):
 	if has_node("HPBar"):
 		$HPBar.value = hp
 	if hp <= 0:
+		died.emit(entity_id)
 		_die()
 		
 func _die():

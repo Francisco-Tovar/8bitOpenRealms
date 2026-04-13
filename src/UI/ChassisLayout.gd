@@ -3,12 +3,15 @@ extends Control
 @onready var hp_meter = $VUMeter_HP
 @onready var stamina_meter = $VUMeter_Stamina
 @onready var ammo_container = $AmmoBox/HBoxContainer
+var artifact_tween: Tween = null
 
 func _ready():
 	if StatBus:
 		StatBus.hp_changed.connect(_on_hp_changed)
 		StatBus.stamina_changed.connect(_on_stamina_changed)
-		StatBus.ammo_changed.connect(_on_ammo_changed)
+		StatBus.artifact_equipped.connect(_on_artifact_equipped)
+		StatBus.session_fail.connect(func(): _on_artifact_equipped(false))
+		StatBus.map_updated.connect(_on_map_updated)
 	
 	# Initial setup for ammo pips (6)
 	for i in range(6):
@@ -28,3 +31,30 @@ func _on_ammo_changed(current, max_val):
 	var ammo_count = floor(current)
 	for i in range(ammo_container.get_child_count()):
 		ammo_container.get_child(i).visible = (i < ammo_count)
+
+func _on_artifact_equipped(is_equipped: bool):
+	if artifact_tween:
+		artifact_tween.kill()
+		
+	if has_node("ArtifactSwitch/Glow"):
+		$ArtifactSwitch/Glow.visible = is_equipped
+		if is_equipped:
+			artifact_tween = create_tween().set_loops()
+			artifact_tween.tween_property($ArtifactSwitch/Glow, "modulate:a", 0.8, 1.0)
+			artifact_tween.tween_property($ArtifactSwitch/Glow, "modulate:a", 0.2, 1.0)
+		else:
+			$ArtifactSwitch/Glow.modulate.a = 0.5
+
+func _process(_delta):
+	if WorldManager and has_node("CoordLabel"):
+		var p = get_tree().get_nodes_in_group("player").front()
+		var p_pos = Vector2.ZERO
+		if p: p_pos = p.global_position
+		
+		$CoordLabel.text = "GRID: %s | RAW: (%.0f, %.0f)" % [
+			str(WorldManager.current_grid_pos),
+			p_pos.x, p_pos.y
+		]
+
+func _on_map_updated(_chunks):
+	pass

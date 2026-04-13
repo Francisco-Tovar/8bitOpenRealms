@@ -1,10 +1,11 @@
-[gd_scene load_steps=5 format=3 uid="uid://chaslayout1"]
+[gd_scene format=3 uid="uid://chaslayout1"]
 
-[ext_resource type="Script" path="res://src/UI/ChassisLayout.gd" id="1_chgd"]
-[ext_resource type="PackedScene" path="res://src/UI/VUMeter.tscn" id="1_vu"]
-[ext_resource type="Texture2D" uid="uid://uichasis1" path="res://src/Assets/UI_Chasis.png" id="4_tex"]
+[ext_resource type="Script" uid="uid://don2s8pxqthpn" path="res://src/UI/ChassisLayout.gd" id="1_chgd"]
+[ext_resource type="PackedScene" uid="uid://vu123" path="res://src/UI/VUMeter.tscn" id="1_vu"]
+[ext_resource type="Texture2D" uid="uid://cmgf88jou1uuu" path="res://src/Assets/UI_Chasis.png" id="4_tex"]
+[ext_resource type="PackedScene" uid="uid://osc1234" path="res://src/UI/Oscilloscope.tscn" id="5_osc"]
 
-[node name="ChassisLayout" type="Control"]
+[node name="ChassisLayout" type="Control" unique_id=1685750828]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -13,7 +14,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_chgd")
 
-[node name="ChassisTexture" type="TextureRect" parent="."]
+[node name="ChassisTexture" type="TextureRect" parent="." unique_id=1286896446]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -23,57 +24,102 @@ grow_vertical = 2
 texture = ExtResource("4_tex")
 expand_mode = 1
 
-[node name="VUMeter_HP" parent="." instance=ExtResource("1_vu")]
+[node name="Oscilloscope" parent="." unique_id=595008673 instance=ExtResource("5_osc")]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -219.0
-offset_top = 60.0
-offset_right = -84.0
-offset_bottom = 210.0
+offset_left = -555.0
+offset_top = 150.0
+offset_right = -356.0
+offset_bottom = 282.0
 grow_horizontal = 0
-min_angle = -65.0 
+
+[node name="VUMeter_HP" parent="." unique_id=2097200711 instance=ExtResource("1_vu")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -223.0
+offset_top = 169.0
+offset_right = -88.0
+offset_bottom = 206.0
+grow_horizontal = 0
+min_angle = -65.0
 max_angle = 50.0
 show_decoration = false
 needle_color = Color(1, 0, 0, 1)
 
-[node name="VUMeter_Stamina" parent="." instance=ExtResource("1_vu")]
+[node name="VUMeter_Stamina" parent="." unique_id=1658917779 instance=ExtResource("1_vu")]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -219.0
-offset_top = 171.0
-offset_right = -84.0
-offset_bottom = 398.0
+offset_left = -224.0
+offset_top = 362.0
+offset_right = -89.0
+offset_bottom = 396.0
 grow_horizontal = 0
 meter_name = "STAMINA"
-min_angle = -65.0 
+min_angle = -65.0
 max_angle = 50.0
 show_decoration = false
 needle_color = Color(0, 0.4, 1, 1)
 
-[node name="AmmoBox" type="Control" parent="."]
+[node name="AmmoBox" type="Control" parent="." unique_id=389595155]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -585.0
-offset_top = -198.0
-offset_right = -135.0
-offset_bottom = -90.0
+offset_left = -592.0
+offset_top = -185.0
+offset_right = -306.0
+offset_bottom = -133.0
 grow_horizontal = 0
 grow_vertical = 0
 
-[node name="HBoxContainer" type="HBoxContainer" parent="AmmoBox"]
+[node name="HBoxContainer" type="HBoxContainer" parent="AmmoBox" unique_id=1241437791]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1
-anchor_bottom = 0.70
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 0.7
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 4
-alignment = 0
+
+[node name="ArtifactSwitch" type="ColorRect" parent="." unique_id=1693579288]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -241.0
+offset_top = 482.0
+offset_right = -70.0
+offset_bottom = 516.0
+grow_horizontal = 0
+color = Color(0.12, 0.12, 0.12, 1)
+
+[node name="Glow" type="ColorRect" parent="ArtifactSwitch" unique_id=2129091605]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(1, 0.5, 0, 0.6)
+
+[node name="CoordLabel" type="Label" parent="." unique_id=1701732139]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 60.0
+offset_top = -60.0
+offset_right = 200.0
+offset_bottom = -30.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0, 1, 0, 0.7)
+text = "LOC: (0, 0)"

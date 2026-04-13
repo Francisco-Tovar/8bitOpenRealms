@@ -3,18 +3,31 @@ extends Node
 var chunk_size: float = 256.0
 var active_chunks: Dictionary = {}
 var chunk_memory: Dictionary = {}
+var session_killed_enemies: Array = [] # Global kill list for session persistence
 
 var chunk_scene: PackedScene = preload("res://src/World/WorldChunk.tscn")
 var world_root: Node = null
 
 var current_grid_pos: Vector2i = Vector2i(-9999, -9999)
 var first_spawn_done: bool = false
+var portal_spawned: bool = false
+var portal_instance: Node = null # Persistent instance
+var portal_scene = preload("res://src/World/ExtractionPortal.tscn")
 
 func _ready():
 	# Attempt to find world root on start
 	await get_tree().process_frame
 	if not world_root:
 		_find_world_root()
+		
+	if StatBus:
+		StatBus.session_win.connect(_on_session_win)
+		StatBus.session_fail.connect(_on_session_fail)
+	
+	# Initial position sync
+	var p = get_tree().get_nodes_in_group("player").front()
+	if p:
+		update_grid(p.global_position)
 
 func update_grid(player_pos: Vector2) -> void:
 	var new_grid_pos = Vector2i(floor(player_pos.x / chunk_size), floor(player_pos.y / chunk_size))
@@ -22,6 +35,7 @@ func update_grid(player_pos: Vector2) -> void:
 	if new_grid_pos != current_grid_pos:
 		current_grid_pos = new_grid_pos
 		_recalculate_active_chunks()
+		_check_extraction_eligibility()
 
 func _recalculate_active_chunks() -> void:
 	# Check if world_root is still valid and inside tree
@@ -44,10 +58,11 @@ func _recalculate_active_chunks() -> void:
 	var chunks_to_remove = []
 	for pos in active_chunks.keys():
 		if not required_chunks.has(pos):
-			# Example: Save state to chunk_memory
-			# chunk_memory[pos] = active_chunks[pos].get_state()
-			
 			var chunk_node = active_chunks[pos]
+			
+			# PERSISTENCE: Save state before destruction
+			chunk_memory[pos] = chunk_node.get_state()
+			
 			chunk_node.queue_free()
 			chunks_to_remove.append(pos)
 			
@@ -58,6 +73,11 @@ func _recalculate_active_chunks() -> void:
 	for pos in required_chunks:
 		if not active_chunks.has(pos):
 			var new_chunk = chunk_scene.instantiate() as WorldChunk
+			
+			# PERSISTENCE: Apply state if it exists
+			if chunk_memory.has(pos):
+				new_chunk.set_state(chunk_memory[pos])
+				
 			world_root.add_child(new_chunk)
 			new_chunk.initialize(pos)
 			active_chunks[pos] = new_chunk
@@ -66,18 +86,73 @@ func _recalculate_active_chunks() -> void:
 			if pos == Vector2i.ZERO and not first_spawn_done:
 				first_spawn_done = true
 				_teleport_player_to_safe_zone(new_chunk)
-
-func _teleport_player_to_safe_zone(chunk: WorldChunk):
-	var world_root = get_tree().root.get_node_or_null("Main/GameLayer/TubeContainer/GameViewport/WorldRoot")
-	if world_root and world_root.has_node("Player"):
-		var player = world_root.get_node("Player")
-		player.global_position = chunk.get_first_floor_pos()
-		print("WorldManager: Player spawned safely at ", player.global_position)
-			
+				
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)
 
+func _teleport_player_to_safe_zone(chunk: WorldChunk):
+	var player = get_tree().get_nodes_in_group("player").front()
+	if player:
+		player.global_position = chunk.get_first_floor_pos()
+		print("WorldManager: Player spawned safely at ", player.global_position)
+	else:
+		print("WorldManager: ERROR - Player not found in 'player' group!")
+
 func _find_world_root():
+	# Try recursive search first
 	world_root = get_tree().get_root().find_child("WorldRoot", true, false)
+	
+	if not world_root:
+		# Fallback: check current scene
+		if get_tree().current_scene:
+			world_root = get_tree().current_scene.find_child("WorldRoot", true, false)
+	
+	if not world_root:
+		# Fallback: look for generic Node2D at specific path
+		world_root = get_node_or_null("/root/Main/GameLayer/TubeContainer/GameViewport/WorldRoot")
+		
 	if world_root:
 		print("WorldManager: Found WorldRoot at ", world_root.get_path())
+	else:
+		print("WorldManager: CRITICAL - WorldRoot not found!")
+
+func _check_extraction_eligibility():
+	# Condition: Distancia total recorrida > 2 chunks
+	var dist = abs(current_grid_pos.x) + abs(current_grid_pos.y)
+	if dist >= 2:
+		_spawn_extraction_portal()
+
+func _spawn_extraction_portal():
+	if not portal_scene or not world_root: return
+	
+	var target_pos = Vector2(current_grid_pos.x * 256.0 + 128.0, current_grid_pos.y * 256.0 + 128.0)
+	if active_chunks.has(current_grid_pos):
+		target_pos = active_chunks[current_grid_pos].get_first_floor_pos()
+	
+	if is_instance_valid(portal_instance) or portal_spawned:
+		return
+
+	var portal = portal_scene.instantiate()
+	portal_instance = portal
+	portal.global_position = target_pos
+	world_root.add_child(portal)
+	portal_spawned = true
+	print("WorldManager: EXTRACTION PORTAL INITIALIZED at ", target_pos)
+	
+	if StatBus:
+		StatBus.map_updated.emit(active_chunks)
+func _on_session_win():
+	print("WorldManager: Session Win - Transitioning to Hub.")
+	clear_session_state()
+	get_tree().change_scene_to_file("res://src/UI/CharacterHub.tscn")
+
+func _on_session_fail():
+	print("WorldManager: Session Fail - Clearing state and Resetting.")
+	clear_session_state()
+	get_tree().change_scene_to_file("res://src/UI/CharacterHub.tscn")
+
+func clear_session_state():
+	chunk_memory.clear()
+	session_killed_enemies.clear()
+	portal_spawned = false
+	print("WorldManager: Session state cleared (Roguelite Reset).")

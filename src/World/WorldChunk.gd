@@ -93,10 +93,18 @@ var enemy_scene = preload("res://src/Enemies/EnemyBase.tscn")
 
 # Logical Buffer
 var logical_grid: Array = []
+var internal_state: Dictionary = { "opened_chests": [] }
+
+func get_state() -> Dictionary:
+	return internal_state
+
+func set_state(state: Dictionary) -> void:
+	if state.has("opened_chests"):
+		internal_state["opened_chests"] = state["opened_chests"]
 
 func _ready():
-	_setup_layer()
-	_setup_physics()
+	if has_node("GridLineX"): $GridLineX.visible = false
+	if has_node("GridLineY"): $GridLineY.visible = false
 
 func _setup_layer():
 	if has_node("TileMapLayer"):
@@ -106,7 +114,9 @@ func _setup_layer():
 		map_layer.name = "TileMapLayer"
 		add_child(map_layer)
 	
-	map_layer.z_index = -10 # Ensure floor is below characters
+	map_layer.show_behind_parent = true
+	map_layer.z_index = -5 # Floor slightly behind player
+	map_layer.visible = true
 
 func _setup_physics():
 	if has_node("StaticBody2D"):
@@ -118,6 +128,9 @@ func _setup_physics():
 		add_child(static_body)
 
 func initialize(pos: Vector2i) -> void:
+	_setup_layer()
+	_setup_physics()
+	
 	grid_pos = pos
 	position = Vector2(pos.x * 256.0, pos.y * 256.0)
 	
@@ -128,7 +141,6 @@ func initialize(pos: Vector2i) -> void:
 	_spawn_enemies()
 
 func _generate_from_pattern() -> void:
-	if map_layer == null: return
 	
 	var ts = map_layer.tile_set
 	var source_id = 0
@@ -206,16 +218,40 @@ func get_first_floor_pos() -> Vector2:
 func _spawn_enemies():
 	if not enemy_scene or grid_pos == Vector2i.ZERO: return
 	
-	var world_root = get_parent() # Usually WorldRoot
+	# Reference world_root for persistent placement
+	var wr = get_parent() # Usually WorldRoot
+	if not wr: return
 	
 	for y in range(CHUNK_SIZE):
 		for x in range(CHUNK_SIZE):
 			if logical_grid[y][x] == TileType.FLOOR:
 				if randf() < 0.01:
+					# Generate a Session-Unique ID including chunk and local pos
+					var enemy_id = "e_%d_%d_%d_%d" % [grid_pos.x, grid_pos.y, x, y]
+					
+					# 1. Check if already killed this session globally
+					if WorldManager and WorldManager.session_killed_enemies.has(enemy_id):
+						continue
+					
+					# 2. Check if already alive in the world (to avoid duplicates on chunk re-entry)
+					# This is handled by them staying in WorldRoot, but we add a check for safety
+					var is_already_alive = false
+					for e in get_tree().get_nodes_in_group("enemies"):
+						if e.entity_id == enemy_id:
+							is_already_alive = true
+							break
+					if is_already_alive: continue
+					
 					var e = enemy_scene.instantiate()
-					# Set position relative to the world, not the chunk
+					e.entity_id = enemy_id
+					e.died.connect(_on_enemy_died)
+					
 					e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
-					if world_root:
-						world_root.add_child(e)
-					else:
-						add_child(e)
+					
+					# Adding to WorldRoot makes them "Citizens of the World"
+					wr.add_child(e)
+
+func _on_enemy_died(id: String):
+	if WorldManager and not WorldManager.session_killed_enemies.has(id):
+		WorldManager.session_killed_enemies.append(id)
+		print("WorldManager: Tracked death of ", id)

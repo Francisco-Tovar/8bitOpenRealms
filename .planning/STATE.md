@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-04-12)
 
 **Core value:** A high-intensity 8-bit Bullet Hell Action RPG experience delivered through an immersive, tactile "Retro TV" interface.
-**Current focus:** Phase 4: Bullet Hell & Loot
+**Current focus: Project Deployment / V2 Planning
 
 ## Current Position
 
-Phase: 4 of 5 (Bullet Hell & Loot)
-Plan: 3 of 3 in current phase
-Status: Phase 4 complete
-Last activity: 2026-04-12 — Executed plans for Phase 4.
+Phase: 5 of 5 (Extraction Loop)
+Plan: 2 of 2 in current phase
+Status: COMPLETE - All roguelite systems verified.
+Last activity: 2026-04-13 — Finalized session persistence, World Citizens AI, and Artifact HUD.
 
-Progress: [████████░░] 80%
+Progress: [██████████] 100%
 
 
 ## Performance Metrics
@@ -32,11 +32,11 @@ Progress: [████████░░] 80%
 | 2. World & Movement | 2/2 | - | - |
 | 3. Hardware HUD | 2/2 | - | - |
 | 4. Bullet Hell & Loot | 3/3 | - | - |
-| 5. Extraction Loop | 0/2 | - | - |
+| 5. Extraction Loop | 2/2 | - | - |
 
 **Recent Trend:**
-- Last 5 plans: N/A
-- Trend: Stable
+- Last Activity: Phase 5 planning.
+- Trend: Progressive.
 
 *Updated after each plan completion*
 

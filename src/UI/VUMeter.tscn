@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://vu123"]
 
-[ext_resource type="Script" path="res://src/UI/VUMeter.gd" id="1_vugd"]
+[ext_resource type="Script" uid="uid://chwr6txf3yki2" path="res://src/UI/VUMeter.gd" id="1_vugd"]
 
-[node name="VUMeter" type="Control"]
+[node name="VUMeter" type="Control" unique_id=794975876]
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("1_vugd")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1875047607]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -16,7 +16,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.8, 0.7, 0.5, 1)
 
-[node name="Needle" type="ColorRect" parent="."]
+[node name="Needle" type="ColorRect" parent="." unique_id=1454476643]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
@@ -31,12 +31,12 @@ grow_vertical = 0
 pivot_offset = Vector2(2, 48)
 color = Color(0.1, 0.1, 0.1, 1)
 
-[node name="Label" type="Label" parent="."]
+[node name="Label" type="Label" parent="." unique_id=498724520]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
 offset_bottom = 23.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0, 0, 0, 1)
-text = "HP"
+text = "STAM"
 horizontal_alignment = 1
