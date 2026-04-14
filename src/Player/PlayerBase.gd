@@ -235,6 +235,7 @@ func _unhandled_input(event):
 			print(msg)
 			if StatBus:
 				StatBus.spawn_text.emit(global_position, msg, Color.YELLOW, true)
+				StatBus.artifact_equipped.emit(debug_invulnerable)
 
 func _swing_sword():
 	is_swinging = true

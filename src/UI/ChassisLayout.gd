@@ -43,7 +43,7 @@ func _ready():
 
 func _unhandled_input(event):
 	if event is InputEventKey and not event.echo:
-		if event.physical_keycode == KEY_P and event.pressed:
+		if event.physical_keycode == KEY_ESCAPE and event.pressed:
 			if has_node("PowerButton"):
 				var pb = $PowerButton
 				pb.button_pressed = not pb.button_pressed

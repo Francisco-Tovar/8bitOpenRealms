@@ -65,7 +65,7 @@ func _draw() -> void:
 			var dir = (raw_pos - center).normalized()
 			draw_pos = center + dir * radar_radius
 		
-		_draw_skull(draw_pos, Color.RED if not is_clamped else Color(1, 0, 0, 0.8))
+		_draw_elite_marker(draw_pos, Color.RED if not is_clamped else Color(1, 0, 0, 0.8))
 	
 	# Draw Elite Rooms (Potential Locations)
 	# 1. Active Loaded Rooms
@@ -140,17 +140,9 @@ func _draw_radar_marker(world_pos: Vector2, player_pos: Vector2, scale_factor: f
 		var dir = (raw_pos - center).normalized()
 		draw_pos = center + dir * radius
 	
-	_draw_skull(draw_pos, color)
+	_draw_elite_marker(draw_pos, color)
 
-func _draw_skull(pos: Vector2, color: Color):
-	# Draw a simple tactical skull icon (Larger 2.0x)
-	# 1. Cranium
-	draw_circle(pos - Vector2(0, 4), 7, color)
-	draw_circle(pos - Vector2(0, 4), 8, Color(0,0,0,0.5)) # Shadow outline
-	
-	# 2. Jaw/Teeth
-	draw_rect(Rect2(pos + Vector2(-4, 0), Vector2(8, 6)), color)
-	
-	# 3. Eyes (cutouts) - Scaled up for visibility
-	draw_rect(Rect2(pos + Vector2(-4, -6), Vector2(3, 3)), Color.BLACK)
-	draw_rect(Rect2(pos + Vector2(1, -6), Vector2(3, 3)), Color.BLACK)
+func _draw_elite_marker(pos: Vector2, color: Color):
+	# User requested a larger than normal dot instead of a skull
+	draw_circle(pos, 5, color)
+	draw_circle(pos, 6, Color(0, 0, 0, 0.4)) # Slight shadow/outline for visibility

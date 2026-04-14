@@ -6,8 +6,8 @@ func _ready():
 	super._ready()
 	add_to_group("elites")
 	speed = 20.0 # Elites are heavy/slow
-	hp = 500.0
-	fire_rate = 0.5 # Fires faster patterns
+	hp = 250.0
+	fire_rate = 1.6 # Reduced frequency (30% of original 0.5s)
 	can_despawn = false
 	
 	if has_node("HPBar"):
@@ -36,15 +36,14 @@ func _fire_pattern():
 			BulletManager.spawn_bullet(global_position, dir, 120.0, false, 5.0)
 
 func _die():
-	print("EliteEye: DEFEATED!")
-	# Drop lots of gold
-	for i in range(10):
+	print("EliteCrab: DEFEATED!")
+	for i in range(randi_range(2, 3)):
 		var coin = gold_coin_scene.instantiate()
 		coin.global_position = global_position + Vector2(randf_range(-20, 20), randf_range(-20, 20))
 		get_parent().add_child(coin)
 	
-	# Drop recovery potions (3-4)
-	for i in range(randi_range(3, 4)):
+	# Drop recovery potions (0-1)
+	for i in range(randi_range(0, 1)):
 		var pot_scene = potion_small if randf() < 0.7 else potion_large
 		var pot = pot_scene.instantiate()
 		pot.global_position = global_position + Vector2(randf_range(-25, 25), randf_range(-25, 25))

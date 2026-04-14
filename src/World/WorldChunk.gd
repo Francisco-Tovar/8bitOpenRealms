@@ -20,7 +20,8 @@ var map_layer: TileMapLayer
 var static_body: StaticBody2D
 var enemy_scene = preload("res://src/Enemies/EnemyBase.tscn")
 var artifact_scene = preload("res://src/Items/ArtifactItem.tscn")
-var elite_scene = preload("res://src/Enemies/EliteSpider.tscn")
+var elite_spider_scene = preload("res://src/Enemies/EliteSpider.tscn")
+var elite_crab_scene = preload("res://src/Enemies/EliteCrab.tscn")
 
 var is_elite_room: bool = false
 var can_despawn: bool = true # Elite rooms set this to false
@@ -244,7 +245,7 @@ func _spawn_enemies():
 	for y in range(CHUNK_SIZE):
 		for x in range(CHUNK_SIZE):
 			if logical_grid[y][x] == TileType.FLOOR:
-				if randf() < 0.01:
+				if randf() < 0.006:
 					var enemy_id = "e_%d_%d_%d_%d" % [grid_pos.x, grid_pos.y, x, y]
 					
 					if WorldManager and WorldManager.session_killed_enemies.has(enemy_id):
@@ -284,15 +285,17 @@ func trigger_lockdown():
 	_spawn_elite()
 
 func _spawn_elite():
-	if not elite_scene: return
 	var wr = get_parent()
 	if not wr: return
 	
-	var elite = elite_scene.instantiate()
+	# Randomly select between the two available elites
+	var chosen_scene = elite_spider_scene if randf() < 0.5 else elite_crab_scene
+	var elite = chosen_scene.instantiate()
+	
 	elite.global_position = global_position + Vector2(128, 128)
 	elite.died.connect(_on_elite_died)
 	wr.add_child(elite)
-	print("WorldChunk: ELITE LOCKDOWN ACTIVE in chunk ", grid_pos)
+	print("WorldChunk: ELITE LOCKDOWN ACTIVE (", elite.name, ") in chunk ", grid_pos)
 
 func _on_elite_died(_id):
 	print("WorldChunk: ELITE DEFEATED - Opening exits!")

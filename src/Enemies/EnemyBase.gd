@@ -7,7 +7,7 @@ var entity_id: String = "" # Used for state persistence
 signal died(id)
 
 var fire_timer = 0.0
-var fire_rate = 1.0 
+var fire_rate = 2.0 
 var can_despawn = true # Elites will set this to false
 
 var player_ref: Node2D = null

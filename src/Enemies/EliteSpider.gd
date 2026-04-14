@@ -7,7 +7,7 @@ func _ready():
 	super._ready()
 	add_to_group("elites")
 	speed = 35.0 # Agile spider
-	hp = 600.0 # Slightly buffed
+	hp = 300.0 # Adjusted
 	fire_rate = 1.2 # Burst logic handled in _process or timer
 	fire_timer = 1.0 # Wait 1s before first attack burst
 	can_despawn = false
@@ -55,7 +55,7 @@ func _die():
 			parent_chunk = node
 			break
 
-	for i in range(12):
+	for i in range(randi_range(2, 3)):
 		var coin = gold_coin_scene.instantiate()
 		var spawn_pos = global_position + Vector2(randf_range(-40, 40), randf_range(-40, 40))
 		
@@ -65,8 +65,8 @@ func _die():
 		coin.global_position = spawn_pos
 		get_parent().add_child(coin)
 		
-	# Drop recovery potions (3-5)
-	for i in range(randi_range(3, 5)):
+	# Drop recovery potions (0-1)
+	for i in range(randi_range(0, 1)):
 		var pot_scene = potion_small if randf() < 0.6 else potion_large
 		var pot = pot_scene.instantiate()
 		var spawn_pos = global_position + Vector2(randf_range(-30, 30), randf_range(-30, 30))
