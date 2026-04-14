@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 		if not b.is_player_bullet and player:
 			if b.pos.distance_squared_to(player_pos) < 64.0: # 8 pixel radius
 				if player.has_method("take_damage"):
-					player.take_damage(b.damage)
+					player.take_damage(b.damage, b.pos, false)
 				b.lifespan = 0
 		
 		elif b.is_player_bullet:

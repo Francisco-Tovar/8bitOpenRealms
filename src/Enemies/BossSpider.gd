@@ -74,8 +74,5 @@ func _die():
 		pot.global_position = spawn_pos
 		get_parent().add_child(pot)
 	
-	# Signal Victory
-	if StatBus:
-		StatBus.artifact_equipped.emit(true)
-	
+	# Signal Victory (Counters reset in WorldManager via mark_boss_as_defeated)
 	queue_free()

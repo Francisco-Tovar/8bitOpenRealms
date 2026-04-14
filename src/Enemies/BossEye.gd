@@ -50,8 +50,5 @@ func _die():
 		pot.global_position = global_position + Vector2(randf_range(-25, 25), randf_range(-25, 25))
 		get_parent().add_child(pot)
 	
-	# Signal Victory
-	if StatBus:
-		StatBus.artifact_equipped.emit(true) # Bonus relic unlock on boss kill
-	
+	# Signal Victory (Counters reset in WorldManager via mark_boss_as_defeated)
 	queue_free()

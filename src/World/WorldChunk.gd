@@ -11,97 +11,7 @@ const ATLAS_FLOOR = Vector2i(0, 4) # tile_0048
 const ATLAS_WALL = Vector2i(4, 3)  # tile_0040
 
 ## PATTERN DICTIONARY (Final 10 Curated Rooms)
-const ROOM_PATTERNS : Dictionary = {
-	# 1. La Arena Base: Un espacio de combate abierto y muy amplio.
-	"open_arena": [
-		"OOOOO#++++#OOOOO", "OOOOO#....#OOOOO", "OOOOO#....#OOOOO", "OOOOO#....#OOOOO",
-		"OOOOO#....#OOOOO", "######....######", "+..............+", "+..............+",
-		"+..............+", "+..............+", "######....######", "OOOOO#....#OOOOO",
-		"OOOOO#....#OOOOO", "OOOOO#....#OOOOO", "OOOOO#....#OOOOO", "OOOOO#++++#OOOOO"
-	],
-	# 2. El Pilar Central: Te obliga a rodear, bloqueando la visión y los proyectiles por el centro.
-	"central_pillar": [
-		"OOOOO#++++#OOOOO", "OOOOO#....#OOOOO", "OOO###....###OOO", "OOO#........#OOO",
-		"OOO#..####..#OOO", "####..#OO#..####", "+.....#OO#.....+", "+.....#OO#.....+",
-		"+.....#OO#.....+", "+.....#OO#.....+", "####..#OO#..####", "OOO#..####..#OOO",
-		"OOO#........#OOO", "OOO###....###OOO", "OOOOO#....#OOOOO", "OOOOO#++++#OOOOO"
-	],
-	# 3. El Diamante: Corta las esquinas, creando un área central en forma de rombo.
-	"diamond_hub": [
-		"OOOOO#++++#OOOOO", "OOOO##....##OOOO", "OOO##......##OOO", "OO##........##OO",
-		"O##..........##O", "##............##", "+..............+", "+..............+",
-		"+..............+", "+..............+", "##............##", "O##..........##O",
-		"OO##........##OO", "OOO##......##OOO", "OOOO##....##OOOO", "OOOOO#++++#OOOOO"
-	],
-	# 4. El Foso Perimetral: Un vacío en el centro. Mucho espacio, pero cuidado con caerse.
-	"moat_island": [
-		"OOOOO#++++#OOOOO", "OOOOO#....#OOOOO", "OOO###....###OOO", "OOO#........#OOO",
-		"OOO#.######.#OOO", "####.#OOOO#.####", "+....#OOOO#....+", "+....#OOOO#....+",
-		"+....#OOOO#....+", "+....#OOOO#....+", "####.#OOOO#.####", "OOO#.#OOOO#.#OOO",
-		"OOO#.######.#OOO", "OOO#........#OOO", "OOO###....###OOO", "OOOOO#++++#OOOOO"
-	],
-	# 5. Columnas Diagonales: Crea pasillos cruzados seguros y esquinas protegidas.
-	"diagonal_pillars": [
-		"OOOOO#++++#OOOOO", "OOOOO#....#OOOOO", "OOO###....###OOO", "OOO#..####..#OOO",
-		"OOO#..#OO#..#OOO", "####..####..####", "+..............+", "+..............+",
-		"+..............+", "+..............+", "####..####..####", "OOO#..#OO#..#OOO",
-		"OOO#..####..#OOO", "OOO###....###OOO", "OOOOO#....#OOOOO", "OOOOO#++++#OOOOO"
-	],
-	# 6. La Cueva Orgánica: Bordes irregulares, pero las salidas mantienen su integridad matemática estricta.
-	"organic_cave": [
-		"OOOOO#++++#OOOOO", "OOOOO#....#OOOOO", "OO####.....###OO", "O##..........##O",
-		"##...##..#....##", "#...##O##.#....#", "+...#OOO###....+", "+...#OOOOO#....+",
-		"+...#OOOOO#....+", "+...##OOO##....+", "##...###O##...##", "O##....###...##O",
-		"OO##........##OO", "OOO###....###OOO", "OOOOO#....#OOOOO", "OOOOO#++++#OOOOO"
-	],
-	# 7. El Cuello de Botella: Se estrecha a 4 tiles justos antes de entrar a las salas centrales.
-	"choke_points": [
-		"OOOOO#++++#OOOOO", "OOOOO#....#OOOOO", "OOOOO#....#OOOOO", "OOOO##....##OOOO",
-		"OOO##......##OOO", "####........####", "+..............+", "+..............+",
-		"+..............+", "+..............+", "####........####", "OOO##......##OOO",
-		"OOOO##....##OOOO", "OOOOO#....#OOOOO", "OOOOO#....#OOOOO", "OOOOO#++++#OOOOO"
-	],
-	# 8. Muro de Bloqueo Central: Cubierta pesada justo en medio del cruce de disparos.
-	"cross_blockade": [
-		"OOOOO#++++#OOOOO", "OOOOO#....#OOOOO", "OOOOO#....#OOOOO", "OOOOO#....#OOOOO",
-		"OOOOO#....#OOOOO", "######....######", "+......##......+", "+......##......+",
-		"+......##......+", "+......##......+", "######....######", "OOOOO#....#OOOOO",
-		"OOOOO#....#OOOOO", "OOOOO#....#OOOOO", "OOOOO#....#OOOOO", "OOOOO#++++#OOOOO"
-	],
-	# 9. El Bloque Desfasado: Diseño asimétrico para romper la repetición visual.
-	"offset_block": [
-		"OOOOO#++++#OOOOO", "OOOOO#....#OOOOO", "OOO###....#OOOOO", "OOO#......#OOOOO",
-		"OOO#.#####OOOOOO", "####.#OOO#######", "+....#OOO#.....+", "+....#OOO#.....+",
-		"+....#OOO#.....+", "+....#OOO#.....+", "######OOO#.#####", "OOOOO#####.#OOOO",
-		"OOOOO#.....#OOOO", "OOOOO#...###OOOO", "OOOOO#....#OOOOO", "OOOOO#++++#OOOOO"
-	],
-	# 10. La Gran Sala: Empuja los muros del vacío hacia los bordes absolutos de la cuadrícula de 16x16.
-	"huge_open_area": [
-		"OOOOO#++++#OOOOO", "OOOO##....##OOOO", "OO###......###OO", "O##..........##O",
-		"##............##", "#..............#", "+..............+", "+..............+",
-		"+..............+", "+..............+", "#..............#", "##............##",
-		"O##..........##O", "OO###......###OO", "OOOO##....##OOOO", "OOOOO#++++#OOOOO"
-	],
-	# 11. Boss Arena: Central open space for Boss combat.
-	"room_max_arena": [
-		"OOOOO#++++#OOOOO",
-		"O#####....#####O",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"+..............+",
-		"+..............+",
-		"+..............+",
-		"+..............+",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"#..............#",
-		"O#####....#####O",
-		"OOOOO#++++#OOOOO"
-	]
-}
+# Static patterns removed in favor of RoomGenerator.gd algorithm
 
 enum TileType { ROOF, FLOOR, WALL }
 
@@ -133,6 +43,10 @@ func set_state(state: Dictionary) -> void:
 		is_boss_room = state["is_boss_room"]
 	if state.has("boss_defeated_in_chunk"):
 		boss_defeated_in_chunk = state["boss_defeated_in_chunk"]
+	if state.has("saved_pattern"):
+		internal_state["saved_pattern"] = state["saved_pattern"]
+		_generate_from_pattern() # Refresh visuals with saved pattern
+		_generate_collisions()
 
 func _ready():
 	if has_node("GridLineX"): $GridLineX.visible = false
@@ -181,7 +95,6 @@ func initialize(pos: Vector2i) -> void:
 		_spawn_enemies()
 
 func _generate_from_pattern() -> void:
-	
 	var ts = map_layer.tile_set
 	var source_id = 0
 	if ts:
@@ -190,14 +103,23 @@ func _generate_from_pattern() -> void:
 		
 	map_layer.clear()
 	
-	# Select Random Pattern
-	var p_keys = ROOM_PATTERNS.keys()
-	var p_name = p_keys[randi() % p_keys.size()]
+	var pattern: Array[String] = []
 	
-	if is_boss_room:
-		p_name = "room_max_arena"
-		
-	var pattern = ROOM_PATTERNS[p_name]
+	if internal_state.get("saved_pattern", []).size() > 0:
+		pattern = internal_state["saved_pattern"]
+	elif is_boss_room:
+		# Dynamic Boss Arena (Simple Large Box)
+		pattern = [
+			"OOOOO#++++#OOOOO", "O#####....#####O", "#..............#", "#..............#",
+			"#..............#", "#..............#", "+..............+", "+..............+",
+			"+..............+", "+..............+", "#..............#", "#..............#",
+			"#..............#", "#..............#", "O#####....#####O", "OOOOO#++++#OOOOO"
+		]
+		internal_state["saved_pattern"] = pattern
+	else:
+		# Use Procedural Room Generator
+		pattern = RoomGenerator.generate_random_room()
+		internal_state["saved_pattern"] = pattern
 	
 	# Initialize logical grid
 	logical_grid.clear()

@@ -230,11 +230,10 @@ func clear_session_state():
 	print("WorldManager: Session state cleared (Roguelite Reset).")
 
 func mark_boss_as_defeated():
-	chunk_memory["boss_encountered"] = true # Global flag (optional tracking)
 	# Reset counters for the NEXT boss cycle
 	session_killed_enemies.clear() 
 	session_visited_rooms.clear()
-	print("WorldManager: Boss defeated - Counters reset for next cycle.")
+	print("WorldManager: Boss defeated - Counters reset for next cycle (HUD should now show progress).")
 
 func is_boss_room_tracked() -> bool:
 	# Check Active Chunks: If a boss is ALIVE, we don't spawn another one

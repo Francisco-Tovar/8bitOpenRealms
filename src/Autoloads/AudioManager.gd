@@ -1,7 +1,8 @@
 extends Node
 
 var _sfx_pool : Array[AudioStreamPlayer] = []
-var _pool_size : int = 12
+var _pool_size : int = 32
+var _last_player_idx : int = 0
 var _music_player: AudioStreamPlayer
 var _music_muted: bool = false
 
@@ -45,19 +46,32 @@ func toggle_music():
 		_music_player.stream_paused = false
 
 func _get_idle_player() -> AudioStreamPlayer:
-	for player in _sfx_pool:
+	# 1. Search for an available player starting from last index
+	for i in range(_pool_size):
+		var idx = (i + _last_player_idx) % _pool_size
+		var player = _sfx_pool[idx]
 		if not player.playing:
+			_last_player_idx = (idx + 1) % _pool_size
+			player.pitch_scale = 1.0
 			return player
-	return _sfx_pool[0] # Fallback override
+			
+	# 2. If all are busy, force override using round-robin
+	_last_player_idx = (_last_player_idx + 1) % _pool_size
+	var p = _sfx_pool[_last_player_idx]
+	p.stop() # Force stop current sound to restart
+	p.pitch_scale = 1.0
+	return p
 
 func play_player_shoot():
 	var p = _get_idle_player()
 	p.stream = sfx_player_shoot
+	p.pitch_scale = randf_range(0.8, 1.25)
 	p.play()
 
 func play_enemy_shoot():
 	var p = _get_idle_player()
 	p.stream = sfx_enemy_shoot
+	p.pitch_scale = randf_range(0.8, 1.25)
 	p.play()
 
 func play_hit():
@@ -88,6 +102,7 @@ func play_relic():
 func play_sword_swing():
 	var p = _get_idle_player()
 	p.stream = sfx_sword_swing
+	p.pitch_scale = randf_range(0.8, 1.25)
 	p.play()
 
 func play_tactile_clack():

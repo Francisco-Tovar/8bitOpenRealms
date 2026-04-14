@@ -23,6 +23,11 @@ var max_hp: float = 150.0
 var gold: int = 0
 var debug_invulnerable: bool = false
 
+var iframe_timer: float = 0.0
+var iframe_duration: float = 0.6
+var knockback_velocity: Vector2 = Vector2.ZERO
+var knockback_timer: float = 0.0
+
 # Stats
 var crit_chance: float = 0.10
 # Base damage is now ranges, we don't need a single multiplier fixed.
@@ -59,10 +64,18 @@ func _process(delta: float) -> void:
 		if floor(ammo) != old_ammo_floor:
 			StatBus.ammo_changed.emit(ammo, max_ammo)
 
-func take_damage(amount: float):
-	if debug_invulnerable: return
+func take_damage(amount: float, source_pos: Vector2 = Vector2.ZERO, should_knockback: bool = true):
+	if debug_invulnerable or iframe_timer > 0: return
+	
 	hp -= amount
-	apply_screenshake(4.0, 0.2) # Shake when player hit too!
+	iframe_timer = iframe_duration
+	
+	# Knockback when hit (if enabled)
+	if should_knockback and source_pos != Vector2.ZERO:
+		var dir = (global_position - source_pos).normalized()
+		apply_knockback(dir, 200.0)
+		
+	apply_screenshake(4.0, 0.2)
 	if StatBus:
 		StatBus.hp_changed.emit(hp, max_hp)
 		StatBus.spawn_text.emit(global_position, str(int(amount)), Color.RED, false)
@@ -144,7 +157,44 @@ func _physics_process(delta: float) -> void:
 			dodge_direction = input_dir.normalized()
 			AudioManager.play_dash()
 			
+	# Apply Knockback if active
+	if knockback_timer > 0:
+		knockback_timer -= delta
+		velocity = knockback_velocity
+		
 	move_and_slide()
+	
+	# Contact Damage Detection
+	if iframe_timer > 0:
+		iframe_timer -= delta
+		modulate.a = 0.5 if Engine.get_frames_drawn() % 4 < 2 else 1.0 # Flash
+	else:
+		modulate.a = 1.0
+		_check_enemy_contact()
+
+func _check_enemy_contact():
+	# Simple contact check via slide collisions
+	for i in range(get_slide_collision_count()):
+		var collision = get_slide_collision(i)
+		var collider = collision.get_collider()
+		if collider and collider.is_in_group("enemies"):
+			# ALWAYS apply knockback to both on contact
+			var kb_dir = (global_position - collider.global_position).normalized()
+			apply_knockback(kb_dir, 200.0)
+			
+			if collider.has_method("knockback"):
+				collider.knockback(-kb_dir, 100.0)
+				
+			# Only take damage if not in IFrames/GodMode
+			if not debug_invulnerable and iframe_timer <= 0:
+				var dmg = randf_range(5, 10)
+				take_damage(dmg, collider.global_position, false)
+				
+			break # Only one contact resolution per frame
+
+func apply_knockback(dir: Vector2, force: float):
+	knockback_velocity = dir * force
+	knockback_timer = 0.15 # Brief moment of loss of control
 
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
