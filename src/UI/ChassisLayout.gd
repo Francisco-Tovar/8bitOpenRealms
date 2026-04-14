@@ -137,7 +137,7 @@ func _process(_delta):
 			
 			var k_count = WorldManager.session_killed_enemies.size()
 			var r_count = WorldManager.session_visited_rooms.size()
-			var boss_info = "BOSS: K%d/10 R%d/10" % [k_count, r_count]
+			var boss_info = "BOSS: K%d/%d R%d/%d" % [k_count, WorldManager.BOSS_GOAL_KILLS, r_count, WorldManager.BOSS_GOAL_ROOMS]
 			
 			var flags = ""
 			if WorldManager.is_boss_room_tracked(): flags += "[S]"

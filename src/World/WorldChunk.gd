@@ -176,7 +176,6 @@ func initialize(pos: Vector2i) -> void:
 	
 	if not is_boss_room:
 		_spawn_enemies()
-		_spawn_relic()
 
 func _generate_from_pattern() -> void:
 	
@@ -338,15 +337,6 @@ func _on_enemy_died(id: String):
 	if WorldManager:
 		WorldManager.notify_enemy_death(id)
 
-func _spawn_relic():
-	if not artifact_scene: return
-	
-	# Spawn SPECIFICALLY in the second chunk (1, 0) for testing
-	if grid_pos == Vector2i(1, 0):
-		var relic = artifact_scene.instantiate()
-		relic.global_position = get_first_floor_pos() # SET POSITION!
-		get_parent().add_child(relic)
-		print("WorldChunk: TEST RELIC SPAWNED in second room (1,0) at ", relic.global_position)
 
 func _process(_delta):
 	if is_boss_room and not boss_active and not boss_defeated_in_chunk:

@@ -43,6 +43,13 @@ func _die():
 		coin.global_position = global_position + Vector2(randf_range(-20, 20), randf_range(-20, 20))
 		get_parent().add_child(coin)
 	
+	# Drop recovery potions (3-4)
+	for i in range(randi_range(3, 4)):
+		var pot_scene = potion_small if randf() < 0.7 else potion_large
+		var pot = pot_scene.instantiate()
+		pot.global_position = global_position + Vector2(randf_range(-25, 25), randf_range(-25, 25))
+		get_parent().add_child(pot)
+	
 	# Signal Victory
 	if StatBus:
 		StatBus.artifact_equipped.emit(true) # Bonus relic unlock on boss kill

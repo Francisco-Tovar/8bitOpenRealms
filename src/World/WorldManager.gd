@@ -22,8 +22,8 @@ var blood_root: Node2D = null
 var blood_stain_count: int = 0
 const MAX_BLOOD_STAINS = 1000
 
-const BOSS_GOAL_KILLS = 10
-const BOSS_GOAL_ROOMS = 10
+const BOSS_GOAL_KILLS = 5
+const BOSS_GOAL_ROOMS = 5
 const EXTRACTION_DISTANCE = 40.0
 
 func _ready():
@@ -60,7 +60,10 @@ func update_grid(player_pos: Vector2) -> void:
 
 	var new_grid_pos = Vector2i(floor(player_pos.x / chunk_size), floor(player_pos.y / chunk_size))
 	
-	if new_grid_pos != current_grid_pos:
+	if new_grid_pos != current_grid_pos or active_chunks.is_empty():
+		_find_world_root() 
+		if not world_root: return # Wait for world root to be ready before updating pos
+		
 		current_grid_pos = new_grid_pos
 		if not session_visited_rooms.has(current_grid_pos):
 			session_visited_rooms.append(current_grid_pos)
@@ -69,14 +72,8 @@ func update_grid(player_pos: Vector2) -> void:
 		_check_extraction_eligibility()
 
 func _recalculate_active_chunks() -> void:
-	# Check if world_root is still valid and inside tree
-	if not is_instance_valid(world_root) or not world_root.is_inside_tree():
-		world_root = null
-		active_chunks.clear() # Scene changed, all old chunks are gone
-		current_grid_pos = Vector2i(-9999, -9999) # Force re-eval
-		first_spawn_done = false
-		_find_world_root()
-		if not world_root: return
+	if not is_instance_valid(world_root):
+		return
 		
 	var required_chunks = []
 	
@@ -104,6 +101,7 @@ func _recalculate_active_chunks() -> void:
 	for pos in chunks_to_remove:
 		active_chunks.erase(pos)
 		
+	var boss_designated_this_pass = false
 	# Load required chunks
 	for pos in required_chunks:
 		if not active_chunks.has(pos):
@@ -118,22 +116,21 @@ func _recalculate_active_chunks() -> void:
 				was_boss_room = true
 				chunk.is_boss_room = true
 			
-			# Case B: New designation (Only if not already spawned in this session/loop)
+			# Case B: New designation
 			var spawn_reason = _get_boss_spawn_reason()
-			if not was_boss_room and spawn_reason != "":
-				var encountered = chunk_memory.has("boss_encountered")
+			if not was_boss_room and spawn_reason != "" and not boss_designated_this_pass:
 				var tracked = is_boss_room_tracked()
 				
-				if not encountered and not tracked:
-					_clear_all_boss_designations() # ENSURE SINGULARITY
+				# Only designate if no boss is currently being tracked
+				if not tracked:
+					_clear_all_boss_designations() 
 					chunk.is_boss_room = true
-					# boss_spawned_this_session removed - logic now based on tracked/defeated
+					boss_designated_this_pass = true
 					print("WorldManager: BOSS ARENA DESIGNATED! Reason: ", spawn_reason, " | Pos: ", pos)
 			
 			world_root.add_child(chunk)
-			
-			# Initialize AFTER adding to the tree so get_parent() is valid for spawned entities
 			chunk.initialize(pos)
+			
 			active_chunks[pos] = chunk
 			
 			# PERSISTENCE: Apply state if it exists
@@ -157,6 +154,8 @@ func _teleport_player_to_safe_zone(chunk: WorldChunk):
 		print("WorldManager: ERROR - Player not found in 'player' group!")
 
 func _find_world_root():
+	var old_root = world_root
+	
 	# Try recursive search first
 	world_root = get_tree().get_root().find_child("WorldRoot", true, false)
 	
@@ -170,7 +169,10 @@ func _find_world_root():
 		world_root = get_node_or_null("/root/Main/GameLayer/TubeContainer/GameViewport/WorldRoot")
 		
 	if world_root:
-		print("WorldManager: Found WorldRoot at ", world_root.get_path())
+		if world_root != old_root:
+			print("WorldManager: Found NEW WorldRoot at ", world_root.get_path(), ". Resetting world state.")
+			active_chunks.clear()
+			first_spawn_done = false
 	else:
 		print("WorldManager: CRITICAL - WorldRoot not found!")
 
@@ -222,8 +224,11 @@ func clear_session_state():
 	print("WorldManager: Session state cleared (Roguelite Reset).")
 
 func mark_boss_as_defeated():
-	chunk_memory["boss_encountered"] = true
-	print("WorldManager: Boss officially defeated - Progression saved.")
+	chunk_memory["boss_encountered"] = true # Global flag (optional tracking)
+	# Reset counters for the NEXT boss cycle
+	session_killed_enemies.clear() 
+	session_visited_rooms.clear()
+	print("WorldManager: Boss defeated - Counters reset for next cycle.")
 
 func is_boss_room_tracked() -> bool:
 	# Check Active Chunks: If a boss is ALIVE, we don't spawn another one
@@ -266,10 +271,11 @@ func notify_enemy_death(id: String):
 	print("WorldManager: Tracked death of ", id, " (Total: ", session_killed_enemies.size(), ")")
 	
 	# If we just hit the goal, trigger a world recalculation immediately
-	# so the boss room appears on the radar without waiting for movement
-	if not is_boss_room_tracked() and session_killed_enemies.size() >= BOSS_GOAL_KILLS:
-		print("WorldManager: Kill goal met! Force-refreshing world for Boss Designation...")
-		_recalculate_active_chunks()
+	# only if no boss is already tracked
+	if session_killed_enemies.size() >= BOSS_GOAL_KILLS:
+		if not is_boss_room_tracked():
+			print("WorldManager: Kill goal met! Force-refreshing world for Boss Designation...")
+			_recalculate_active_chunks()
 
 func _get_boss_spawn_reason() -> String:
 	var kill_count = session_killed_enemies.size()

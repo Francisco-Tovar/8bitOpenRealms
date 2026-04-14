@@ -3,6 +3,7 @@ extends Node
 var _sfx_pool : Array[AudioStreamPlayer] = []
 var _pool_size : int = 12
 var _music_player: AudioStreamPlayer
+var _music_muted: bool = false
 
 # Preload assets
 var sfx_player_shoot = preload("res://src/Assets/sound/playershoot.wav")
@@ -30,6 +31,18 @@ func _ready():
 		var player = AudioStreamPlayer.new()
 		add_child(player)
 		_sfx_pool.append(player)
+
+func _input(event):
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_M:
+			toggle_music()
+
+func toggle_music():
+	_music_muted = !_music_muted
+	if _music_muted:
+		_music_player.stream_paused = true
+	else:
+		_music_player.stream_paused = false
 
 func _get_idle_player() -> AudioStreamPlayer:
 	for player in _sfx_pool:

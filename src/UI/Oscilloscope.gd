@@ -54,40 +54,45 @@ func _draw() -> void:
 	var bosses = get_tree().get_nodes_in_group("bosses")
 	var boss_defeated = WorldManager.chunk_memory.has("boss_encountered") if WorldManager else false
 	
-	if not boss_defeated:
-		for boss in bosses:
-			var diff = boss.global_position - player_pos
-			var raw_pos = center + (diff * scale_factor)
-			
-			var dist = raw_pos.distance_to(center)
-			var is_clamped = dist > radar_radius
-			
-			var draw_pos = raw_pos
-			if is_clamped:
-				var dir = (raw_pos - center).normalized()
-				draw_pos = center + dir * radar_radius
-			
-			_draw_skull(draw_pos, Color.RED if not is_clamped else Color(1, 0, 0, 0.8))
+	for boss in bosses:
+		var diff = boss.global_position - player_pos
+		var raw_pos = center + (diff * scale_factor)
+		
+		var dist = raw_pos.distance_to(center)
+		var is_clamped = dist > radar_radius
+		
+		var draw_pos = raw_pos
+		if is_clamped:
+			var dir = (raw_pos - center).normalized()
+			draw_pos = center + dir * radar_radius
+		
+		_draw_skull(draw_pos, Color.RED if not is_clamped else Color(1, 0, 0, 0.8))
 	
 	# Draw Boss Rooms (Potential Locations)
 	# 1. Active Loaded Rooms
 	var boss_rooms = get_tree().get_nodes_in_group("boss_rooms")
-	if not boss_defeated:
-		for room in boss_rooms:
-			var has_nearby_boss = false
-			for boss in bosses:
-				if boss.global_position.distance_to(room.global_position + Vector2(128, 128)) < 150:
-					has_nearby_boss = true
-					break
-			if has_nearby_boss: continue
+	for room in boss_rooms:
+		# If boss is already defeated in this chunk, don't show the skull anymore
+		if "boss_defeated_in_chunk" in room and room.boss_defeated_in_chunk:
+			continue
 			
-			_draw_radar_marker(room.global_position + Vector2(128, 128), player_pos, scale_factor, radar_radius, center, Color.RED)
+		var has_nearby_boss = false
+		for boss in bosses:
+			if boss.global_position.distance_to(room.global_position + Vector2(128, 128)) < 150:
+				has_nearby_boss = true
+				break
+		if has_nearby_boss: continue
+		
+		_draw_radar_marker(room.global_position + Vector2(128, 128), player_pos, scale_factor, radar_radius, center, Color.RED)
 
 	# 2. UNLOADED Rooms from memory (Deep Scan)
-	if WorldManager and not boss_defeated:
+	if WorldManager:
 		for pos in WorldManager.chunk_memory:
 			var data = WorldManager.chunk_memory[pos]
 			if typeof(data) == TYPE_DICTIONARY and data.get("is_boss_room", false):
+				# Only draw if not already defeated in that specific chunk
+				if data.get("boss_defeated_in_chunk", false): continue
+				
 				# Only draw if not already active to avoid duplicates
 				var is_active = false
 				for active_pos in WorldManager.active_chunks:

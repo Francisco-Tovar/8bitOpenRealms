@@ -21,6 +21,7 @@ var ammo_regen_rate: float = 1.0 # 1 per second
 var hp: float = 150.0
 var max_hp: float = 150.0
 var gold: int = 0
+var debug_invulnerable: bool = false
 
 # Stats
 var crit_chance: float = 0.10
@@ -41,6 +42,8 @@ func _ready():
 	StatBus.hp_changed.emit(hp, max_hp)
 	StatBus.gold_changed.emit(gold)
 	StatBus.ammo_changed.emit(ammo, max_ammo)
+	if WorldManager:
+		WorldManager.update_grid.call_deferred(global_position)
 
 func _process(delta: float) -> void:
 	# Regenerate Stamina
@@ -57,6 +60,7 @@ func _process(delta: float) -> void:
 			StatBus.ammo_changed.emit(ammo, max_ammo)
 
 func take_damage(amount: float):
+	if debug_invulnerable: return
 	hp -= amount
 	apply_screenshake(4.0, 0.2) # Shake when player hit too!
 	if StatBus:
@@ -114,7 +118,7 @@ func apply_screenshake(intensity: float, duration: float):
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("shoot"):
 		_shoot()
-	if Input.is_action_just_pressed("shoot_secondary") and stamina >= 30.0 and not is_swinging:
+	if Input.is_action_just_pressed("shoot_secondary") and (stamina >= 30.0 or debug_invulnerable) and not is_swinging:
 		_swing_sword()
 		
 	if is_dodging:
@@ -132,14 +136,24 @@ func _physics_process(delta: float) -> void:
 		else:
 			sprite.play("idle")
 			
-		if Input.is_action_just_pressed("dodge") and input_dir != Vector2.ZERO and stamina >= dodge_cost:
-			stamina -= dodge_cost
+		if Input.is_action_just_pressed("dodge") and input_dir != Vector2.ZERO and (stamina >= dodge_cost or debug_invulnerable):
+			if not debug_invulnerable:
+				stamina -= dodge_cost
 			is_dodging = true
 			dodge_timer = dodge_duration
 			dodge_direction = input_dir.normalized()
 			AudioManager.play_dash()
 			
 	move_and_slide()
+
+func _unhandled_input(event):
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F1:
+			debug_invulnerable = !debug_invulnerable
+			var msg = "INVULNERABILITY: " + ("ON" if debug_invulnerable else "OFF")
+			print(msg)
+			if StatBus:
+				StatBus.spawn_text.emit(global_position, msg, Color.YELLOW, true)
 	
 	# Flip sprite based on movement (only if not shooting)
 	if not Input.is_action_pressed("shoot") and not Input.is_action_pressed("shoot_secondary"):
@@ -153,7 +167,8 @@ func _physics_process(delta: float) -> void:
 
 func _swing_sword():
 	is_swinging = true
-	stamina -= 30.0
+	if not debug_invulnerable:
+		stamina -= 30.0
 	StatBus.stamina_changed.emit(stamina, max_stamina)
 	
 	if AudioManager:

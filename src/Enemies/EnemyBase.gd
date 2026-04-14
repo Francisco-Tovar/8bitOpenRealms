@@ -17,10 +17,12 @@ var gold_coin_scene = preload("res://src/Items/GoldCoin.tscn")
 
 func _ready():
 	add_to_group("enemies")
-	await get_tree().process_frame
-	var players = get_tree().get_nodes_in_group("player")
-	if players.size() > 0:
-		player_ref = players[0]
+	if is_inside_tree():
+		var tree = get_tree()
+		if tree:
+			var players = tree.get_nodes_in_group("player")
+			if players.size() > 0:
+				player_ref = players[0]
 	
 	if has_node("HPBar"):
 		$HPBar.hide()

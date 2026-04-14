@@ -63,6 +63,16 @@ func _die():
 			
 		coin.global_position = spawn_pos
 		get_parent().add_child(coin)
+		
+	# Drop recovery potions (3-5)
+	for i in range(randi_range(3, 5)):
+		var pot_scene = potion_small if randf() < 0.6 else potion_large
+		var pot = pot_scene.instantiate()
+		var spawn_pos = global_position + Vector2(randf_range(-30, 30), randf_range(-30, 30))
+		if parent_chunk and parent_chunk.has_method("find_closest_floor_pos"):
+			spawn_pos = parent_chunk.find_closest_floor_pos(spawn_pos)
+		pot.global_position = spawn_pos
+		get_parent().add_child(pot)
 	
 	# Signal Victory
 	if StatBus:
