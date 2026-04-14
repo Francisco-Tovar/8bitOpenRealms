@@ -1,7 +1,7 @@
 extends Control
 
 var _active_chunks: Dictionary = {}
-const LCD_FONT = preload("res://src/Assets/fonts/DSEG7-Classic/DSEG7Classic-Regular.ttf")
+const LCD_FONT = preload("res://src/Assets/Fonts/DSEG7-Classic/DSEG7Classic-Regular.ttf")
 
 func _ready() -> void:
 	if StatBus:

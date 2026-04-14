@@ -25,8 +25,15 @@ const MAX_BLOOD_STAINS = 1000
 const ELITE_GOAL_KILLS = 5
 const ELITE_GOAL_ROOMS = 5
 const EXTRACTION_DISTANCE = 40.0
+
+const BOSS_AREA_MAP = {
+	Vector2i(0, 0): "TL", Vector2i(1, 0): "TR",
+	Vector2i(0, 1): "BL", Vector2i(1, 1): "BR"
+}
 var world_seed: int = 0
 var is_elite_spawned: bool = false
+var defeated_elites_count: int = 0
+var boss_arena_planned: bool = false
 
 func _ready():
 	randomize()
@@ -106,35 +113,24 @@ func _recalculate_active_chunks() -> void:
 	for pos in chunks_to_remove:
 		active_chunks.erase(pos)
 		
-	var elite_designated_this_pass = false
 	# Load required chunks
 	for pos in required_chunks:
 		if not active_chunks.has(pos):
 			var chunk = chunk_scene.instantiate()
 			
 			# Determine if it's an elite room
-			var was_elite_room = false
-			if chunk_memory.has(pos) and chunk_memory[pos].get("is_elite_room", false):
-				was_elite_room = true
-				chunk.is_elite_room = true
+			var was_existing_elite = false
+			if chunk_memory.has(pos):
+				was_existing_elite = chunk_memory[pos].get("is_elite_room", false)
 			
-			# Case B: New designation
-			var spawn_reason = _get_elite_spawn_reason()
-			if not was_elite_room and spawn_reason != "" and not elite_designated_this_pass:
-				var tracked = is_elite_room_tracked()
-				
-				# Only designate if no elite is currently being tracked
-				if not tracked:
-					_clear_all_elite_designations() 
-					chunk.is_elite_room = true
-					elite_designated_this_pass = true
-					is_elite_spawned = true
-					# Write to chunk_memory immediately
-					if not chunk_memory.has(pos):
-						chunk_memory[pos] = {}
-					chunk_memory[pos]["is_elite_room"] = true
-					chunk_memory[pos]["elite_defeated_in_chunk"] = false
-					print("WorldManager: ELITE ARENA DESIGNATED! Reason: ", spawn_reason, " | Pos: ", pos)
+			if was_existing_elite:
+				chunk.is_elite_room = true
+				# Write to chunk_memory immediately
+				if not chunk_memory.has(pos):
+					chunk_memory[pos] = {}
+				chunk_memory[pos]["is_elite_room"] = true
+				chunk_memory[pos]["elite_defeated_in_chunk"] = false
+				print("WorldManager: ELITE ARENA DESIGNATED! (Legacy Support) | Pos: ", pos)
 			
 			world_root.add_child(chunk)
 			chunk.initialize(pos)
@@ -150,11 +146,7 @@ func _recalculate_active_chunks() -> void:
 				first_spawn_done = true
 				_teleport_player_to_safe_zone(chunk)
 				
-	# FALLBACK: If goal met but no new chunks loaded, promote an existing normal chunk
-	if not elite_designated_this_pass:
-		var spawn_reason = _get_elite_spawn_reason()
-		if spawn_reason != "":
-			_promote_existing_chunk_to_elite(spawn_reason)
+	# FALLBACK: Dedicated Elite Rooms disabled in favor of random elite spawning
 
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)
@@ -164,7 +156,8 @@ func _promote_existing_chunk_to_elite(spawn_reason: String) -> void:
 	var candidates = []
 	for pos in active_chunks:
 		var chunk = active_chunks[pos]
-		if not chunk.is_elite_room and pos != Vector2i.ZERO:
+		var is_boss_arena = chunk.internal_state.get("is_boss_arena", false)
+		if not chunk.is_elite_room and not is_boss_arena and pos != Vector2i.ZERO:
 			candidates.append(pos)
 	
 	if candidates.is_empty():
@@ -271,6 +264,8 @@ func clear_session_state():
 	current_grid_pos = Vector2i(-9999, -9999)
 	portal_spawned = false
 	is_elite_spawned = false
+	defeated_elites_count = 0
+	boss_arena_planned = false
 	world_seed = randi()
 	print("WorldManager: Session state reset. NEW Seed: ", world_seed)
 	print("WorldManager: Session state cleared (Roguelite Reset).")
@@ -279,10 +274,14 @@ func clear_session_state():
 
 func mark_elite_as_defeated():
 	is_elite_spawned = false
+	defeated_elites_count += 1
+	
 	# Reset counters for the NEXT elite cycle
 	session_killed_enemies.clear() 
 	session_visited_rooms.clear()
-	print("WorldManager: Elite defeated - Counters reset for next cycle.")
+	print("WorldManager: Elite defeated (%d total) - Counters reset for next cycle." % defeated_elites_count)
+	
+	_check_boss_arena_spawn()
 
 func is_elite_room_tracked() -> bool:
 	# Check Active Chunks: If an elite is ALIVE, we don't spawn another one
@@ -299,6 +298,70 @@ func is_elite_room_tracked() -> bool:
 				return true
 	
 	return false
+
+func plan_boss_arena(center_coords: Vector2i):
+	var arena_id = "arena_%d_%d" % [center_coords.x, center_coords.y]
+	for offset in BOSS_AREA_MAP.keys():
+		var target_pos = center_coords + offset
+		var sub_type = BOSS_AREA_MAP[offset]
+		
+		if not chunk_memory.has(target_pos):
+			chunk_memory[target_pos] = {}
+		
+		chunk_memory[target_pos]["is_boss_arena"] = true
+		chunk_memory[target_pos]["sub_type"] = sub_type
+		chunk_memory[target_pos]["cleared"] = false
+		chunk_memory[target_pos]["arena_id"] = arena_id
+		print("WorldManager: Boss Arena chunk planned at ", target_pos, " as ", sub_type)
+
+func trigger_megastructure_lockdown(arena_id: String):
+	print("WorldManager: MEGASTRUCTURE LOCKDOWN TRIGGERED for ", arena_id)
+	for p in active_chunks:
+		var chunk = active_chunks[p]
+		if chunk.internal_state.get("arena_id") == arena_id:
+			chunk.trigger_lockdown(false) # Disable propagation to avoid infinite loops
+
+func _check_boss_arena_spawn():
+	if defeated_elites_count < 3 or boss_arena_planned:
+		return
+		
+	print("WorldManager: ELITE GOAL MET (3/3). Planning BOSS ARENA Megastructure...")
+	
+	var player_grid_pos = current_grid_pos
+	if player_grid_pos == Vector2i(-9999, -9999): player_grid_pos = Vector2i.ZERO
+	
+	var found_spot = false
+	var target_center: Vector2i
+	
+	# Attempt to find a free spot in 50 attempts
+	for attempt in range(50):
+		var angle = randf() * TAU
+		var dist = randi_range(10, 15)
+		var offset_vec = Vector2(cos(angle), sin(angle)) * dist
+		target_center = player_grid_pos + Vector2i(round(offset_vec.x), round(offset_vec.y))
+		
+		# Check if 2x2 is free in chunk_memory
+		var is_free = true
+		for offset in BOSS_AREA_MAP.keys():
+			if chunk_memory.has(target_center + offset):
+				is_free = false
+				break
+		
+		if is_free:
+			found_spot = true
+			break
+	
+	if found_spot:
+		boss_arena_planned = true
+		plan_boss_arena(target_center)
+		print("WorldManager: BOSS ARENA planificada en ", target_center)
+		
+		if StatBus:
+			var players = get_tree().get_nodes_in_group("player")
+			if players.size() > 0:
+				StatBus.spawn_text.emit(players[0].global_position, "BOSS ANOMALY DETECTED!", Color.GOLD, true)
+	else:
+		print("WorldManager: FAILED to find free spot for Boss Arena after 50 attempts.")
 
 func _clear_all_elite_designations():
 	# 1. Clear Active Chunks

@@ -6,21 +6,38 @@ var burst_count = 0
 func _ready():
 	super._ready()
 	add_to_group("elites")
-	speed = 35.0 # Agile spider
+	speed = 30.0 # Agile spider
 	hp = 300.0 # Adjusted
-	fire_rate = 1.2 # Burst logic handled in _process or timer
+	fire_rate = 1.0 # Burst logic handled in _process or timer
 	fire_timer = 1.0 # Wait 1s before first attack burst
-	can_despawn = false
+	can_despawn = true
 	
 	if has_node("HPBar"):
 		$HPBar.max_value = hp
 		$HPBar.value = hp
 		$HPBar.show()
 	
-	# Visual scale
-	scale = Vector2(1.75, 1.75)
+	# Visual scale - adjusted for the new high-res sprite (was too small at 0.7)
+	scale = Vector2(1.2, 1.2)
+	#modulate = Color(1, 1, 1, 1) # SOLID - No more ghost effect
+	
+func _physics_process(delta: float):
+	super._physics_process(delta)
+	_update_directional_animation()
 
-	modulate = Color(1, 1, 1, 1) # SOLID - No more ghost effect
+func _update_directional_animation():
+	if velocity.length() < 5.0: return # Small threshold
+	
+	var anim = "walk_down"
+	if abs(velocity.x) > abs(velocity.y):
+		# Horizontal movement
+		anim = "walk_right" if velocity.x > 0 else "walk_left"
+	else:
+		# Vertical movement
+		anim = "walk_down" if velocity.y > 0 else "walk_up"
+		
+	if has_node("AnimatedSprite2D") and $AnimatedSprite2D.animation != anim:
+		$AnimatedSprite2D.play(anim)
 	
 func take_damage(amount: float):
 	super.take_damage(amount)

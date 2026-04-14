@@ -7,15 +7,15 @@ var _music_player: AudioStreamPlayer
 var _music_muted: bool = false
 
 # Preload assets
-var sfx_player_shoot = preload("res://src/Assets/sound/playershoot.wav")
-var sfx_enemy_shoot = preload("res://src/Assets/sound/enemyshoot.wav")
-var sfx_hit = preload("res://src/Assets/sound/hitHurt.wav")
-var sfx_potion = preload("res://src/Assets/sound/potion.wav")
-var sfx_pickup = preload("res://src/Assets/sound/pickupCoin.wav")
-var sfx_dash = preload("res://src/Assets/sound/dash.wav")
-var sfx_relic = preload("res://src/Assets/relicpickup.wav")
-var sfx_sword_swing = preload("res://src/Assets/sound/swordswing.wav")
-var bgm_track = preload("res://src/Assets/bgm/robloxeur-pixel-245147.mp3")
+var sfx_player_shoot = load("res://src/Assets/sound/playershoot.wav")
+var sfx_enemy_shoot = load("res://src/Assets/sound/enemyshoot.wav")
+var sfx_hit = load("res://src/Assets/sound/hitHurt.wav")
+var sfx_potion = load("res://src/Assets/sound/potion.wav")
+var sfx_pickup = load("res://src/Assets/sound/pickupCoin.wav")
+var sfx_dash = load("res://src/Assets/sound/dash.wav")
+var sfx_relic = load("res://src/Assets/relicpickup.wav")
+var sfx_sword_swing = load("res://src/Assets/sound/swordswing.wav")
+var bgm_track = load("res://src/Assets/BGM/robloxeur-pixel-245147.mp3")
 
 func _ready():
 	process_mode = PROCESS_MODE_ALWAYS
@@ -25,6 +25,7 @@ func _ready():
 	add_child(_music_player)
 	_music_player.stream = bgm_track
 	_music_player.volume_db = -10.0
+	_music_player.finished.connect(play_music)
 	# Music playback will be triggered by WorldManager/Scenes to avoid lobby music
 	
 	# Initialize pool of audio players for SFX

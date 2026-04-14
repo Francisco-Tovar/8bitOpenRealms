@@ -289,3 +289,26 @@ func _swing_sword():
 		await sprite.animation_finished
 	
 	is_swinging = false
+
+func _shoot():
+	if ammo < 1.0 or is_blocking or is_exhausted or is_swinging: return
+	
+	super._shoot()
+	
+	# Trigger attack animation and protect it from being overwritten by walk/idle
+	is_swinging = true
+	if sprite.sprite_frames.has_animation("attack"):
+		sprite.play("attack")
+		
+	# Flip sprite based on mouse position
+	var mouse_pos = get_global_mouse_position()
+	var dir = (mouse_pos - global_position).normalized()
+	if dir.x > 0:
+		sprite.flip_h = false
+	elif dir.x < -0.1:
+		sprite.flip_h = true
+		
+	# Brief delay for the throw visual before allowing movement animations to resume
+	# We don't await the full animation_finished to keep shooting responsive
+	await get_tree().create_timer(0.2).timeout
+	is_swinging = false

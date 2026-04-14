@@ -1,6 +1,3 @@
-res://src/Enemies/EliteSpider.gd
-res://src/Enemies/EnemyBase.gd
-res://src/World/WorldChunk.gd
-res://src/Enemies/EliteEye.gd
-res://src/Player/PlayerBase.gd
-res://src/UI/ChassisLayout.gd
+res://src/UI/Oscilloscope.tscn
+res://src/Autoloads/AudioManager.gd
+res://src/UI/Oscilloscope.gd

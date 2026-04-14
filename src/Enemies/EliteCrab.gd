@@ -5,10 +5,10 @@ var spiral_offset = 0.0
 func _ready():
 	super._ready()
 	add_to_group("elites")
-	speed = 20.0 # Elites are heavy/slow
+	speed = 25.0 # Elites are heavy/slow
 	hp = 250.0
 	fire_rate = 1.6 # Reduced frequency (30% of original 0.5s)
-	can_despawn = false
+	can_despawn = true
 	
 	if has_node("HPBar"):
 		$HPBar.max_value = hp
@@ -16,8 +16,8 @@ func _ready():
 		$HPBar.show()
 	
 	# Visual scale
-	scale = Vector2(1.5, 1.5)
-	modulate = Color(1.5, 0.5, 0.5, 1.0) # Evil red glow
+	scale = Vector2(1.3, 1.3)
+	#modulate = Color(1, 1, 1, 1) # Standard colors
 
 func _fire_pattern():
 	if not player_ref: return

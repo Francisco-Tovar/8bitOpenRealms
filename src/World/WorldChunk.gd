@@ -48,6 +48,20 @@ func set_state(state: Dictionary) -> void:
 		internal_state["saved_pattern"] = state["saved_pattern"]
 		_generate_from_pattern() # Refresh visuals with saved pattern
 		_generate_collisions()
+	
+	var was_boss_arena = internal_state.get("is_boss_arena", false)
+	if state.has("is_boss_arena"):
+		internal_state["is_boss_arena"] = state["is_boss_arena"]
+	if state.has("sub_type"):
+		internal_state["sub_type"] = state["sub_type"]
+	if state.has("arena_id"):
+		internal_state["arena_id"] = state["arena_id"]
+		
+	# Force redraw if this is a boss arena and we haven't generated the boss pattern yet
+	if internal_state.get("is_boss_arena", false) and not was_boss_arena:
+		internal_state.erase("saved_pattern") # Clear procedural fallback
+		_generate_from_pattern()
+		_generate_collisions()
 
 func _ready():
 	if has_node("GridLineX"): $GridLineX.visible = false
@@ -92,9 +106,12 @@ func initialize(pos: Vector2i) -> void:
 	_generate_from_pattern()
 	_generate_collisions()
 	
-	if is_elite_room:
+	if internal_state.get("is_boss_arena", false):
+		# Ambush: Don't spawn yet, wait for player to enter in _process
+		pass
+	elif is_elite_room:
 		if not elite_defeated_in_chunk:
-			# If we want them to spawn in the center immediately (no ambush)
+			# Elite spawns immediately (no ambush)
 			_spawn_elite()
 	else:
 		_spawn_enemies()
@@ -112,6 +129,9 @@ func _generate_from_pattern() -> void:
 	
 	if internal_state.get("saved_pattern", []).size() > 0:
 		pattern = internal_state["saved_pattern"]
+	elif internal_state.get("is_boss_arena", false):
+		pattern = create_boss_wall_pattern(internal_state.get("sub_type", ""))
+		internal_state["saved_pattern"] = pattern
 	elif is_elite_room:
 		# Dynamic Elite Arena (Simple Large Box)
 		pattern = [
@@ -161,6 +181,35 @@ func _generate_from_pattern() -> void:
 				logical_grid[y][x] = TileType.WALL
 				
 			map_layer.set_cell(cell_pos, source_id, atlas_coords)
+
+func create_boss_wall_pattern(type: String) -> Array[String]:
+	var pattern: Array[String] = []
+	for y in range(CHUNK_SIZE):
+		var row = ""
+		for x in range(CHUNK_SIZE):
+			var tile = "."
+			
+			# Lógica de Muros Perimetrales: Coloca muros # con entradas +
+			var is_wall = false
+			if type.contains("T") and y == 0:
+				if x == 7 or x == 8: tile = "+"
+				else: is_wall = true
+			if type.contains("B") and y == 15: 
+				if x == 7 or x == 8: tile = "+"
+				else: is_wall = true
+			if type.contains("L") and x == 0:
+				if y == 7 or y == 8: tile = "+"
+				else: is_wall = true
+			if type.contains("R") and x == 15:
+				if y == 7 or y == 8: tile = "+"
+				else: is_wall = true
+			
+			if is_wall:
+				tile = "#"
+			
+			row += tile
+		pattern.append(row)
+	return pattern
 
 func _generate_collisions():
 	if not static_body: return
@@ -258,10 +307,20 @@ func _spawn_enemies():
 							break
 					if is_already_alive: continue
 					
-					var e = enemy_scene.instantiate()
-					e.entity_id = enemy_id
-					e.died.connect(_on_enemy_died)
+					# 5% Araña Elite, 10% Cangrejo Elite
+					var roll = randf()
+					var e
+					if roll < 0.10: # Cangrejo (10%)
+						e = elite_crab_scene.instantiate()
+						e.died.connect(_on_elite_died)
+					elif roll < 0.15: # Araña (5%, de 0.10 a 0.15)
+						e = elite_spider_scene.instantiate()
+						e.died.connect(_on_elite_died)
+					else: # Normal (85%)
+						e = enemy_scene.instantiate()
+						e.died.connect(_on_enemy_died)
 					
+					e.entity_id = enemy_id
 					e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
 					wr.add_child(e)
 
@@ -270,11 +329,25 @@ func _on_enemy_died(id: String):
 		WorldManager.notify_enemy_death(id)
 
 func _process(_delta):
-	# Elite Ambush Logic: Disabled - Elites now spawn immediately on chunk load
-	pass
+	# Boss Arena Ambush Logic (Elites no longer trigger lockdown and roam free)
+	if internal_state.get("is_boss_arena", false) and not elite_active and not elite_defeated_in_chunk:
+		var players = get_tree().get_nodes_in_group("player")
+		if players.is_empty(): return
+		var p = players[0]
+		
+		# Check if player is inside the "trigger zone" (within the 256x256 chunk, with 32px safety margin)
+		var local_pos = p.global_position - global_position
+		if local_pos.x > 32 and local_pos.x < 224 and local_pos.y > 32 and local_pos.y < 224:
+			trigger_lockdown()
 
-func trigger_lockdown():
+func trigger_lockdown(propagate: bool = true):
 	if elite_active: return
+	
+	if propagate and internal_state.get("is_boss_arena", false) and internal_state.has("arena_id"):
+		if WorldManager:
+			WorldManager.trigger_megastructure_lockdown(internal_state["arena_id"])
+			return
+
 	elite_active = true
 	can_despawn = false
 	print("WorldChunk: TRIGGERING ELITE LOCKDOWN in chunk ", grid_pos)
@@ -282,7 +355,11 @@ func trigger_lockdown():
 	_generate_from_pattern()
 	_generate_collisions()
 	
-	_spawn_elite()
+	if is_elite_room:
+		# Note: Elite is already spawned in initialize()
+		print("WorldChunk: Elite Room sealed around existing enemy.")
+	elif internal_state.get("is_boss_arena", false):
+		print("WorldChunk: Boss Arena sealed. Ready for boss spawn logic.")
 
 func _spawn_elite():
 	var wr = get_parent()
