@@ -20,3 +20,7 @@ res://src/Effects/BloodSplash.tscn
 res://src/UI/VUMeter.gd
 res://src/UI/Oscilloscope.tscn
 res://src/Enemies/BossEye.gd
+res://src/Enemies/EliteEye.gd
+res://src/Enemies/EliteSpider.gd
+res://src/Items/GoldCoin.gd
+res://src/Items/HealthPotion.gd

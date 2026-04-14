@@ -25,7 +25,7 @@ func _ready():
 	add_child(_music_player)
 	_music_player.stream = bgm_track
 	_music_player.volume_db = -10.0
-	_music_player.play()
+	# Music playback will be triggered by WorldManager/Scenes to avoid lobby music
 	
 	# Initialize pool of audio players for SFX
 	for i in range(_pool_size):
@@ -44,6 +44,16 @@ func toggle_music():
 		_music_player.stream_paused = true
 	else:
 		_music_player.stream_paused = false
+
+func play_music():
+	if _music_player and not _music_player.playing:
+		_music_player.play()
+		_music_muted = false
+		_music_player.stream_paused = false
+
+func stop_music():
+	if _music_player:
+		_music_player.stop()
 
 func _get_idle_player() -> AudioStreamPlayer:
 	# 1. Search for an available player starting from last index

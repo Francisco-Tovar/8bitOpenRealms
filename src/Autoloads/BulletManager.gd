@@ -66,12 +66,12 @@ func _physics_process(delta: float) -> void:
 			# Player bullets check vs enemies
 			var enemies = get_tree().get_nodes_in_group("enemies")
 			for enemy in enemies:
-				var hitbox_radius = 12.0 if not enemy.is_in_group("bosses") else 32.0
+				var hitbox_radius = 12.0 if not enemy.is_in_group("elites") else 32.0
 				if b.pos.distance_to(enemy.global_position) < hitbox_radius:
 					if enemy.has_method("take_damage"):
 						enemy.take_damage(b.damage)
 						if StatBus:
-							var col = Color.ORANGE if b.is_crit else Color.WHITE
+							var col = Color.RED if b.is_crit else Color.BLACK
 							var txt = str(int(b.damage)) + ("!" if b.is_crit else "")
 							StatBus.spawn_text.emit(enemy.global_position, txt, col, b.is_crit)
 							StatBus.spawn_blood.emit(enemy.global_position, int(b.damage))

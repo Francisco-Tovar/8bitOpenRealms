@@ -22,11 +22,11 @@ var blood_root: Node2D = null
 var blood_stain_count: int = 0
 const MAX_BLOOD_STAINS = 1000
 
-const BOSS_GOAL_KILLS = 5
-const BOSS_GOAL_ROOMS = 5
+const ELITE_GOAL_KILLS = 5
+const ELITE_GOAL_ROOMS = 5
 const EXTRACTION_DISTANCE = 40.0
 var world_seed: int = 0
-var is_boss_spawned: bool = false
+var is_elite_spawned: bool = false
 
 func _ready():
 	randomize()
@@ -92,52 +92,49 @@ func _recalculate_active_chunks() -> void:
 	for pos in active_chunks.keys():
 		var chunk_node = active_chunks[pos]
 		
-		# PERSISTENCE EXEMPTION: Never unload chunks that are BOSS arenas
-		if not required_chunks.has(pos) and chunk_node.can_despawn and not chunk_node.is_boss_room:
+		# PERSISTENCE EXEMPTION: Never unload chunks that are ELITE arenas
+		if not required_chunks.has(pos) and chunk_node.can_despawn and not chunk_node.is_elite_room:
 			# PERSISTENCE: Save state before destruction
 			chunk_memory[pos] = chunk_node.get_state()
 			
 			chunk_node.queue_free()
 			chunks_to_remove.append(pos)
-		elif not chunk_node.can_despawn or chunk_node.is_boss_room:
+		elif not chunk_node.can_despawn or chunk_node.is_elite_room:
 			# Keep it in active_chunks regardless of distance
 			pass
 			
 	for pos in chunks_to_remove:
 		active_chunks.erase(pos)
 		
-	var boss_designated_this_pass = false
+	var elite_designated_this_pass = false
 	# Load required chunks
 	for pos in required_chunks:
 		if not active_chunks.has(pos):
 			var chunk = chunk_scene.instantiate()
 			
-			# Determine if it's a boss room
-			var dist = pos.length()
-			
-			# Case A: It's already in memory as a boss room
-			var was_boss_room = false
-			if chunk_memory.has(pos) and chunk_memory[pos].get("is_boss_room", false):
-				was_boss_room = true
-				chunk.is_boss_room = true
+			# Determine if it's an elite room
+			var was_elite_room = false
+			if chunk_memory.has(pos) and chunk_memory[pos].get("is_elite_room", false):
+				was_elite_room = true
+				chunk.is_elite_room = true
 			
 			# Case B: New designation
-			var spawn_reason = _get_boss_spawn_reason()
-			if not was_boss_room and spawn_reason != "" and not boss_designated_this_pass:
-				var tracked = is_boss_room_tracked()
+			var spawn_reason = _get_elite_spawn_reason()
+			if not was_elite_room and spawn_reason != "" and not elite_designated_this_pass:
+				var tracked = is_elite_room_tracked()
 				
-				# Only designate if no boss is currently being tracked
+				# Only designate if no elite is currently being tracked
 				if not tracked:
-					_clear_all_boss_designations() 
-					chunk.is_boss_room = true
-					boss_designated_this_pass = true
-					is_boss_spawned = true
+					_clear_all_elite_designations() 
+					chunk.is_elite_room = true
+					elite_designated_this_pass = true
+					is_elite_spawned = true
 					# Write to chunk_memory immediately
 					if not chunk_memory.has(pos):
 						chunk_memory[pos] = {}
-					chunk_memory[pos]["is_boss_room"] = true
-					chunk_memory[pos]["boss_defeated_in_chunk"] = false
-					print("WorldManager: BOSS ARENA DESIGNATED! Reason: ", spawn_reason, " | Pos: ", pos)
+					chunk_memory[pos]["is_elite_room"] = true
+					chunk_memory[pos]["elite_defeated_in_chunk"] = false
+					print("WorldManager: ELITE ARENA DESIGNATED! Reason: ", spawn_reason, " | Pos: ", pos)
 			
 			world_root.add_child(chunk)
 			chunk.initialize(pos)
@@ -154,20 +151,20 @@ func _recalculate_active_chunks() -> void:
 				_teleport_player_to_safe_zone(chunk)
 				
 	# FALLBACK: If goal met but no new chunks loaded, promote an existing normal chunk
-	if not boss_designated_this_pass:
-		var spawn_reason = _get_boss_spawn_reason()
+	if not elite_designated_this_pass:
+		var spawn_reason = _get_elite_spawn_reason()
 		if spawn_reason != "":
-			_promote_existing_chunk_to_boss(spawn_reason)
+			_promote_existing_chunk_to_elite(spawn_reason)
 
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)
 
-func _promote_existing_chunk_to_boss(spawn_reason: String) -> void:
-	# Pick a random non-boss, non-origin active chunk to become the boss arena
+func _promote_existing_chunk_to_elite(spawn_reason: String) -> void:
+	# Pick a random non-elite, non-origin active chunk to become the elite arena
 	var candidates = []
 	for pos in active_chunks:
 		var chunk = active_chunks[pos]
-		if not chunk.is_boss_room and pos != Vector2i.ZERO:
+		if not chunk.is_elite_room and pos != Vector2i.ZERO:
 			candidates.append(pos)
 	
 	if candidates.is_empty():
@@ -177,22 +174,22 @@ func _promote_existing_chunk_to_boss(spawn_reason: String) -> void:
 	var chosen = candidates[0]
 	var chunk = active_chunks[chosen]
 	
-	_clear_all_boss_designations()
-	chunk.is_boss_room = true
-	chunk.add_to_group("boss_rooms")
-	is_boss_spawned = true
+	_clear_all_elite_designations()
+	chunk.is_elite_room = true
+	chunk.add_to_group("elite_rooms")
+	is_elite_spawned = true
 	
 	if not chunk_memory.has(chosen):
 		chunk_memory[chosen] = {}
-	chunk_memory[chosen]["is_boss_room"] = true
-	chunk_memory[chosen]["boss_defeated_in_chunk"] = false
+	chunk_memory[chosen]["is_elite_room"] = true
+	chunk_memory[chosen]["elite_defeated_in_chunk"] = false
 	
-	# Reinitialize the room as a boss arena
+	# Reinitialize the room as an elite arena
 	chunk.initialize(chosen)
 	
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)
-	print("WorldManager: BOSS PROMOTED (existing chunk)! Reason: ", spawn_reason, " | Pos: ", chosen)
+	print("WorldManager: ELITE PROMOTED (existing chunk)! Reason: ", spawn_reason, " | Pos: ", chosen)
 
 func _teleport_player_to_safe_zone(chunk: WorldChunk):
 	var player = get_tree().get_nodes_in_group("player").front()
@@ -222,6 +219,8 @@ func _find_world_root():
 			print("WorldManager: Found NEW WorldRoot at ", world_root.get_path(), ". Resetting world state.")
 			active_chunks.clear()
 			first_spawn_done = false
+			if AudioManager:
+				AudioManager.play_music()
 	else:
 		print("WorldManager: CRITICAL - WorldRoot not found!")
 
@@ -230,7 +229,7 @@ func _check_extraction_eligibility():
 	
 	# Condition: Distancia total recorrida > 40 chunks
 	var dist = abs(current_grid_pos.x) + abs(current_grid_pos.y)
-	if dist >= 40:
+	if dist >= EXTRACTION_DISTANCE: # Used constant
 		_spawn_extraction_portal()
 
 func _spawn_extraction_portal():
@@ -252,6 +251,7 @@ func _spawn_extraction_portal():
 	
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)
+
 func _on_session_win():
 	print("WorldManager: Session Win - Transitioning to Hub.")
 	clear_session_state()
@@ -270,74 +270,73 @@ func clear_session_state():
 	first_spawn_done = false
 	current_grid_pos = Vector2i(-9999, -9999)
 	portal_spawned = false
-	is_boss_spawned = false
+	is_elite_spawned = false
 	world_seed = randi()
 	print("WorldManager: Session state reset. NEW Seed: ", world_seed)
 	print("WorldManager: Session state cleared (Roguelite Reset).")
+	if AudioManager:
+		AudioManager.stop_music()
 
-func mark_boss_as_defeated():
-	is_boss_spawned = false
-	# Reset counters for the NEXT boss cycle
+func mark_elite_as_defeated():
+	is_elite_spawned = false
+	# Reset counters for the NEXT elite cycle
 	session_killed_enemies.clear() 
 	session_visited_rooms.clear()
-	print("WorldManager: Boss defeated - Counters reset for next cycle.")
+	print("WorldManager: Elite defeated - Counters reset for next cycle.")
 
-func is_boss_room_tracked() -> bool:
-	# Check Active Chunks: If a boss is ALIVE, we don't spawn another one
+func is_elite_room_tracked() -> bool:
+	# Check Active Chunks: If an elite is ALIVE, we don't spawn another one
 	for p in active_chunks:
 		var chunk = active_chunks[p]
-		if chunk.is_boss_room and not chunk.boss_defeated_in_chunk:
+		if chunk.is_elite_room and not chunk.elite_defeated_in_chunk:
 			return true
 		
-	# 2. Check Persistent Memory: Is there ANY un-defeated boss room anywhere in the world?
+	# 2. Check Persistent Memory: Is there ANY un-defeated elite room anywhere in the world?
 	for p in chunk_memory:
 		var data = chunk_memory[p]
-		if typeof(data) == TYPE_DICTIONARY and data.get("is_boss_room", false):
-			if not data.get("boss_defeated_in_chunk", false):
+		if typeof(data) == TYPE_DICTIONARY and data.get("is_elite_room", false):
+			if not data.get("elite_defeated_in_chunk", false):
 				return true
-			
 	
 	return false
 
-func _clear_all_boss_designations():
+func _clear_all_elite_designations():
 	# 1. Clear Active Chunks
 	for p in active_chunks:
 		var chunk = active_chunks[p]
-		if chunk.is_boss_room:
-			chunk.is_boss_room = false
-			if chunk.is_in_group("boss_rooms"):
-				chunk.remove_from_group("boss_rooms")
+		if chunk.is_elite_room:
+			chunk.is_elite_room = false
+			if chunk.is_in_group("elite_rooms"):
+				chunk.remove_from_group("elite_rooms")
 				
 	# 2. Clear Persistent Memory
 	for p in chunk_memory:
 		var data = chunk_memory[p]
-		if typeof(data) == TYPE_DICTIONARY and data.has("is_boss_room"):
-			data["is_boss_room"] = false
+		if typeof(data) == TYPE_DICTIONARY and data.has("is_elite_room"):
+			data["is_elite_room"] = false
+
 func notify_enemy_death(id: String):
 	if id == "" or session_killed_enemies.has(id): return
 	
 	session_killed_enemies.append(id)
 	print("WorldManager: Tracked death of ", id, " (Total: ", session_killed_enemies.size(), ")")
 	
-	# If we just hit the goal, trigger a world recalculation immediately
-	# only if no boss is already tracked
-	if session_killed_enemies.size() >= BOSS_GOAL_KILLS:
-		if not is_boss_room_tracked():
-			print("WorldManager: Kill goal met! Force-refreshing world for Boss Designation...")
+	if session_killed_enemies.size() >= ELITE_GOAL_KILLS:
+		if not is_elite_room_tracked():
+			print("WorldManager: Kill goal met! Force-refreshing world for Elite Designation...")
 			_recalculate_active_chunks()
 
-func _get_boss_spawn_reason() -> String:
-	# Simple flag check - no complex memory scanning needed
-	if is_boss_spawned: 
+func _get_elite_spawn_reason() -> String:
+	if is_elite_spawned: 
 		return ""
 		
 	var kill_count = session_killed_enemies.size()
 	var room_count = session_visited_rooms.size()
 	
-	if kill_count >= BOSS_GOAL_KILLS:
-		return "KILL GOAL MET (%d/%d)" % [kill_count, BOSS_GOAL_KILLS]
-	if room_count >= BOSS_GOAL_ROOMS:
-		return "EXPLORATION GOAL MET (%d/%d)" % [room_count, BOSS_GOAL_ROOMS]
+	if kill_count >= ELITE_GOAL_KILLS:
+		return "KILL GOAL MET (%d/%d)" % [kill_count, ELITE_GOAL_KILLS]
+	if room_count >= ELITE_GOAL_ROOMS:
+		return "EXPLORATION GOAL MET (%d/%d)" % [room_count, ELITE_GOAL_ROOMS]
 		
 	return ""
 
@@ -350,38 +349,27 @@ func _on_spawn_text(pos: Vector2, val: String, color: Color, is_crit: bool):
 func _on_spawn_blood(pos: Vector2, damage: int):
 	if not world_root: return
 	
-	# Initial setup of blood_root if not exists
 	if not blood_root:
 		blood_root = Node2D.new()
 		blood_root.name = "BloodRoot"
-		blood_root.z_index = 1 # Above floor (0), below entities (10+)
+		blood_root.z_index = 1
 		world_root.add_child(blood_root)
-		# Ensure blood is below entities but above floor? 
-		# Z-index is handled in the stain scene (-5)
 	
-	# 1. Spawn Splash (Temporary Particle)
-	# Scale particle count by damage (Min 4, Max 20)
 	var particle_count = clamp(int(damage / 5.0), 4, 30)
 	var splash = blood_splash_scene.instantiate()
 	world_root.add_child(splash)
 	splash.global_position = pos
 	splash.amount = particle_count
 	
-	# 2. Spawn Stain (Persistent Decal)
-	# Scale stain quantity by damage (1-3)
 	var stain_count = clamp(int(damage / 25.0), 1, 4)
 	for i in range(stain_count):
 		var stain = blood_stain_scene.instantiate()
 		blood_root.add_child(stain)
 		stain.global_position = pos + Vector2(randf_range(-12, 12), randf_range(-12, 12))
-		
-		# Set size based on damage
 		if stain.has_method("init_with_damage"):
 			stain.init_with_damage(damage)
-			
 		blood_stain_count += 1
 	
-	# 3. Culling Logic
 	if blood_stain_count > MAX_BLOOD_STAINS:
 		var children = blood_root.get_children()
 		var to_remove = blood_stain_count - MAX_BLOOD_STAINS

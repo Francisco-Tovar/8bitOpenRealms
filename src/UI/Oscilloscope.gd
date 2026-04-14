@@ -50,12 +50,11 @@ func _draw() -> void:
 		if draw_pos.distance_to(center) < radar_radius:
 			draw_circle(draw_pos, 2, Color.GOLD)
 	
-	# Draw Boss tracking
-	var bosses = get_tree().get_nodes_in_group("bosses")
-	var boss_defeated = WorldManager.chunk_memory.has("boss_encountered") if WorldManager else false
+	# Draw Elite tracking
+	var elites = get_tree().get_nodes_in_group("elites")
 	
-	for boss in bosses:
-		var diff = boss.global_position - player_pos
+	for elite in elites:
+		var diff = elite.global_position - player_pos
 		var raw_pos = center + (diff * scale_factor)
 		
 		var dist = raw_pos.distance_to(center)
@@ -68,20 +67,20 @@ func _draw() -> void:
 		
 		_draw_skull(draw_pos, Color.RED if not is_clamped else Color(1, 0, 0, 0.8))
 	
-	# Draw Boss Rooms (Potential Locations)
+	# Draw Elite Rooms (Potential Locations)
 	# 1. Active Loaded Rooms
-	var boss_rooms = get_tree().get_nodes_in_group("boss_rooms")
-	for room in boss_rooms:
-		# If boss is already defeated in this chunk, don't show the skull anymore
-		if "boss_defeated_in_chunk" in room and room.boss_defeated_in_chunk:
+	var elite_rooms = get_tree().get_nodes_in_group("elite_rooms")
+	for room in elite_rooms:
+		# If elite is already defeated in this chunk, don't show the skull anymore
+		if "elite_defeated_in_chunk" in room and room.elite_defeated_in_chunk:
 			continue
 			
-		var has_nearby_boss = false
-		for boss in bosses:
-			if boss.global_position.distance_to(room.global_position + Vector2(128, 128)) < 150:
-				has_nearby_boss = true
+		var has_nearby_elite = false
+		for elite in elites:
+			if elite.global_position.distance_to(room.global_position + Vector2(128, 128)) < 150:
+				has_nearby_elite = true
 				break
-		if has_nearby_boss: continue
+		if has_nearby_elite: continue
 		
 		_draw_radar_marker(room.global_position + Vector2(128, 128), player_pos, scale_factor, radar_radius, center, Color.RED)
 
@@ -89,9 +88,9 @@ func _draw() -> void:
 	if WorldManager:
 		for pos in WorldManager.chunk_memory:
 			var data = WorldManager.chunk_memory[pos]
-			if typeof(data) == TYPE_DICTIONARY and data.get("is_boss_room", false):
+			if typeof(data) == TYPE_DICTIONARY and data.get("is_elite_room", false):
 				# Only draw if not already defeated in that specific chunk
-				if data.get("boss_defeated_in_chunk", false): continue
+				if data.get("elite_defeated_in_chunk", false): continue
 				
 				# Only draw if not already active to avoid duplicates
 				var is_active = false

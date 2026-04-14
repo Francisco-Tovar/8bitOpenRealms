@@ -137,17 +137,17 @@ func _process(_delta):
 			
 			var k_count = WorldManager.session_killed_enemies.size()
 			var r_count = WorldManager.session_visited_rooms.size()
-			var boss_info = "BOSS: K%d/%d R%d/%d" % [k_count, WorldManager.BOSS_GOAL_KILLS, r_count, WorldManager.BOSS_GOAL_ROOMS]
+			var elite_info = "ELITE: K%d/%d R%d/%d" % [k_count, WorldManager.ELITE_GOAL_KILLS, r_count, WorldManager.ELITE_GOAL_ROOMS]
 			
 			var flags = ""
-			if WorldManager.is_boss_room_tracked(): flags += "[S]"
-			if WorldManager.chunk_memory.has("boss_encountered"): 
+			if WorldManager.is_elite_room_tracked(): flags += "[S]"
+			if WorldManager.chunk_memory.has("elite_encountered"): 
 				flags += "[D]"
-				boss_info = "BOSS: DEFEATED"
+				elite_info = "ELITE: DEFEATED"
 				
 			$CoordLabel.text = "CHUNK: (%d, %d) | %s %s | EXIT: %s @ %s" % [
 				grid_pos.x, grid_pos.y,
-				boss_info,
+				elite_info,
 				flags,
 				portal_status,
 				portal_coords

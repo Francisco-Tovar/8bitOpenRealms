@@ -149,6 +149,13 @@ func _physics_process(delta: float) -> void:
 		else:
 			sprite.play("idle")
 			
+		# [FIX] Resposive Sprite Flip based on movement (only if not shooting)
+		if not Input.is_action_pressed("shoot") and not Input.is_action_pressed("shoot_secondary"):
+			if velocity.x > 0.1:
+				sprite.flip_h = false
+			elif velocity.x < -0.1:
+				sprite.flip_h = true
+
 		if Input.is_action_just_pressed("dodge") and input_dir != Vector2.ZERO and (stamina >= dodge_cost or debug_invulnerable):
 			if not debug_invulnerable:
 				stamina -= dodge_cost
@@ -211,13 +218,6 @@ func _unhandled_input(event):
 			print(msg)
 			if StatBus:
 				StatBus.spawn_text.emit(global_position, msg, Color.YELLOW, true)
-	
-	# Flip sprite based on movement (only if not shooting)
-	if not Input.is_action_pressed("shoot") and not Input.is_action_pressed("shoot_secondary"):
-		if velocity.x > 0:
-			sprite.flip_h = false
-		elif velocity.x < 0:
-			sprite.flip_h = true
 
 func _swing_sword():
 	is_swinging = true

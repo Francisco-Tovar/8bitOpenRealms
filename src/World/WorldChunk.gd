@@ -13,36 +13,36 @@ const ATLAS_WALL = Vector2i(4, 3)  # tile_0040
 ## PATTERN DICTIONARY (Final 10 Curated Rooms)
 # Static patterns removed in favor of RoomGenerator.gd algorithm
 
-enum TileType { ROOF, FLOOR, WALL }
+enum TileType { ROOF, FLOOR, WALL, ENTRY }
 
 var grid_pos: Vector2i = Vector2i.ZERO
 var map_layer: TileMapLayer
 var static_body: StaticBody2D
 var enemy_scene = preload("res://src/Enemies/EnemyBase.tscn")
 var artifact_scene = preload("res://src/Items/ArtifactItem.tscn")
-var boss_scene = preload("res://src/Enemies/BossSpider.tscn")
+var elite_scene = preload("res://src/Enemies/EliteSpider.tscn")
 
-var is_boss_room: bool = false
-var can_despawn: bool = true # Boss rooms set this to false
-var boss_active: bool = false
-var boss_defeated_in_chunk: bool = false
+var is_elite_room: bool = false
+var can_despawn: bool = true # Elite rooms set this to false
+var elite_active: bool = false
+var elite_defeated_in_chunk: bool = false
 
 # Logical Buffer
 var logical_grid: Array = []
 var internal_state: Dictionary = { "opened_chests": [] }
 
 func get_state() -> Dictionary:
-	internal_state["is_boss_room"] = is_boss_room
-	internal_state["boss_defeated_in_chunk"] = boss_defeated_in_chunk
+	internal_state["is_elite_room"] = is_elite_room
+	internal_state["elite_defeated_in_chunk"] = elite_defeated_in_chunk
 	return internal_state
 
 func set_state(state: Dictionary) -> void:
 	if state.has("opened_chests"):
 		internal_state["opened_chests"] = state["opened_chests"]
-	if state.has("is_boss_room"):
-		is_boss_room = state["is_boss_room"]
-	if state.has("boss_defeated_in_chunk"):
-		boss_defeated_in_chunk = state["boss_defeated_in_chunk"]
+	if state.has("is_elite_room"):
+		is_elite_room = state["is_elite_room"]
+	if state.has("elite_defeated_in_chunk"):
+		elite_defeated_in_chunk = state["elite_defeated_in_chunk"]
 	if state.has("saved_pattern"):
 		internal_state["saved_pattern"] = state["saved_pattern"]
 		_generate_from_pattern() # Refresh visuals with saved pattern
@@ -80,8 +80,8 @@ func initialize(pos: Vector2i) -> void:
 	grid_pos = pos
 	position = Vector2(pos.x * 256.0, pos.y * 256.0)
 	
-	if is_boss_room:
-		add_to_group("boss_rooms")
+	if is_elite_room:
+		add_to_group("elite_rooms")
 	
 	if WorldManager:
 		seed(hash(Vector3(pos.x, pos.y, WorldManager.world_seed)))
@@ -91,7 +91,11 @@ func initialize(pos: Vector2i) -> void:
 	_generate_from_pattern()
 	_generate_collisions()
 	
-	if not is_boss_room:
+	if is_elite_room:
+		if not elite_defeated_in_chunk:
+			# If we want them to spawn in the center immediately (no ambush)
+			_spawn_elite()
+	else:
 		_spawn_enemies()
 
 func _generate_from_pattern() -> void:
@@ -107,8 +111,8 @@ func _generate_from_pattern() -> void:
 	
 	if internal_state.get("saved_pattern", []).size() > 0:
 		pattern = internal_state["saved_pattern"]
-	elif is_boss_room:
-		# Dynamic Boss Arena (Simple Large Box)
+	elif is_elite_room:
+		# Dynamic Elite Arena (Simple Large Box)
 		pattern = [
 			"OOOOO#++++#OOOOO", "O#####....#####O", "#..............#", "#..............#",
 			"#..............#", "#..............#", "+..............+", "+..............+",
@@ -137,13 +141,12 @@ func _generate_from_pattern() -> void:
 			var atlas_coords = ATLAS_ROOF
 			
 			match tile_char:
-				".", "+":
-					if is_boss_room and tile_char == "+":
-						# Lockdown check will happen in a separate pass or here
-						pass 
-					
+				".":
 					atlas_coords = ATLAS_FLOOR
 					logical_grid[y][x] = TileType.FLOOR
+				"+":
+					atlas_coords = ATLAS_FLOOR
+					logical_grid[y][x] = TileType.ENTRY
 				"#":
 					atlas_coords = ATLAS_WALL
 					logical_grid[y][x] = TileType.WALL
@@ -151,8 +154,8 @@ func _generate_from_pattern() -> void:
 					atlas_coords = ATLAS_ROOF
 					logical_grid[y][x] = TileType.ROOF
 			
-			# Lockdown: Temporarily turn non-entry '+' into walls if it's a boss room
-			if boss_active and tile_char == "+":
+			# Lockdown: Temporarily turn non-entry '+' into walls if it's an elite room
+			if elite_active and tile_char == "+":
 				atlas_coords = ATLAS_WALL
 				logical_grid[y][x] = TileType.WALL
 				
@@ -168,7 +171,7 @@ func _generate_collisions():
 	for y in range(CHUNK_SIZE):
 		var start_x = -1
 		for x in range(CHUNK_SIZE):
-			var is_solid = (logical_grid[y][x] != TileType.FLOOR)
+			var is_solid = (logical_grid[y][x] != TileType.FLOOR and logical_grid[y][x] != TileType.ENTRY)
 			if is_solid and start_x == -1:
 				start_x = x
 			elif not is_solid and start_x != -1:
@@ -195,53 +198,58 @@ func get_first_floor_pos() -> Vector2:
 				floors.append(Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8))
 	
 	if floors.size() > 0:
-		# Return a random floor tile for better variety than always top-left
 		return global_position + floors[randi() % floors.size()]
 		
 	return global_position + Vector2(128, 128) # Fallback center
 
 func find_closest_floor_pos(target_global: Vector2) -> Vector2:
 	var local = target_global - global_position
-	var gx = clamp(int(local.x / TILE_SIZE), 0, CHUNK_SIZE - 1)
-	var gy = clamp(int(local.y / TILE_SIZE), 0, CHUNK_SIZE - 1)
+	var entry_x = clamp(int(local.x / TILE_SIZE), 0, CHUNK_SIZE - 1)
+	var entry_y = clamp(int(local.y / TILE_SIZE), 0, CHUNK_SIZE - 1)
 	
-	if logical_grid[gy][gx] == TileType.FLOOR:
+	# 1. Exact interior check
+	if logical_grid[entry_y][entry_x] == TileType.FLOOR:
 		return target_global
 		
-	# Simple search for nearest floor tile in this chunk
-	var best_pos = target_global
-	var min_dist = 99999.0
-	
-	for y in range(CHUNK_SIZE):
-		for x in range(CHUNK_SIZE):
-			if logical_grid[y][x] == TileType.FLOOR:
-				var fpos = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
-				var d = target_global.distance_squared_to(fpos)
-				if d < min_dist:
-					min_dist = d
-					best_pos = fpos
-	return best_pos
+	# 2. Expanding Search (Breadth-First Style Rings)
+	# Check rings 1 up to 10 tiles away
+	for r in range(1, 11):
+		for oy in range(-r, r + 1):
+			for ox in range(-r, r + 1):
+				# Only check perimeter of the current ring for efficiency
+				if abs(ox) != r and abs(oy) != r:
+					continue
+					
+				var tx = entry_x + ox
+				var ty = entry_y + oy
+				
+				# Boundary & Tile Validation
+				if tx >= 0 and tx < CHUNK_SIZE and ty >= 0 and ty < CHUNK_SIZE:
+					if logical_grid[ty][tx] == TileType.FLOOR:
+						# Found closest safe interior floor!
+						# Return center of that tile with a small randomness to avoid perfect stacking
+						var final_pos = global_position + Vector2(tx * TILE_SIZE + 8, ty * TILE_SIZE + 8)
+						final_pos += Vector2(randf_range(-4, 4), randf_range(-4, 4))
+						return final_pos
+						
+	# 3. Ultimate Safety: Room Center
+	return global_position + Vector2(128, 128)
 
 func _spawn_enemies():
 	if not enemy_scene or grid_pos == Vector2i.ZERO: return
 	
-	# Reference world_root for persistent placement
-	var wr = get_parent() # Usually WorldRoot
+	var wr = get_parent()
 	if not wr: return
 	
 	for y in range(CHUNK_SIZE):
 		for x in range(CHUNK_SIZE):
 			if logical_grid[y][x] == TileType.FLOOR:
 				if randf() < 0.01:
-					# Generate a Session-Unique ID including chunk and local pos
 					var enemy_id = "e_%d_%d_%d_%d" % [grid_pos.x, grid_pos.y, x, y]
 					
-					# 1. Check if already killed this session globally
 					if WorldManager and WorldManager.session_killed_enemies.has(enemy_id):
 						continue
 					
-					# 2. Check if already alive in the world (to avoid duplicates on chunk re-entry)
-					# This is handled by them staying in WorldRoot, but we add a check for safety
 					var is_already_alive = false
 					for e in get_tree().get_nodes_in_group("enemies"):
 						if e.entity_id == enemy_id:
@@ -254,60 +262,46 @@ func _spawn_enemies():
 					e.died.connect(_on_enemy_died)
 					
 					e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
-					
-					# Adding to WorldRoot makes them "Citizens of the World"
 					wr.add_child(e)
 
 func _on_enemy_died(id: String):
 	if WorldManager:
 		WorldManager.notify_enemy_death(id)
 
-
 func _process(_delta):
-	if is_boss_room and not boss_active and not boss_defeated_in_chunk:
-		var players = get_tree().get_nodes_in_group("player")
-		if players.size() > 0:
-			var p = players[0]
-			var diff = p.global_position - (global_position + Vector2(128, 128))
-			if abs(diff.x) < 80 and abs(diff.y) < 80:
-				trigger_lockdown()
+	# Elite Ambush Logic: Disabled - Elites now spawn immediately on chunk load
+	pass
 
 func trigger_lockdown():
-	if boss_active: return
-	boss_active = true
+	if elite_active: return
+	elite_active = true
 	can_despawn = false
-	print("WorldChunk: TRIGGERING BOSS LOCKDOWN in chunk ", grid_pos)
+	print("WorldChunk: TRIGGERING ELITE LOCKDOWN in chunk ", grid_pos)
 	
-	# Close the doors
 	_generate_from_pattern()
 	_generate_collisions()
 	
-	# Spawn the Boss
-	_spawn_boss()
+	_spawn_elite()
 
-func _spawn_boss():
-	if not boss_scene: return
+func _spawn_elite():
+	if not elite_scene: return
 	var wr = get_parent()
 	if not wr: return
 	
-	var boss = boss_scene.instantiate()
-	boss.global_position = global_position + Vector2(128, 128) # Center of chunk
-	boss.died.connect(_on_boss_died)
-	wr.add_child(boss)
-	print("WorldChunk: BOSS LOCKDOWN ACTIVE in chunk ", grid_pos)
+	var elite = elite_scene.instantiate()
+	elite.global_position = global_position + Vector2(128, 128)
+	elite.died.connect(_on_elite_died)
+	wr.add_child(elite)
+	print("WorldChunk: ELITE LOCKDOWN ACTIVE in chunk ", grid_pos)
 
-func _on_boss_died(_id):
-	print("WorldChunk: BOSS DEFEATED - Opening exits!")
+func _on_elite_died(_id):
+	print("WorldChunk: ELITE DEFEATED - Opening exits!")
 	if WorldManager:
-		WorldManager.mark_boss_as_defeated()
+		WorldManager.mark_elite_as_defeated()
 	
-	boss_active = false
-	boss_defeated_in_chunk = true
+	elite_active = false
+	elite_defeated_in_chunk = true
 	can_despawn = true
 	
-	# Re-generate to restore exits
 	_generate_from_pattern()
 	_generate_collisions()
-	
-	# Maybe spawn an exit portal immediately after boss?
-	# Or let WorldManager handle it.

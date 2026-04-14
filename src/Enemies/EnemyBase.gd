@@ -8,7 +8,7 @@ signal died(id)
 
 var fire_timer = 0.0
 var fire_rate = 1.0 
-var can_despawn = true # Bosses will set this to false
+var can_despawn = true # Elites will set this to false
 
 var player_ref: Node2D = null
 var potion_small = preload("res://src/Items/HealthPotion_Small.tscn")
@@ -96,15 +96,16 @@ func knockback(dir: Vector2, force: float):
 	global_position += dir.normalized() * 2.0
 		
 func _die():
+	# Loot spawn logic: Safe positioning is now handled by the items internally via physics
 	# Health Potion Drop
-	if randf() < 0.15: # 15% total drop chance
-		var pot_scene = potion_small if randf() < 0.75 else potion_large # 75% small, 25% large
+	if randf() < 0.15:
+		var pot_scene = potion_small if randf() < 0.75 else potion_large
 		var pot = pot_scene.instantiate()
 		pot.global_position = global_position
 		get_parent().add_child(pot)
 	
 	# Gold Coin Drop
-	if randf() < 0.40: # 40% chance for gold
+	if randf() < 0.40:
 		var coin = gold_coin_scene.instantiate()
 		coin.global_position = global_position
 		get_parent().add_child(coin)
