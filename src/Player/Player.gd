@@ -22,11 +22,11 @@ var hp: float = 150.0
 var max_hp: float = 150.0
 var gold: int = 0
 var debug_invulnerable: bool = false
-
 var iframe_timer: float = 0.0
 var iframe_duration: float = 0.6
 var knockback_velocity: Vector2 = Vector2.ZERO
 var knockback_timer: float = 0.0
+var last_chunk_pos: Vector2i = Vector2i(-999, -999)
 
 # Stats
 var crit_chance: float = 0.10
@@ -164,6 +164,13 @@ func _physics_process(delta: float) -> void:
 		
 	move_and_slide()
 	
+	# CONTINUOUS WORLD LOADING: Update grid whenever we cross into a new chunk
+	var current_chunk = Vector2i(floor(global_position.x / 256.0), floor(global_position.y / 256.0))
+	if current_chunk != last_chunk_pos:
+		last_chunk_pos = current_chunk
+		if WorldManager and WorldManager.has_method("update_grid"):
+			WorldManager.update_grid(global_position)
+	
 	# Contact Damage Detection
 	if iframe_timer > 0:
 		iframe_timer -= delta
@@ -211,9 +218,6 @@ func _unhandled_input(event):
 			sprite.flip_h = false
 		elif velocity.x < 0:
 			sprite.flip_h = true
-	
-	if WorldManager and WorldManager.has_method("update_grid"):
-		WorldManager.update_grid(global_position)
 
 func _swing_sword():
 	is_swinging = true

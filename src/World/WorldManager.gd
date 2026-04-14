@@ -26,6 +26,7 @@ const BOSS_GOAL_KILLS = 5
 const BOSS_GOAL_ROOMS = 5
 const EXTRACTION_DISTANCE = 40.0
 var world_seed: int = 0
+var is_boss_spawned: bool = false
 
 func _ready():
 	randomize()
@@ -91,14 +92,14 @@ func _recalculate_active_chunks() -> void:
 	for pos in active_chunks.keys():
 		var chunk_node = active_chunks[pos]
 		
-		# PERSISTENCE EXEMPTION: Never unload chunks that can't despawn (Boss Rooms)
-		if not required_chunks.has(pos) and chunk_node.can_despawn:
+		# PERSISTENCE EXEMPTION: Never unload chunks that are BOSS arenas
+		if not required_chunks.has(pos) and chunk_node.can_despawn and not chunk_node.is_boss_room:
 			# PERSISTENCE: Save state before destruction
 			chunk_memory[pos] = chunk_node.get_state()
 			
 			chunk_node.queue_free()
 			chunks_to_remove.append(pos)
-		elif not chunk_node.can_despawn:
+		elif not chunk_node.can_despawn or chunk_node.is_boss_room:
 			# Keep it in active_chunks regardless of distance
 			pass
 			
@@ -130,6 +131,12 @@ func _recalculate_active_chunks() -> void:
 					_clear_all_boss_designations() 
 					chunk.is_boss_room = true
 					boss_designated_this_pass = true
+					is_boss_spawned = true
+					# Write to chunk_memory immediately
+					if not chunk_memory.has(pos):
+						chunk_memory[pos] = {}
+					chunk_memory[pos]["is_boss_room"] = true
+					chunk_memory[pos]["boss_defeated_in_chunk"] = false
 					print("WorldManager: BOSS ARENA DESIGNATED! Reason: ", spawn_reason, " | Pos: ", pos)
 			
 			world_root.add_child(chunk)
@@ -146,8 +153,46 @@ func _recalculate_active_chunks() -> void:
 				first_spawn_done = true
 				_teleport_player_to_safe_zone(chunk)
 				
+	# FALLBACK: If goal met but no new chunks loaded, promote an existing normal chunk
+	if not boss_designated_this_pass:
+		var spawn_reason = _get_boss_spawn_reason()
+		if spawn_reason != "":
+			_promote_existing_chunk_to_boss(spawn_reason)
+
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)
+
+func _promote_existing_chunk_to_boss(spawn_reason: String) -> void:
+	# Pick a random non-boss, non-origin active chunk to become the boss arena
+	var candidates = []
+	for pos in active_chunks:
+		var chunk = active_chunks[pos]
+		if not chunk.is_boss_room and pos != Vector2i.ZERO:
+			candidates.append(pos)
+	
+	if candidates.is_empty():
+		return
+
+	candidates.shuffle()
+	var chosen = candidates[0]
+	var chunk = active_chunks[chosen]
+	
+	_clear_all_boss_designations()
+	chunk.is_boss_room = true
+	chunk.add_to_group("boss_rooms")
+	is_boss_spawned = true
+	
+	if not chunk_memory.has(chosen):
+		chunk_memory[chosen] = {}
+	chunk_memory[chosen]["is_boss_room"] = true
+	chunk_memory[chosen]["boss_defeated_in_chunk"] = false
+	
+	# Reinitialize the room as a boss arena
+	chunk.initialize(chosen)
+	
+	if StatBus:
+		StatBus.map_updated.emit(active_chunks)
+	print("WorldManager: BOSS PROMOTED (existing chunk)! Reason: ", spawn_reason, " | Pos: ", chosen)
 
 func _teleport_player_to_safe_zone(chunk: WorldChunk):
 	var player = get_tree().get_nodes_in_group("player").front()
@@ -225,15 +270,17 @@ func clear_session_state():
 	first_spawn_done = false
 	current_grid_pos = Vector2i(-9999, -9999)
 	portal_spawned = false
+	is_boss_spawned = false
 	world_seed = randi()
 	print("WorldManager: Session state reset. NEW Seed: ", world_seed)
 	print("WorldManager: Session state cleared (Roguelite Reset).")
 
 func mark_boss_as_defeated():
+	is_boss_spawned = false
 	# Reset counters for the NEXT boss cycle
 	session_killed_enemies.clear() 
 	session_visited_rooms.clear()
-	print("WorldManager: Boss defeated - Counters reset for next cycle (HUD should now show progress).")
+	print("WorldManager: Boss defeated - Counters reset for next cycle.")
 
 func is_boss_room_tracked() -> bool:
 	# Check Active Chunks: If a boss is ALIVE, we don't spawn another one
@@ -242,17 +289,14 @@ func is_boss_room_tracked() -> bool:
 		if chunk.is_boss_room and not chunk.boss_defeated_in_chunk:
 			return true
 		
-	# Check Persistent Memory but only if it's reasonably close (< 10 chunks)
-	var player = get_tree().get_nodes_in_group("player").front()
-	if player:
-		var p_grid = Vector2i(floor(player.global_position.x / 256.0), floor(player.global_position.y / 256.0))
-		for p in chunk_memory:
-			var data = chunk_memory[p]
-			if typeof(data) == TYPE_DICTIONARY and data.get("is_boss_room", false):
-				# Only block if NOT defeated yet
-				if not data.get("boss_defeated_in_chunk", false):
-					return true
+	# 2. Check Persistent Memory: Is there ANY un-defeated boss room anywhere in the world?
+	for p in chunk_memory:
+		var data = chunk_memory[p]
+		if typeof(data) == TYPE_DICTIONARY and data.get("is_boss_room", false):
+			if not data.get("boss_defeated_in_chunk", false):
+				return true
 			
+	
 	return false
 
 func _clear_all_boss_designations():
@@ -283,6 +327,10 @@ func notify_enemy_death(id: String):
 			_recalculate_active_chunks()
 
 func _get_boss_spawn_reason() -> String:
+	# Simple flag check - no complex memory scanning needed
+	if is_boss_spawned: 
+		return ""
+		
 	var kill_count = session_killed_enemies.size()
 	var room_count = session_visited_rooms.size()
 	
