@@ -169,7 +169,10 @@ func initialize(pos: Vector2i) -> void:
 	if is_boss_room:
 		add_to_group("boss_rooms")
 	
-	seed(hash(Vector2(pos.x, pos.y)))
+	if WorldManager:
+		seed(hash(Vector3(pos.x, pos.y, WorldManager.world_seed)))
+	else:
+		seed(hash(Vector2(pos.x, pos.y)))
 	
 	_generate_from_pattern()
 	_generate_collisions()

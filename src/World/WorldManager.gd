@@ -25,8 +25,12 @@ const MAX_BLOOD_STAINS = 1000
 const BOSS_GOAL_KILLS = 5
 const BOSS_GOAL_ROOMS = 5
 const EXTRACTION_DISTANCE = 40.0
+var world_seed: int = 0
 
 func _ready():
+	randomize()
+	world_seed = randi()
+	print("WorldManager: Session started with Seed: ", world_seed)
 	# Set Custom Mouse Cursor (2.0x size)
 	var cursor_tex = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0060.png")
 	var cursor_img = cursor_tex.get_image()
@@ -221,6 +225,8 @@ func clear_session_state():
 	first_spawn_done = false
 	current_grid_pos = Vector2i(-9999, -9999)
 	portal_spawned = false
+	world_seed = randi()
+	print("WorldManager: Session state reset. NEW Seed: ", world_seed)
 	print("WorldManager: Session state cleared (Roguelite Reset).")
 
 func mark_boss_as_defeated():
