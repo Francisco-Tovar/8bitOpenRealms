@@ -66,14 +66,17 @@ script = ExtResource("4_br")
 [node name="Player" parent="GameLayer/TubeContainer/GameViewport/WorldRoot" instance=ExtResource("2_pl")]
 position = Vector2(240, 180)
 
-[node name="PostProcessingLayer" type="CanvasLayer" parent="."]
-layer = 100
-
-[node name="CRTOverlay" type="ColorRect" parent="PostProcessingLayer"]
+[node name="CRTOverlay" type="ColorRect" parent="GameLayer"]
 material = SubResource("ShaderMaterial_crt")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -795.0
+offset_top = -390.0
+offset_right = 165.0
+offset_bottom = 330.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2

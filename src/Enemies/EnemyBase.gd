@@ -8,6 +8,7 @@ signal died(id)
 
 var fire_timer = 0.0
 var fire_rate = 1.0 
+var can_despawn = true # Bosses will set this to false
 
 var player_ref: Node2D = null
 var potion_small = preload("res://src/Items/HealthPotion_Small.tscn")
@@ -45,7 +46,7 @@ func _physics_process(delta: float):
 		move_and_slide()
 		
 		# Cleanup if way too far (Out of active 3x3 + buffer = ~800 pixels)
-		if dist > 800.0:
+		if can_despawn and dist > 800.0:
 			queue_free()
 			
 	# Fire pattern Logic
@@ -74,7 +75,8 @@ func _fire_pattern():
 	var dir = (player_ref.global_position - global_position).normalized()
 	if BulletManager:
 		AudioManager.play_enemy_shoot()
-		BulletManager.spawn_bullet(global_position, dir, 100.0, false, 3.0)
+		var dmg = 25.0 + randf_range(-2, 2)
+		BulletManager.spawn_bullet(global_position, dir, 100.0, false, 3.0, dmg)
 
 func take_damage(amount: float):
 	hp -= amount
@@ -85,6 +87,11 @@ func take_damage(amount: float):
 	if hp <= 0:
 		died.emit(entity_id)
 		_die()
+		
+func knockback(dir: Vector2, force: float):
+	velocity = dir.normalized() * force
+	# Jitter a bit to show impact
+	global_position += dir.normalized() * 2.0
 		
 func _die():
 	# Health Potion Drop

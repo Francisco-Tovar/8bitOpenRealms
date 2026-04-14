@@ -8,6 +8,7 @@ func _ready():
 	speed = 20.0 # Bosses are heavy/slow
 	hp = 500.0
 	fire_rate = 0.5 # Fires faster patterns
+	can_despawn = false
 	
 	if has_node("HPBar"):
 		$HPBar.max_value = hp

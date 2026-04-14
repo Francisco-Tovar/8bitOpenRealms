@@ -19,8 +19,9 @@ func _draw() -> void:
 	var scale_factor = 40.0 / 256.0 # 40 pixels on radar = 1 full chunk (256px)
 	var radar_radius = 100.0 # Match the circle texture on the chasis
 	
-	var player = get_tree().get_nodes_in_group("player").front()
-	if not player: return
+	var players = get_tree().get_nodes_in_group("player")
+	if players.is_empty(): return
+	var player = players[0]
 	var player_pos = player.global_position
 	
 	# Draw Enemies (Red Dots)

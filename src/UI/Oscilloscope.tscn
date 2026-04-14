@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://osc1234"]
 
-[ext_resource type="Script" path="res://src/UI/Oscilloscope.gd" id="1_osc"]
+[ext_resource type="Script" uid="uid://dlyt3533qlvpu" path="res://src/UI/Oscilloscope.gd" id="1_osc"]
 
-[node name="Oscilloscope" type="Control"]
+[node name="Oscilloscope" type="Control" unique_id=471022626]
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("1_osc")

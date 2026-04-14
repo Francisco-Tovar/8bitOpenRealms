@@ -113,6 +113,7 @@ var artifact_scene = preload("res://src/Items/ArtifactItem.tscn")
 var boss_scene = preload("res://src/Enemies/BossSpider.tscn")
 
 var is_boss_room: bool = false
+var can_despawn: bool = true # Boss rooms set this to false
 var boss_active: bool = false
 var boss_defeated_in_chunk: bool = false
 
@@ -334,9 +335,8 @@ func _spawn_enemies():
 					wr.add_child(e)
 
 func _on_enemy_died(id: String):
-	if WorldManager and not WorldManager.session_killed_enemies.has(id):
-		WorldManager.session_killed_enemies.append(id)
-		print("WorldManager: Tracked death of ", id)
+	if WorldManager:
+		WorldManager.notify_enemy_death(id)
 
 func _spawn_relic():
 	if not artifact_scene: return
@@ -360,6 +360,7 @@ func _process(_delta):
 func trigger_lockdown():
 	if boss_active: return
 	boss_active = true
+	can_despawn = false
 	print("WorldChunk: TRIGGERING BOSS LOCKDOWN in chunk ", grid_pos)
 	
 	# Close the doors
@@ -387,6 +388,7 @@ func _on_boss_died(_id):
 	
 	boss_active = false
 	boss_defeated_in_chunk = true
+	can_despawn = true
 	
 	# Re-generate to restore exits
 	_generate_from_pattern()

@@ -9,6 +9,7 @@ var tex_on = load("res://src/Assets/switchON.png")
 var artifact_tween: Tween = null
 var r_press_time: int = 0
 var r_triggered: bool = false
+var hp_label: Label = null
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -29,6 +30,15 @@ func _ready():
 		pip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pip.custom_minimum_size = Vector2(24, 24)
 		ammo_container.add_child(pip)
+	
+	# Add numeric HP Label
+	hp_label = Label.new()
+	hp_label.name = "NumericHP"
+	hp_label.add_theme_font_override("font", preload("res://src/Assets/Fonts/DSEG7-Classic/DSEG7Classic-Bold.ttf"))
+	hp_label.add_theme_font_size_override("font_size", 14)
+	hp_label.add_theme_color_override("font_color", Color.RED)
+	hp_label.position = Vector2(hp_meter.position.x + 5, hp_meter.position.y + 40)
+	add_child(hp_label)
 
 func _unhandled_input(event):
 	if event is InputEventKey and not event.echo:
@@ -74,8 +84,16 @@ func _unhandled_input(event):
 			
 			get_viewport().set_input_as_handled()
 
-func _on_hp_changed(current, max_val):
-	hp_meter.set_value(current, max_val)
+func _on_hp_changed(current: int, max_val: int):
+	hp_meter.set_value(float(current), float(max_val))
+	
+	# Update calibration labels (Search in scene)
+	var l100 = get_node_or_null("HP_Calib_100")
+	if l100:
+		l100.text = str(int(max_val))
+		get_node("HP_Calib_75").text = str(int(max_val * 0.75))
+		get_node("HP_Calib_50").text = str(int(max_val * 0.50))
+		get_node("HP_Calib_25").text = str(int(max_val * 0.25))
 
 func _on_stamina_changed(current, max_val):
 	stamina_meter.set_value(current, max_val)
@@ -99,17 +117,19 @@ func _on_gold_changed(amount: int):
 
 func _process(_delta):
 	if WorldManager and has_node("CoordLabel"):
-		var p = get_tree().get_nodes_in_group("player").front()
-		var p_pos = Vector2.ZERO
-		if p: p_pos = p.global_position
+		var players = get_tree().get_nodes_in_group("player")
+		if players.is_empty(): return
+		var p = players[0]
+		var p_pos = p.global_position
 		
 		var portal_status = "WAITING"
 		var portal_coords = "N/A"
 		
 		if WorldManager.portal_spawned:
 			portal_status = "SPAWNED"
-			var portal = get_tree().get_nodes_in_group("portals").front()
-			if portal:
+			var portals = get_tree().get_nodes_in_group("portals")
+			if not portals.is_empty():
+				var portal = portals[0]
 				portal_coords = "(%.0f, %.0f)" % [portal.global_position.x, portal.global_position.y]
 		
 		if WorldManager:
@@ -120,7 +140,7 @@ func _process(_delta):
 			var boss_info = "BOSS: K%d/10 R%d/10" % [k_count, r_count]
 			
 			var flags = ""
-			if WorldManager.boss_spawned_this_session: flags += "[S]"
+			if WorldManager.is_boss_room_tracked(): flags += "[S]"
 			if WorldManager.chunk_memory.has("boss_encountered"): 
 				flags += "[D]"
 				boss_info = "BOSS: DEFEATED"

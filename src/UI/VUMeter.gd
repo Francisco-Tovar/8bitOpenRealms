@@ -11,8 +11,10 @@ var current_angle: float = 45.0
 
 func _ready() -> void:
 	$Label.text = meter_name
-	$Label.visible = show_decoration
-	$Background.visible = show_decoration
+	$Label.visible = false # Hide top label as requested
+	if has_node("BGNameLabel"):
+		$BGNameLabel.text = meter_name
+		$BGNameLabel.visible = show_decoration
 	if $Needle:
 		$Needle.color = needle_color
 	queue_redraw()

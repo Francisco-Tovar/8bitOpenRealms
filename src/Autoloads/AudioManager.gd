@@ -12,6 +12,7 @@ var sfx_potion = preload("res://src/Assets/sound/potion.wav")
 var sfx_pickup = preload("res://src/Assets/sound/pickupCoin.wav")
 var sfx_dash = preload("res://src/Assets/sound/dash.wav")
 var sfx_relic = preload("res://src/Assets/relicpickup.wav")
+var sfx_sword_swing = preload("res://src/Assets/sound/swordswing.wav")
 var bgm_track = preload("res://src/Assets/bgm/robloxeur-pixel-245147.mp3")
 
 func _ready():
@@ -69,6 +70,11 @@ func play_dash():
 func play_relic():
 	var p = _get_idle_player()
 	p.stream = sfx_relic
+	p.play()
+
+func play_sword_swing():
+	var p = _get_idle_player()
+	p.stream = sfx_sword_swing
 	p.play()
 
 func play_tactile_clack():

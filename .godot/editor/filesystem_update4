@@ -12,3 +12,11 @@ res://src/Enemies/BossEye.tscn
 res://src/Enemies/BossSpider.tscn
 res://src/Autoloads/BulletManager.gd
 res://src/Enemies/BossSpider.gd
+res://src/UI/FloatingText.tscn
+res://src/UI/FloatingText.gd
+res://src/Effects/BloodStain.gd
+res://src/Effects/BloodStain.tscn
+res://src/Effects/BloodSplash.tscn
+res://src/UI/VUMeter.gd
+res://src/UI/Oscilloscope.tscn
+res://src/Enemies/BossEye.gd

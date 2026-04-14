@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087c.png" id="3_idlb"]
 [ext_resource type="Texture2D" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087b.png" id="4_walkb"]
 [ext_resource type="Texture2D" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087b1.png" id="5_walkb1"]
-[ext_resource type="Texture2D" path="res://src/Assets/vfx_sword_slash.png" id="6_slash"]
+[ext_resource type="Texture2D" uid="uid://cwdg72tux103l" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0106.png" id="6_sword"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 4.0
@@ -85,17 +85,24 @@ autoplay = "idle"
 [node name="Camera2D" type="Camera2D" parent="."]
 
 [node name="SwordPivot" type="Node2D" parent="."]
+position = Vector2(0, -4)
 
 [node name="SwordArea" type="Area2D" parent="SwordPivot"]
-position = Vector2(12, 0)
+position = Vector2(22, 0)
 collision_layer = 8
 collision_mask = 4
 monitoring = false
 
-[node name="SlashSprite" type="Sprite2D" parent="SwordPivot/SwordArea"]
+[node name="SlashVFX" type="Polygon2D" parent="SwordPivot/SwordArea"]
 visible = false
-scale = Vector2(1.5, 1.5)
-texture = ExtResource("6_slash")
+modulate = Color(1, 1, 1, 0.784314)
+polygon = PackedVector2Array(-10, -10, 0, -14, 10, -10, 14, 0, 10, 10, 0, 14, -10, 10, 4, 0)
+
+[node name="SwordSprite" type="Sprite2D" parent="SwordPivot/SwordArea"]
+visible = false
+rotation = 1.5708
+scale = Vector2(1, 1)
+texture = ExtResource("6_sword")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SwordPivot/SwordArea"]
 shape = SubResource("CircleShape2D_sword")

@@ -18,16 +18,23 @@ var ammo: float = 20.0
 var max_ammo: float = 20.0
 var ammo_regen_rate: float = 1.0 # 1 per second
 
-var hp: float = 100.0
-var max_hp: float = 100.0
+var hp: float = 150.0
+var max_hp: float = 150.0
 var gold: int = 0
+
+# Stats
+var crit_chance: float = 0.10
+# Base damage is now ranges, we don't need a single multiplier fixed.
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var sword_pivot: Node2D = $SwordPivot
 @onready var sword_area: Area2D = $SwordPivot/SwordArea
-@onready var slash_sprite: Sprite2D = $SwordPivot/SwordArea/SlashSprite
+@onready var slash_vfx: Polygon2D = $SwordPivot/SwordArea/SlashVFX
+@onready var sword_sprite: Sprite2D = $SwordPivot/SwordArea/SwordSprite
+@onready var camera: Camera2D = $Camera2D
 
 var is_swinging: bool = false
+var _swing_direction: int = 1 # 1 for CW, -1 for CCW
 
 func _ready():
 	add_to_group("player")
@@ -50,16 +57,19 @@ func _process(delta: float) -> void:
 			StatBus.ammo_changed.emit(ammo, max_ammo)
 
 func take_damage(amount: float):
-	hp = max(0.0, hp - amount)
-	StatBus.hp_changed.emit(hp, max_hp)
-	
-	AudioManager.play_hit()
+	hp -= amount
+	apply_screenshake(4.0, 0.2) # Shake when player hit too!
+	if StatBus:
+		StatBus.hp_changed.emit(hp, max_hp)
+		StatBus.spawn_text.emit(global_position, str(int(amount)), Color.RED, false)
+	if hp <= 0:
+		StatBus.session_fail.emit()
+		queue_free()
 	
 	# Blink Effect
 	var tween = create_tween()
 	tween.tween_property(sprite, "modulate", Color(10, 10, 10, 1), 0.05) # Flash white/bright
 	tween.tween_property(sprite, "modulate", Color(1, 1, 1, 1), 0.05)
-	
 	if hp <= 0:
 		if BulletManager:
 			BulletManager.bullets.clear()
@@ -74,6 +84,32 @@ func collect_gold(amount: int):
 	gold += amount
 	StatBus.gold_changed.emit(gold)
 	AudioManager.play_pickup()
+
+# Unified Damage Helper
+func get_damage_data(min_dmg: float, max_dmg: float) -> Dictionary:
+	var base = randf_range(min_dmg, max_dmg)
+	var is_crit = randf() < crit_chance
+	var final = base
+	if is_crit:
+		# Random bonus between 10% and 20%
+		final = base * (1.0 + randf_range(0.1, 0.2))
+	
+	return {
+		"damage": final,
+		"is_crit": is_crit,
+		"color": Color.DARK_RED if is_crit else Color.WHITE,
+		"text": str(int(final)) + ("!" if is_crit else "")
+	}
+
+func apply_screenshake(intensity: float, duration: float):
+	if not camera: return
+	
+	var tween = create_tween()
+	for i in range(int(duration / 0.05)):
+		var offset = Vector2(randf_range(-intensity, intensity), randf_range(-intensity, intensity))
+		tween.tween_property(camera, "offset", offset, 0.05)
+	
+	tween.tween_property(camera, "offset", Vector2.ZERO, 0.05)
 
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("shoot"):
@@ -120,45 +156,73 @@ func _swing_sword():
 	stamina -= 30.0
 	StatBus.stamina_changed.emit(stamina, max_stamina)
 	
-	var mouse_pos = get_global_mouse_position()
-	var base_dir = (mouse_pos - global_position).normalized()
+	if AudioManager:
+		AudioManager.play_sword_swing()
 	
-	# Initial Rotation
-	sword_pivot.rotation = base_dir.angle()
+	var mouse_pos = get_global_mouse_position()
+	var base_angle = (mouse_pos - global_position).angle()
+	
+	# Alternate direction
+	_swing_direction *= -1
+	
+	# Start at -90 relative to mouse based on direction
+	var start_angle = base_angle - (PI/2.0 * _swing_direction)
+	var end_angle = base_angle + (PI/2.0 * _swing_direction)
+	
+	sword_pivot.rotation = start_angle
+	
+	# Flip the VFX to match direction (so the crescent points along the arc)
+	sword_area.scale.y = float(_swing_direction)
 	
 	# Animation
-	slash_sprite.visible = true
-	slash_sprite.modulate.a = 1.0
-	slash_sprite.scale = Vector2(0.5, 0.5)
+	slash_vfx.visible = true
+	sword_sprite.visible = true
+	slash_vfx.modulate.a = 0.4
+	sword_sprite.modulate.a = 1.0
+	slash_vfx.scale = Vector2(0.3, 0.3) # Start smaller
 	
-	# Hit tracking to avoid double-hitting the same enemy in one swing
+	# Hit tracking
 	var hit_enemies = []
 	
 	var tween = create_tween().set_parallel(true)
-	# Sweep 180 degrees (from -90 to +90 relative to mouse)
-	sword_pivot.rotation -= PI/2.0
-	tween.tween_property(sword_pivot, "rotation", sword_pivot.rotation + PI, 0.15)
-	tween.tween_property(slash_sprite, "scale", Vector2(1.5, 1.5), 0.1)
-	tween.tween_property(slash_sprite, "modulate:a", 0.0, 0.2).set_delay(0.1)
+	# Sweep 180 degrees
+	tween.tween_property(sword_pivot, "rotation", end_angle, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(slash_vfx, "scale", Vector2(1.5, 1.5), 0.2)
+	tween.tween_property(slash_vfx, "modulate:a", 0.0, 0.3).set_delay(0.2)
+	tween.tween_property(sword_sprite, "modulate:a", 0.0, 0.2).set_delay(0.2)
 	
 	# Active collision window
 	sword_area.monitoring = true
 	
-	# We poll for overlaps during the swing
+	# We poll for overlaps during the 0.3s swing
 	var timer = 0.0
-	while timer < 0.15:
+	while timer < 0.3:
+		if not is_inside_tree(): return
 		var bodies = sword_area.get_overlapping_bodies()
 		for body in bodies:
 			if body.is_in_group("enemies") and not hit_enemies.has(body):
 				hit_enemies.append(body)
+				
+				var dmg_data = get_damage_data(55.0, 65.0)
+				
 				if body.has_method("take_damage"):
-					body.take_damage(60.0)
+					body.take_damage(dmg_data.damage)
+					apply_screenshake(6.0, 0.15) # Increased shake on hit as requested
+					if StatBus:
+						StatBus.spawn_text.emit(body.global_position, dmg_data.text, dmg_data.color, dmg_data.is_crit)
+						StatBus.spawn_blood.emit(body.global_position, dmg_data.damage)
+						
+				if body.has_method("knockback"):
+					var kb_dir = (body.global_position - global_position).normalized()
+					body.knockback(kb_dir, 150.0)
 		
 		await get_tree().process_frame
+		if not is_inside_tree(): return
 		timer += get_process_delta_time()
 	
 	sword_area.monitoring = false
-	slash_sprite.visible = false
+	slash_vfx.visible = false
+	sword_sprite.visible = false
 	is_swinging = false
 
 func _shoot():
@@ -177,5 +241,6 @@ func _shoot():
 		ammo -= 1.0
 		StatBus.ammo_changed.emit(ammo, max_ammo)
 		AudioManager.play_player_shoot()
-		BulletManager.spawn_bullet(global_position, dir, 200.0, true, 2.0)
-
+		
+		var dmg_data = get_damage_data(23.0, 26.0)
+		BulletManager.spawn_bullet(global_position, dir, 200.0, true, 2.0, dmg_data.damage, null, dmg_data.is_crit)

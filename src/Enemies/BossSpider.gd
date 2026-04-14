@@ -9,6 +9,8 @@ func _ready():
 	speed = 35.0 # Agile spider
 	hp = 600.0 # Slightly buffed
 	fire_rate = 1.2 # Burst logic handled in _process or timer
+	fire_timer = 1.0 # Wait 1s before first attack burst
+	can_despawn = false
 	
 	if has_node("HPBar"):
 		$HPBar.max_value = hp

@@ -12,9 +12,15 @@ var world_root: Node = null
 var current_grid_pos: Vector2i = Vector2i(-9999, -9999)
 var first_spawn_done: bool = false
 var portal_spawned: bool = false
-var boss_spawned_this_session: bool = false
 var portal_instance: Node = null # Persistent instance
 var portal_scene = preload("res://src/World/ExtractionPortal.tscn")
+var fct_scene = preload("res://src/UI/FloatingText.tscn")
+var blood_splash_scene = preload("res://src/Effects/BloodSplash.tscn")
+var blood_stain_scene = preload("res://src/Effects/BloodStain.tscn")
+
+var blood_root: Node2D = null
+var blood_stain_count: int = 0
+const MAX_BLOOD_STAINS = 1000
 
 const BOSS_GOAL_KILLS = 10
 const BOSS_GOAL_ROOMS = 10
@@ -36,11 +42,13 @@ func _ready():
 	if StatBus:
 		StatBus.session_win.connect(_on_session_win)
 		StatBus.session_fail.connect(_on_session_fail)
+		StatBus.spawn_text.connect(_on_spawn_text)
+		StatBus.spawn_blood.connect(_on_spawn_blood)
 	
 	# Initial position sync
-	var p = get_tree().get_nodes_in_group("player").front()
-	if p:
-		update_grid(p.global_position)
+	var players = get_tree().get_nodes_in_group("player")
+	if players.size() > 0:
+		update_grid(players[0].global_position)
 
 func update_grid(player_pos: Vector2) -> void:
 	# Garbage collect bugged portal
@@ -80,14 +88,18 @@ func _recalculate_active_chunks() -> void:
 	# Unload chunks that are not in the 3x3
 	var chunks_to_remove = []
 	for pos in active_chunks.keys():
-		if not required_chunks.has(pos):
-			var chunk_node = active_chunks[pos]
-			
+		var chunk_node = active_chunks[pos]
+		
+		# PERSISTENCE EXEMPTION: Never unload chunks that can't despawn (Boss Rooms)
+		if not required_chunks.has(pos) and chunk_node.can_despawn:
 			# PERSISTENCE: Save state before destruction
 			chunk_memory[pos] = chunk_node.get_state()
 			
 			chunk_node.queue_free()
 			chunks_to_remove.append(pos)
+		elif not chunk_node.can_despawn:
+			# Keep it in active_chunks regardless of distance
+			pass
 			
 	for pos in chunks_to_remove:
 		active_chunks.erase(pos)
@@ -108,11 +120,15 @@ func _recalculate_active_chunks() -> void:
 			
 			# Case B: New designation (Only if not already spawned in this session/loop)
 			var spawn_reason = _get_boss_spawn_reason()
-			if not was_boss_room and spawn_reason != "" and not boss_spawned_this_session and not chunk_memory.has("boss_encountered") and not _is_boss_room_tracked():
-				_clear_all_boss_designations() # ENSURE SINGULARITY
-				chunk.is_boss_room = true
-				boss_spawned_this_session = true
-				print("WorldManager: BOSS ARENA DESIGNATED! Reason: ", spawn_reason, " | Pos: ", pos)
+			if not was_boss_room and spawn_reason != "":
+				var encountered = chunk_memory.has("boss_encountered")
+				var tracked = is_boss_room_tracked()
+				
+				if not encountered and not tracked:
+					_clear_all_boss_designations() # ENSURE SINGULARITY
+					chunk.is_boss_room = true
+					# boss_spawned_this_session removed - logic now based on tracked/defeated
+					print("WorldManager: BOSS ARENA DESIGNATED! Reason: ", spawn_reason, " | Pos: ", pos)
 			
 			world_root.add_child(chunk)
 			
@@ -203,17 +219,18 @@ func clear_session_state():
 	first_spawn_done = false
 	current_grid_pos = Vector2i(-9999, -9999)
 	portal_spawned = false
-	boss_spawned_this_session = false
 	print("WorldManager: Session state cleared (Roguelite Reset).")
 
 func mark_boss_as_defeated():
 	chunk_memory["boss_encountered"] = true
 	print("WorldManager: Boss officially defeated - Progression saved.")
 
-func _is_boss_room_tracked() -> bool:
-	# Check Active Chunks nearby
+func is_boss_room_tracked() -> bool:
+	# Check Active Chunks: If a boss is ALIVE, we don't spawn another one
 	for p in active_chunks:
-		if active_chunks[p].is_boss_room: return true
+		var chunk = active_chunks[p]
+		if chunk.is_boss_room and not chunk.boss_defeated_in_chunk:
+			return true
 		
 	# Check Persistent Memory but only if it's reasonably close (< 10 chunks)
 	var player = get_tree().get_nodes_in_group("player").front()
@@ -222,13 +239,9 @@ func _is_boss_room_tracked() -> bool:
 		for p in chunk_memory:
 			var data = chunk_memory[p]
 			if typeof(data) == TYPE_DICTIONARY and data.get("is_boss_room", false):
-				var dist_to_boss = (p - p_grid).length()
-				if dist_to_boss < 10.0:
+				# Only block if NOT defeated yet
+				if not data.get("boss_defeated_in_chunk", false):
 					return true
-				else:
-					# Player is too far, allow a new boss designation closer to current path
-					# We don't remove the old one from memory yet, but we allow Case B to trigger again
-					pass
 			
 	return false
 
@@ -246,13 +259,73 @@ func _clear_all_boss_designations():
 		var data = chunk_memory[p]
 		if typeof(data) == TYPE_DICTIONARY and data.has("is_boss_room"):
 			data["is_boss_room"] = false
+func notify_enemy_death(id: String):
+	if id == "" or session_killed_enemies.has(id): return
+	
+	session_killed_enemies.append(id)
+	print("WorldManager: Tracked death of ", id, " (Total: ", session_killed_enemies.size(), ")")
+	
+	# If we just hit the goal, trigger a world recalculation immediately
+	# so the boss room appears on the radar without waiting for movement
+	if not is_boss_room_tracked() and session_killed_enemies.size() >= BOSS_GOAL_KILLS:
+		print("WorldManager: Kill goal met! Force-refreshing world for Boss Designation...")
+		_recalculate_active_chunks()
+
 func _get_boss_spawn_reason() -> String:
 	var kill_count = session_killed_enemies.size()
 	var room_count = session_visited_rooms.size()
 	
 	if kill_count >= BOSS_GOAL_KILLS:
-		return "KILL GOAL MET (%d/10)" % kill_count
+		return "KILL GOAL MET (%d/%d)" % [kill_count, BOSS_GOAL_KILLS]
 	if room_count >= BOSS_GOAL_ROOMS:
-		return "EXPLORATION GOAL MET (%d/10)" % room_count
+		return "EXPLORATION GOAL MET (%d/%d)" % [room_count, BOSS_GOAL_ROOMS]
 		
 	return ""
+
+func _on_spawn_text(pos: Vector2, val: String, color: Color, is_crit: bool):
+	if not fct_scene or not world_root: return
+	var text_node = fct_scene.instantiate()
+	world_root.add_child(text_node)
+	text_node.setup(pos, val, color, is_crit)
+
+func _on_spawn_blood(pos: Vector2, damage: int):
+	if not world_root: return
+	
+	# Initial setup of blood_root if not exists
+	if not blood_root:
+		blood_root = Node2D.new()
+		blood_root.name = "BloodRoot"
+		blood_root.z_index = 1 # Above floor (0), below entities (10+)
+		world_root.add_child(blood_root)
+		# Ensure blood is below entities but above floor? 
+		# Z-index is handled in the stain scene (-5)
+	
+	# 1. Spawn Splash (Temporary Particle)
+	# Scale particle count by damage (Min 4, Max 20)
+	var particle_count = clamp(int(damage / 5.0), 4, 30)
+	var splash = blood_splash_scene.instantiate()
+	world_root.add_child(splash)
+	splash.global_position = pos
+	splash.amount = particle_count
+	
+	# 2. Spawn Stain (Persistent Decal)
+	# Scale stain quantity by damage (1-3)
+	var stain_count = clamp(int(damage / 25.0), 1, 4)
+	for i in range(stain_count):
+		var stain = blood_stain_scene.instantiate()
+		blood_root.add_child(stain)
+		stain.global_position = pos + Vector2(randf_range(-12, 12), randf_range(-12, 12))
+		
+		# Set size based on damage
+		if stain.has_method("init_with_damage"):
+			stain.init_with_damage(damage)
+			
+		blood_stain_count += 1
+	
+	# 3. Culling Logic
+	if blood_stain_count > MAX_BLOOD_STAINS:
+		var children = blood_root.get_children()
+		var to_remove = blood_stain_count - MAX_BLOOD_STAINS
+		for i in range(min(to_remove, children.size())):
+			children[i].queue_free()
+			blood_stain_count -= 1

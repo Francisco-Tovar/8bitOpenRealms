@@ -8,6 +8,7 @@ class Bullet:
 	var velocity: Vector2
 	var lifespan: float
 	var is_player_bullet: bool
+	var is_crit: bool = false
 	var damage: float = 25.0
 	var texture: Texture2D
 
@@ -16,13 +17,14 @@ var knife_texture = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_010
 var ball_texture = preload("res://src/Assets/bullet.png") # Enemy Ball
 var sword_texture = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0106.png") # Player Sword
 
-func spawn_bullet(start_pos: Vector2, direction: Vector2, speed: float, player_owned: bool, life: float = 5.0, dmg: float = 25.0, tex_override: Texture2D = null) -> void:
+func spawn_bullet(start_pos: Vector2, direction: Vector2, speed: float, player_owned: bool, life: float = 5.0, dmg: float = 25.0, tex_override: Texture2D = null, is_crit: bool = false) -> void:
 	var b = Bullet.new()
 	b.pos = start_pos
 	b.velocity = direction.normalized() * speed
 	b.is_player_bullet = player_owned
 	b.lifespan = life
 	b.damage = dmg
+	b.is_crit = is_crit
 	
 	if tex_override:
 		b.texture = tex_override
@@ -64,10 +66,15 @@ func _physics_process(delta: float) -> void:
 			# Player bullets check vs enemies
 			var enemies = get_tree().get_nodes_in_group("enemies")
 			for enemy in enemies:
-				var hitbox_radius = 64.0 if not enemy.is_in_group("bosses") else 256.0
-				if b.pos.distance_squared_to(enemy.global_position) < hitbox_radius:
+				var hitbox_radius = 12.0 if not enemy.is_in_group("bosses") else 32.0
+				if b.pos.distance_to(enemy.global_position) < hitbox_radius:
 					if enemy.has_method("take_damage"):
 						enemy.take_damage(b.damage)
+						if StatBus:
+							var col = Color.ORANGE if b.is_crit else Color.WHITE
+							var txt = str(int(b.damage)) + ("!" if b.is_crit else "")
+							StatBus.spawn_text.emit(enemy.global_position, txt, col, b.is_crit)
+							StatBus.spawn_blood.emit(enemy.global_position, int(b.damage))
 					b.lifespan = 0
 					break
 		

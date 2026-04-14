@@ -8,3 +8,5 @@ signal artifact_equipped(is_active: bool)
 signal session_win
 signal session_fail
 signal gold_changed(amount: int)
+signal spawn_text(pos: Vector2, text: String, color: Color, is_crit: bool)
+signal spawn_blood(pos: Vector2, damage: int)
