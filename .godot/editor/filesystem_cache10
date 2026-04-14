@@ -2,7 +2,7 @@
 ::res://::1776118744
 ::res://scratch/::1776118744
 ::res://src/::1776122667
-Main.tscn::PackedScene::842776023628497674::1776122504::0::1::::<><><>0<>0<><>::res://src/Shaders/CRT.gdshader<>res://src/Player/Player.tscn<>res://src/UI/ChassisLayout.tscn
+Main.tscn::PackedScene::842776023628497674::1776141547::0::1::::<><><>0<>0<><>::res://src/Shaders/CRT.gdshader<>res://src/Player/Player.tscn<>res://src/UI/ChassisLayout.tscn
 ::res://src/Assets/::1776140726
 btnResetPressed.png::CompressedTexture2D::4702480343106446952::1776112081::1776112212::1::::<><><>0<>0<>1adfac68675e89e2485161e1b58e5778<>res://.godot/imported/btnResetPressed.png-6297cb17c45e2a327d712af2c1b5a8ac.ctex::
 bullet.png::CompressedTexture2D::3632759450727825866::1776054398::1776054505::1::::<><><>0<>0<>c033155e221ec2c681fad8decbb293d1<>res://.godot/imported/bullet.png-b7864809f555fdff78cd7388bd151cda.ctex::
@@ -18,7 +18,7 @@ youdied.png::CompressedTexture2D::907496208044661155::1776139481::1776139501::1:
 robloxeur-pixel-245147.mp3::AudioStreamMP3::4407637948979381632::1776103900::1776104140::1::::<><><>0<>0<>7c68165171394fbddbc07246312b58e1<>res://.godot/imported/robloxeur-pixel-245147.mp3-5ecad60300c0dcc240d97471326d7c5e.mp3str::
 ::res://src/Assets/Characters/::1776140732
 .metadata.json::JSON::-1::1773790247::0::1::::<><><>0<>0<><>::
-::res://src/Assets/Characters/ASSASIN/::1776140730
+::res://src/Assets/Characters/ASSASIN/::1776140938
 ASSASIN ALL.png::CompressedTexture2D::1015931144215060198::1523531530::1776140938::1::::<><><>0<>0<>48150199fbd1a68ab65fe559e6817dff<>res://.godot/imported/ASSASIN ALL.png-b900411d8269623cc93cbbd53a5c4a54.ctex::
 ATTACK 1.png::CompressedTexture2D::1072113880973026888::1523529847::1776140938::1::::<><><>0<>0<>f87f39c3673afac9b428ddc460972fa1<>res://.godot/imported/ATTACK 1.png-2baddc661a4edbe4d661dcaf1c47e4a8.ctex::
 ATTACK 2.png::CompressedTexture2D::8933376202492814326::1523529856::1776140938::1::::<><><>0<>0<>e114477817fb9b719bdf703848dac6de<>res://.godot/imported/ATTACK 2.png-c7835a17db9ca7eac046203b5f8fed10.ctex::
@@ -65,7 +65,7 @@ WALK 3.png::CompressedTexture2D::3258744241467547803::1523528905::1776140938::1:
 WALK 4.png::CompressedTexture2D::3686795997214821121::1523528914::1776140938::1::::<><><>0<>0<>1c929dde159aaa07e5345155964f00d5<>res://.godot/imported/WALK 4.png-3d9e77895f6fcecd69488e098c07689c.ctex::
 WAVE 1.png::CompressedTexture2D::8058718631106928335::1523530902::1776140938::1::::<><><>0<>0<>e824b00b60495f0af71bc980b9d072cf<>res://.godot/imported/WAVE 1.png-3553667df5e25240f13ef4d9fc3aac7b.ctex::
 WAVE 2.png::CompressedTexture2D::5396250790010279759::1523530914::1776140938::1::::<><><>0<>0<>6e61d14db19c00bd46c24360f251ebc8<>res://.godot/imported/WAVE 2.png-3b87d0c45fa93db2e0a2b1b67ff8ed51.ctex::
-::res://src/Assets/Characters/BARBARIAN/::1776140730
+::res://src/Assets/Characters/BARBARIAN/::1776140938
 ATTACK 1.png::CompressedTexture2D::6222539100072857679::1522702438::1776140938::1::::<><><>0<>0<>710677b599262ee70cc9d641524ff9c6<>res://.godot/imported/ATTACK 1.png-62f164232072f36ea0c5bff14ea12726.ctex::
 ATTACK 2.png::CompressedTexture2D::1479767175481526334::1522702448::1776140938::1::::<><><>0<>0<>7a4c74bc9f823152305a6d2c641879b9<>res://.godot/imported/ATTACK 2.png-ff210aa7d98c49763214e0e11541db91.ctex::
 ATTACK 3.png::CompressedTexture2D::364611091761934034::1522702461::1776140938::1::::<><><>0<>0<>888dc92075b28b6e901154ef408487a0<>res://.godot/imported/ATTACK 3.png-d37f761ad1c46e3bfaa515057815efa7.ctex::
@@ -110,7 +110,7 @@ WALK 1.png::CompressedTexture2D::2367441646180818626::1522701759::1776140938::1:
 WALK 2.png::CompressedTexture2D::5725747114560809301::1522701770::1776140938::1::::<><><>0<>0<>e1b2d22ed3ff077225f2a4dbc28d10c1<>res://.godot/imported/WALK 2.png-e996612556705b4001d24ff5b36b0ec4.ctex::
 WALK 3.png::CompressedTexture2D::4502386288339911371::1522701782::1776140938::1::::<><><>0<>0<>471bdfbfeb53219cc2e6bb5f91553e5c<>res://.godot/imported/WALK 3.png-715994c4b9c873418dedfd24250578cb.ctex::
 WALK 4.png::CompressedTexture2D::3976430327870066279::1522701794::1776140938::1::::<><><>0<>0<>3b85c324da99e8f6e9cb1377013cb4c3<>res://.godot/imported/WALK 4.png-2ebb77b5c25049e8d8d3f044caf81080.ctex::
-::res://src/Assets/Characters/CENTAUR/::1776140731
+::res://src/Assets/Characters/CENTAUR/::1776140938
 ARC HIT 1.png::CompressedTexture2D::251875246901666109::1522835270::1776140938::1::::<><><>0<>0<>fb620f0d76dddb5da10108b1729cdb11<>res://.godot/imported/ARC HIT 1.png-63499cff985640bc136a7fa9e8a7f462.ctex::
 ARC HIT 2.png::CompressedTexture2D::6902177533999358231::1522835278::1776140938::1::::<><><>0<>0<>aaf03ee5fe38dd889419a111cdeb5ea2<>res://.godot/imported/ARC HIT 2.png-9cd0b6a9af82238ea23230ee60e048e6.ctex::
 ARC HIT 3.png::CompressedTexture2D::6191881245620657024::1522835290::1776140938::1::::<><><>0<>0<>b5515b75e71884ea6d8e68bf3c23b485<>res://.godot/imported/ARC HIT 3.png-1aa6eef91957f6b846ac00e2be4d9a84.ctex::
@@ -158,7 +158,7 @@ WALK 1.png::CompressedTexture2D::4104817215845423934::1522833822::1776140938::1:
 WALK 2.png::CompressedTexture2D::4798726176899278913::1522833831::1776140938::1::::<><><>0<>0<>19662bb25e778746e081f7a0753ff59e<>res://.godot/imported/WALK 2.png-6c599092010e534c51293f4307c19d93.ctex::
 WALK 3.png::CompressedTexture2D::9075505376982468236::1522833840::1776140938::1::::<><><>0<>0<>9c08e4259a6dc35faecbbfc2aec0a73a<>res://.godot/imported/WALK 3.png-483c29ea9ace7892a93bf2b4988ff9c1.ctex::
 WALK 4.png::CompressedTexture2D::5412505545021164783::1522833850::1776140938::1::::<><><>0<>0<>6013de9fd21ade0217fc5d894c079111<>res://.godot/imported/WALK 4.png-3e3abae65d4069d003dbbd248ee4059d.ctex::
-::res://src/Assets/Characters/NECROMANCER/::1776140731
+::res://src/Assets/Characters/NECROMANCER/::1776140938
 ATTACK 1.png::CompressedTexture2D::2212250100285191700::1523111257::1776140938::1::::<><><>0<>0<>c1a8b4b800a665520da0d3c5c4ec54e8<>res://.godot/imported/ATTACK 1.png-afc22915ca0283b1368c17f214818e1f.ctex::
 ATTACK 2.png::CompressedTexture2D::1558938598156545810::1523111292::1776140938::1::::<><><>0<>0<>bfcd04f5b480915b2bd0213e24bf7f55<>res://.godot/imported/ATTACK 2.png-f7ddeb3489e466c73aadd0226a8ead18.ctex::
 ATTACK 3.png::CompressedTexture2D::5962780644396221036::1523111382::1776140938::1::::<><><>0<>0<>14b714a2c89c241b6b629642908f61ea<>res://.godot/imported/ATTACK 3.png-30b0739bec4b9bf26c0e0dc7d483af0d.ctex::
@@ -209,7 +209,7 @@ WALK 1.png::CompressedTexture2D::6221918735581886757::1523104322::1776140937::1:
 WALK 2.png::CompressedTexture2D::7867659580054255098::1523104340::1776140937::1::::<><><>0<>0<>99506ffd40b57c808257ce0fe8e7011e<>res://.godot/imported/WALK 2.png-4eb39823cd3a1c915ba7fab4671349e6.ctex::
 WALK 3.png::CompressedTexture2D::8224052127943173239::1523104351::1776140937::1::::<><><>0<>0<>c8dc36f554291b4ae315ea202c14dc5d<>res://.godot/imported/WALK 3.png-22d117bc2cac97a0be83a0933fc5a005.ctex::
 WALK 4.png::CompressedTexture2D::8501273176792713759::1523104363::1776140937::1::::<><><>0<>0<>450d182176a936ec079052c4e84d3ae3<>res://.godot/imported/WALK 4.png-1397dd3d5a7f63179e6dcf37739eda71.ctex::
-::res://src/Assets/Characters/SORCERESS/::1776140731
+::res://src/Assets/Characters/SORCERESS/::1776140938
 ATTACK 1.png::CompressedTexture2D::6681417643793062100::1523526656::1776140937::1::::<><><>0<>0<>9a1f3677f2c2a58d5e50c508bc4e9ee0<>res://.godot/imported/ATTACK 1.png-e707ea65d01c1bd2ccfc75c6b19352aa.ctex::
 ATTACK 2.png::CompressedTexture2D::8684656729400052762::1523526668::1776140937::1::::<><><>0<>0<>afc3566f3ab0ad429bd131f423000f9b<>res://.godot/imported/ATTACK 2.png-785da922ca5220072c00a4ea145fce9a.ctex::
 ATTACK 3.png::CompressedTexture2D::3457825458425808389::1523526677::1776140937::1::::<><><>0<>0<>6cf216a9a077f7fcea94658c6a8fc8be<>res://.godot/imported/ATTACK 3.png-8838571dae6a6980108fb59f00189343.ctex::
@@ -264,7 +264,7 @@ WALK 1.png::CompressedTexture2D::7517713773673825484::1523524686::1776140938::1:
 WALK 2.png::CompressedTexture2D::3331945824642999848::1523524697::1776140937::1::::<><><>0<>0<>fee76e857e8c5bd49a2d32192c98e682<>res://.godot/imported/WALK 2.png-8eebfe73ca02a4395b875392846bf9b0.ctex::
 WALK 3.png::CompressedTexture2D::6773445446096204456::1523524707::1776140937::1::::<><><>0<>0<>7ea009898f3eca58bdb1d02d35d66d8c<>res://.godot/imported/WALK 3.png-bfdf645be6789bcb0c3ad0ecc3c7feeb.ctex::
 WALK 4.png::CompressedTexture2D::6332147090318686945::1523524717::1776140937::1::::<><><>0<>0<>845ce32adb69f68e2f6d7a49fc748f78<>res://.godot/imported/WALK 4.png-23820a8d6f58a1776fb94ac123aba7bd.ctex::
-::res://src/Assets/Characters/WARRIOR/::1776140732
+::res://src/Assets/Characters/WARRIOR/::1776144772
 ATTACK 1.png::CompressedTexture2D::9170752106238941715::1522656035::1776140937::1::::<><><>0<>0<>00c71bdbd7eaac64e5782ecf9a8440c2<>res://.godot/imported/ATTACK 1.png-b31e2fe716557c024643d4ac2ec33c8e.ctex::
 ATTACK 2.png::CompressedTexture2D::8292779483331264387::1522656049::1776140937::1::::<><><>0<>0<>0cd8ce5fb914ab910b8d7f4ed1a3ee86<>res://.godot/imported/ATTACK 2.png-6915fa8265e8259f2db6630b129c6fd1.ctex::
 ATTACK 3.png::CompressedTexture2D::4743701830049154097::1522656060::1776140937::1::::<><><>0<>0<>96a7b8809929dc7af176d3c1c2958bd8<>res://.godot/imported/ATTACK 3.png-8877f7ad05f2cb011e7db4ff848c92c6.ctex::
@@ -304,6 +304,7 @@ S ATTACK 5.png::CompressedTexture2D::726700262922565201::1522657694::1776140937:
 SHIELD HIT 1.png::CompressedTexture2D::480595877982712180::1522656933::1776140937::1::::<><><>0<>0<>a38848bb243aa6fcb25e5a601783025e<>res://.godot/imported/SHIELD HIT 1.png-d64c07ff73263cdad0f295dec880bded.ctex::
 SHIELD HIT 2.png::CompressedTexture2D::8820243592085789183::1522656944::1776140937::1::::<><><>0<>0<>292abfa28d90b0860408afa5472228ac<>res://.godot/imported/SHIELD HIT 2.png-b9e7e299146ac73377f40b94f4f10dce.ctex::
 SHIELD HIT 3.png::CompressedTexture2D::7586443896232871562::1522656955::1776140937::1::::<><><>0<>0<>886299bdd5d6013a001bf47327c71f6d<>res://.godot/imported/SHIELD HIT 3.png-be5982c5770fd410f1966ac8f684c121.ctex::
+SHIELD HIT 3b.png::CompressedTexture2D::1619386159866377891::1776144987::1776145096::1::::<><><>0<>0<>41211c88549fd726c1006f8a176aa0ca<>res://.godot/imported/SHIELD HIT 3b.png-8091e8ac29d4c414ef000793eb62afa5.ctex::
 SHIELD HIT 4.png::CompressedTexture2D::8918840045679352937::1522656966::1776140937::1::::<><><>0<>0<>30397058719e657898f8620fc954b6ea<>res://.godot/imported/SHIELD HIT 4.png-a7dd80dc9a93b6b65746c7bad5c1fc32.ctex::
 WALK 1.png::CompressedTexture2D::6195822138739904479::1522601653::1776140937::1::::<><><>0<>0<>8c497e93580b901b532ce93201d08037<>res://.godot/imported/WALK 1.png-82f6851f36ee9f944ae31e7de2f3dccb.ctex::
 WALK 2.png::CompressedTexture2D::8730954363391439491::1522601675::1776140937::1::::<><><>0<>0<>a7036e275f60df5fc614617eac12610e<>res://.godot/imported/WALK 2.png-79a35da769f957775b56c19930fc7b12.ctex::
@@ -713,7 +714,7 @@ EliteSpider.gd::GDScript::3269066259215730652::1776138486::0::1::::<>CharacterBo
 EliteSpider.tscn::PackedScene::-1::1776138133::0::1::::<><><>0<>0<><>::
 EnemyBase.gd::GDScript::8543037789358210335::1776140160::0::1::::<>CharacterBody2D<><>0<>0<><>::
 EnemyBase.tscn::PackedScene::307857844982281370::1776061654::0::1::::<><><>0<>0<><>::uid://dtykt4m4k5tt4::::res://src/Enemies/EnemyBase.gd<>uid://cbnc3u0fl36nm::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0110.png
-LootOrb.gd::GDScript::3318678927384862226::1776040724::0::1::::<>Area2D<><>0<>0<><>::
+LootOrb.gd::GDScript::3318678927384862226::1776141310::0::1::::<>Area2D<><>0<>0<><>::
 LootOrb.tscn::PackedScene::693653372169522::1776040743::0::1::::<><><>0<>0<><>::res://src/Enemies/LootOrb.gd<>uid://xmvy8i8x7g7g::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0089.png
 ::res://src/Items/::1776104681
 ArtifactItem.gd::GDScript::5766195878518948678::1776108219::0::1::::<>Area2D<><>0<>0<><>::
@@ -724,9 +725,13 @@ HealthPotion.gd::GDScript::5042940716190671150::1776140175::0::1::::HealthPotion
 HealthPotion.tscn::PackedScene::27551969493410::1776058503::0::1::::<><><>0<>0<><>::res://src/Items/HealthPotion.gd<>res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0115.png
 HealthPotion_Large.tscn::PackedScene::-1::1776103124::0::1::::<><><>0<>0<><>::res://src/Items/HealthPotion.gd<>res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0115.png
 HealthPotion_Small.tscn::PackedScene::-1::1776103116::0::1::::<><><>0<>0<><>::res://src/Items/HealthPotion.gd<>res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0127.png
-::res://src/Player/::1776119339
-Player.gd::GDScript::8903373304047168347::1776140912::0::1::::Player<>CharacterBody2D<><>0<>0<><>::
-Player.tscn::PackedScene::7701680694785364389::1776119922::0::1::::<><><>0<>0<><>::res://src/Player/Player.gd<>uid://bn8fqm5shseej::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087.png
+::res://src/Player/::1776141576
+Knight.tscn::PackedScene::-1::1776141295::0::1::::<><><>0<>0<><>::
+PlayerBase.gd::GDScript::8903373304047168347::1776145057::0::1::::PlayerBase<>CharacterBody2D<><>0<>0<><>::
+PlayerBase.tscn::PackedScene::-1::1776141340::0::1::::<><><>0<>0<><>::
+PlayerKnight.gd::GDScript::390459323235088181::1776141288::0::1::::<>PlayerBase<><>0<>0<><>::
+PlayerWarrior.gd::GDScript::643396294902756126::1776145075::0::1::::<>PlayerBase<><>0<>0<><>::
+Warrior.tscn::PackedScene::-1::1776145048::0::1::::<><><>0<>0<><>::
 ::res://src/Shaders/::1776036337
 CRT.gdshader::Shader::7454937541397033098::1776037216::0::1::::<><><>0<>0<><>::
 ::res://src/UI/::1776125774

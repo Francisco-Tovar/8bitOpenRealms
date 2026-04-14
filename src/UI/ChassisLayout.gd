@@ -21,6 +21,7 @@ func _ready():
 		StatBus.artifact_equipped.connect(_on_artifact_equipped)
 		StatBus.session_fail.connect(func(): _on_artifact_equipped(false))
 		StatBus.map_updated.connect(_on_map_updated)
+		StatBus.perks_updated.connect(_on_perks_updated)
 	
 	# Initial setup for ammo pips (20)
 	for i in range(20):
@@ -169,3 +170,25 @@ func _process(_delta):
 
 func _on_map_updated(_chunks):
 	pass
+
+func _on_perks_updated(perks: Array):
+	# References to perk labels
+	var labels = []
+	for i in range(1, 8):
+		var l = get_node_or_null("perk" + str(i))
+		if l: labels.append(l)
+	
+	# Clear all
+	for l in labels:
+		l.text = ""
+		l.remove_theme_color_override("font_color")
+	
+	# Fill available
+	for i in range(min(perks.size(), labels.size())):
+		var label = labels[i]
+		var data = perks[i]
+		label.text = data.get("text", "")
+		if data.get("is_class_perk", false):
+			label.add_theme_color_override("font_color", Color.BLACK)
+		else:
+			label.add_theme_color_override("font_color", Color.WHITE)

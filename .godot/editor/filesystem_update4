@@ -24,3 +24,7 @@ res://src/Enemies/EliteEye.gd
 res://src/Enemies/EliteSpider.gd
 res://src/Items/GoldCoin.gd
 res://src/Items/HealthPotion.gd
+res://src/Enemies/LootOrb.gd
+res://src/Player/PlayerWarrior.gd
+res://src/Player/PlayerBase.gd
+res://src/Player/PlayerKnight.gd

@@ -283,3 +283,101 @@ theme_override_fonts/font = ExtResource("6_dseg")
 theme_override_font_sizes/font_size = 10
 text = "37"
 horizontal_alignment = 2
+
+[node name="perk1" type="Label" parent="." unique_id=111000001]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -553.0
+offset_top = 447.0
+offset_right = -323.0
+offset_bottom = 461.0
+grow_horizontal = 0
+theme_override_fonts/font = ExtResource("6_dseg")
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="perk2" type="Label" parent="." unique_id=111000002]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -552.0
+offset_top = 489.0
+offset_right = -322.0
+offset_bottom = 503.0
+grow_horizontal = 0
+theme_override_fonts/font = ExtResource("6_dseg")
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="perk3" type="Label" parent="." unique_id=111000003]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -552.0
+offset_top = 530.0
+offset_right = -322.0
+offset_bottom = 544.0
+grow_horizontal = 0
+theme_override_fonts/font = ExtResource("6_dseg")
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="perk4" type="Label" parent="." unique_id=111000004]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -553.0
+offset_top = 571.0
+offset_right = -323.0
+offset_bottom = 585.0
+grow_horizontal = 0
+theme_override_fonts/font = ExtResource("6_dseg")
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="perk5" type="Label" parent="." unique_id=111000005]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -553.0
+offset_top = 613.0
+offset_right = -323.0
+offset_bottom = 627.0
+grow_horizontal = 0
+theme_override_fonts/font = ExtResource("6_dseg")
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="perk6" type="Label" parent="." unique_id=111000006]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -553.0
+offset_top = 656.0
+offset_right = -323.0
+offset_bottom = 670.0
+grow_horizontal = 0
+theme_override_fonts/font = ExtResource("6_dseg")
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="perk7" type="Label" parent="." unique_id=111000007]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -552.0
+offset_top = 696.0
+offset_right = -322.0
+offset_bottom = 710.0
+grow_horizontal = 0
+theme_override_fonts/font = ExtResource("6_dseg")
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1

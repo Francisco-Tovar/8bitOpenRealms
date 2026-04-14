@@ -1,5 +1,5 @@
 extends CharacterBody2D
-class_name Player
+class_name PlayerBase
 
 @export var base_speed: float = 100.0
 @export var dodge_speed: float = 300.0
@@ -42,6 +42,8 @@ var crit_chance: float = 0.10
 var is_swinging: bool = false
 var _swing_direction: int = 1 # 1 for CW, -1 for CCW
 
+var perks: Array[Dictionary] = []
+
 func _ready():
 	add_to_group("player")
 	StatBus.hp_changed.emit(hp, max_hp)
@@ -49,11 +51,17 @@ func _ready():
 	StatBus.ammo_changed.emit(ammo, max_ammo)
 	if WorldManager:
 		WorldManager.update_grid.call_deferred(global_position)
+	
+	# Initial broadcast of perks (wait 1 frame for UI connection)
+	await get_tree().process_frame
+	StatBus.perks_updated.emit(perks)
 
 func _process(delta: float) -> void:
-	# Regenerate Stamina
+	# Regenerate Stamina (only if not blocking)
 	var old_stamina = stamina
-	stamina = min(max_stamina, stamina + stamina_regen * delta)
+	if not is_blocking:
+		stamina = min(max_stamina, stamina + stamina_regen * delta)
+	
 	if stamina != old_stamina:
 		StatBus.stamina_changed.emit(stamina, max_stamina)
 	
@@ -64,8 +72,11 @@ func _process(delta: float) -> void:
 		if floor(ammo) != old_ammo_floor:
 			StatBus.ammo_changed.emit(ammo, max_ammo)
 
+var healing_multiplier: float = 1.0
+var ranged_damage_multiplier: float = 1.0
+
 func take_damage(amount: float, source_pos: Vector2 = Vector2.ZERO, should_knockback: bool = true):
-	if debug_invulnerable or iframe_timer > 0: return
+	if debug_invulnerable or iframe_timer > 0 or is_dodging: return
 	
 	hp -= amount
 	iframe_timer = iframe_duration
@@ -94,8 +105,11 @@ func take_damage(amount: float, source_pos: Vector2 = Vector2.ZERO, should_knock
 			StatBus.session_fail.emit()
 
 func heal(amount: float):
-	hp = min(max_hp, hp + amount)
+	var final_amount = amount * healing_multiplier
+	hp = min(max_hp, hp + final_amount)
 	StatBus.hp_changed.emit(hp, max_hp)
+	if StatBus:
+		StatBus.spawn_text.emit(global_position, "+" + str(int(final_amount)), Color.GREEN, false)
 
 func collect_gold(amount: int):
 	gold += amount
@@ -128,6 +142,8 @@ func apply_screenshake(intensity: float, duration: float):
 	
 	tween.tween_property(camera, "offset", Vector2.ZERO, 0.05)
 
+var is_blocking: bool = false
+
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("shoot"):
 		_shoot()
@@ -144,10 +160,11 @@ func _physics_process(delta: float) -> void:
 		velocity = input_dir.normalized() * base_speed
 		
 		# Update Animations
-		if velocity.length() > 0:
-			sprite.play("walk")
-		else:
-			sprite.play("idle")
+		if not is_swinging and not is_dodging and not is_blocking:
+			if velocity.length() > 0:
+				sprite.play("walk")
+			else:
+				sprite.play("idle")
 			
 		# [FIX] Resposive Sprite Flip based on movement (only if not shooting)
 		if not Input.is_action_pressed("shoot") and not Input.is_action_pressed("shoot_secondary"):
@@ -312,4 +329,5 @@ func _shoot():
 		AudioManager.play_player_shoot()
 		
 		var dmg_data = get_damage_data(23.0, 26.0)
-		BulletManager.spawn_bullet(global_position, dir, 200.0, true, 2.0, dmg_data.damage, null, dmg_data.is_crit)
+		var final_damage = dmg_data.damage * ranged_damage_multiplier
+		BulletManager.spawn_bullet(global_position, dir, 200.0, true, 2.0, final_damage, null, dmg_data.is_crit)
