@@ -1,3 +1,6 @@
-res://src/UI/Oscilloscope.tscn
-res://src/Autoloads/AudioManager.gd
+res://src/Main.tscn
+res://src/World/WorldChunk.gd
+res://src/World/WorldManager.gd
 res://src/UI/Oscilloscope.gd
+res://src/UI/ChassisLayout.tscn
+res://src/UI/ChassisLayout.gd

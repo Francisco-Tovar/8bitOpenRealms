@@ -1,10 +1,10 @@
-[gd_scene load_steps=4 format=3 uid="uid://mainscene123"]
+[gd_scene format=3 uid="uid://mainscene123"]
 
-[ext_resource type="Shader" path="res://src/Shaders/CRT.gdshader" id="1_crt"]
-[ext_resource type="PackedScene" path="res://src/Player/Warrior.tscn" id="2_pl"]
-[ext_resource type="PackedScene" path="res://src/UI/ChassisLayout.tscn" id="3_ch"]
-[ext_resource type="Script" path="res://src/World/BulletRenderer.gd" id="4_br"]
-[ext_resource type="PackedScene" path="res://src/UI/WarriorManual.tscn" id="5_wm"]
+[ext_resource type="Shader" uid="uid://dehhy5lrnyyus" path="res://src/Shaders/CRT.gdshader" id="1_crt"]
+[ext_resource type="PackedScene" uid="uid://qiw8nrwqbb06" path="res://src/Player/Warrior.tscn" id="2_pl"]
+[ext_resource type="PackedScene" uid="uid://chaslayout1" path="res://src/UI/ChassisLayout.tscn" id="3_ch"]
+[ext_resource type="Script" uid="uid://dhdyj5dxprcfa" path="res://src/World/BulletRenderer.gd" id="4_br"]
+[ext_resource type="PackedScene" uid="uid://bw8joq2wfucyw" path="res://src/UI/WarriorManual.tscn" id="5_wm"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("1_crt")
@@ -12,9 +12,9 @@ shader_parameter/scanline_count = 256.0
 shader_parameter/scanline_strength = 0.3
 shader_parameter/aberration_amount = 1.0
 
-[node name="Main" type="Node"]
+[node name="Main" type="Node" unique_id=1983667654]
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=900372431]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -22,20 +22,14 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 1)
 
-[node name="UILayer" type="CanvasLayer" parent="."]
+[node name="UILayer" type="CanvasLayer" parent="." unique_id=925346979]
 layer = 2
 
-[node name="ChassisLayout" parent="UILayer" instance=ExtResource("3_ch")]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="ChassisLayout" parent="UILayer" unique_id=1549521683 instance=ExtResource("3_ch")]
 
-[node name="GameLayer" type="CanvasLayer" parent="."]
+[node name="GameLayer" type="CanvasLayer" parent="." unique_id=1227956000]
 
-[node name="TubeContainer" type="SubViewportContainer" parent="GameLayer"]
+[node name="TubeContainer" type="SubViewportContainer" parent="GameLayer" unique_id=1384276884]
 texture_filter = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -51,23 +45,23 @@ grow_vertical = 2
 stretch = true
 stretch_shrink = 2
 
-[node name="GameViewport" type="SubViewport" parent="GameLayer/TubeContainer"]
+[node name="GameViewport" type="SubViewport" parent="GameLayer/TubeContainer" unique_id=806987578]
 disable_3d = true
 transparent_bg = true
 handle_input_locally = false
 size = Vector2i(480, 360)
 render_target_update_mode = 4
 
-[node name="WorldRoot" type="Node2D" parent="GameLayer/TubeContainer/GameViewport"]
+[node name="WorldRoot" type="Node2D" parent="GameLayer/TubeContainer/GameViewport" unique_id=277955562]
 
-[node name="BulletRenderer" type="Node2D" parent="GameLayer/TubeContainer/GameViewport/WorldRoot"]
+[node name="BulletRenderer" type="Node2D" parent="GameLayer/TubeContainer/GameViewport/WorldRoot" unique_id=99610049]
 z_index = 5
 script = ExtResource("4_br")
 
-[node name="Player" parent="GameLayer/TubeContainer/GameViewport/WorldRoot" instance=ExtResource("2_pl")]
+[node name="Player" parent="GameLayer/TubeContainer/GameViewport/WorldRoot" unique_id=1541270453 instance=ExtResource("2_pl")]
 position = Vector2(240, 180)
 
-[node name="CRTOverlay" type="ColorRect" parent="GameLayer"]
+[node name="CRTOverlay" type="ColorRect" parent="GameLayer" unique_id=117485536]
 material = SubResource("ShaderMaterial_crt")
 anchors_preset = 8
 anchor_left = 0.5
@@ -82,5 +76,5 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="WarriorManual" parent="." instance=ExtResource("5_wm")]
+[node name="WarriorManual" parent="." unique_id=532486811 instance=ExtResource("5_wm")]
 visible = false

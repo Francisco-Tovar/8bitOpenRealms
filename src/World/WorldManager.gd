@@ -151,39 +151,6 @@ func _recalculate_active_chunks() -> void:
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)
 
-func _promote_existing_chunk_to_elite(spawn_reason: String) -> void:
-	# Pick a random non-elite, non-origin active chunk to become the elite arena
-	var candidates = []
-	for pos in active_chunks:
-		var chunk = active_chunks[pos]
-		var is_boss_arena = chunk.internal_state.get("is_boss_arena", false)
-		if not chunk.is_elite_room and not is_boss_arena and pos != Vector2i.ZERO:
-			candidates.append(pos)
-	
-	if candidates.is_empty():
-		return
-
-	candidates.shuffle()
-	var chosen = candidates[0]
-	var chunk = active_chunks[chosen]
-	
-	_clear_all_elite_designations()
-	chunk.is_elite_room = true
-	chunk.add_to_group("elite_rooms")
-	is_elite_spawned = true
-	
-	if not chunk_memory.has(chosen):
-		chunk_memory[chosen] = {}
-	chunk_memory[chosen]["is_elite_room"] = true
-	chunk_memory[chosen]["elite_defeated_in_chunk"] = false
-	
-	# Reinitialize the room as an elite arena
-	chunk.initialize(chosen)
-	
-	if StatBus:
-		StatBus.map_updated.emit(active_chunks)
-	print("WorldManager: ELITE PROMOTED (existing chunk)! Reason: ", spawn_reason, " | Pos: ", chosen)
-
 func _teleport_player_to_safe_zone(chunk: WorldChunk):
 	var player = get_tree().get_nodes_in_group("player").front()
 	if player:
@@ -273,15 +240,25 @@ func clear_session_state():
 		AudioManager.stop_music()
 
 func mark_elite_as_defeated():
-	is_elite_spawned = false
 	defeated_elites_count += 1
+	is_elite_spawned = false # Ya no lo controlamos nosotros, pero sirve de flag
 	
-	# Reset counters for the NEXT elite cycle
-	session_killed_enemies.clear() 
-	session_visited_rooms.clear()
-	print("WorldManager: Elite defeated (%d total) - Counters reset for next cycle." % defeated_elites_count)
+	print("WorldManager: Elite por azar derrotado. Total: ", defeated_elites_count)
 	
-	_check_boss_arena_spawn()
+	# El Boss sigue apareciendo tras derrotar 3 elites, sean cuales sean
+	if defeated_elites_count >= 3:
+		_check_boss_arena_spawn()
+
+#func mark_elite_as_defeated():
+	#is_elite_spawned = false
+	#defeated_elites_count += 1
+	#
+	## Reset counters for the NEXT elite cycle
+	#session_killed_enemies.clear() 
+	#session_visited_rooms.clear()
+	#print("WorldManager: Elite defeated (%d total) - Counters reset for next cycle." % defeated_elites_count)
+	#
+	#_check_boss_arena_spawn()
 
 func is_elite_room_tracked() -> bool:
 	# Check Active Chunks: If an elite is ALIVE, we don't spawn another one
@@ -354,7 +331,7 @@ func _check_boss_arena_spawn():
 	if found_spot:
 		boss_arena_planned = true
 		plan_boss_arena(target_center)
-		print("WorldManager: BOSS ARENA planificada en ", target_center)
+		print("WorldManager: BOSS ARENA constructed at ", target_center)
 		
 		if StatBus:
 			var players = get_tree().get_nodes_in_group("player")
@@ -379,29 +356,28 @@ func _clear_all_elite_designations():
 			data["is_elite_room"] = false
 
 func notify_enemy_death(id: String):
-	if id == "" or session_killed_enemies.has(id): return
-	
+	if id == "" or session_killed_enemies.has(id): return	
 	session_killed_enemies.append(id)
-	print("WorldManager: Tracked death of ", id, " (Total: ", session_killed_enemies.size(), ")")
+	#print("WorldManager: Tracked death of ", id, " (Total: ", session_killed_enemies.size(), ")")
 	
-	if session_killed_enemies.size() >= ELITE_GOAL_KILLS:
-		if not is_elite_room_tracked():
-			print("WorldManager: Kill goal met! Force-refreshing world for Elite Designation...")
-			_recalculate_active_chunks()
+	#if session_killed_enemies.size() >= ELITE_GOAL_KILLS:
+		#if not is_elite_room_tracked():
+			#print("WorldManager: Kill goal met! Force-refreshing world for Elite Designation...")
+			#_recalculate_active_chunks()
 
-func _get_elite_spawn_reason() -> String:
-	if is_elite_spawned: 
-		return ""
-		
-	var kill_count = session_killed_enemies.size()
-	var room_count = session_visited_rooms.size()
-	
-	if kill_count >= ELITE_GOAL_KILLS:
-		return "KILL GOAL MET (%d/%d)" % [kill_count, ELITE_GOAL_KILLS]
-	if room_count >= ELITE_GOAL_ROOMS:
-		return "EXPLORATION GOAL MET (%d/%d)" % [room_count, ELITE_GOAL_ROOMS]
-		
-	return ""
+#func _get_elite_spawn_reason() -> String:
+	#if is_elite_spawned: 
+		#return ""
+		#
+	#var kill_count = session_killed_enemies.size()
+	#var room_count = session_visited_rooms.size()
+	#
+	#if kill_count >= ELITE_GOAL_KILLS:
+		#return "KILL GOAL MET (%d/%d)" % [kill_count, ELITE_GOAL_KILLS]
+	#if room_count >= ELITE_GOAL_ROOMS:
+		#return "EXPLORATION GOAL MET (%d/%d)" % [room_count, ELITE_GOAL_ROOMS]
+		#
+	#return ""
 
 func _on_spawn_text(pos: Vector2, val: String, color: Color, is_crit: bool):
 	if not fct_scene or not world_root: return

@@ -146,7 +146,7 @@ func _process(_delta):
 				flags += "[D]"
 				elite_info = "ELITE: DEFEATED"
 				
-			$CoordLabel.text = "CHUNK: (%d, %d) | %s %s | EXIT: %s @ %s" % [
+			$CoordLabel.text = "CHUNK: (%d, %d)\n%s %s\n\nEXIT: %s @ %s" % [
 				grid_pos.x, grid_pos.y,
 				elite_info,
 				flags,

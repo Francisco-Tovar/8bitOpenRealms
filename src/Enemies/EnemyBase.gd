@@ -72,7 +72,7 @@ func _fire_pattern():
 	if not player_ref: return
 	
 	var dist = global_position.distance_to(player_ref.global_position)
-	if dist > 250.0: return 
+	if dist > 150.0: return 
 	
 	var dir = (player_ref.global_position - global_position).normalized()
 	if BulletManager:

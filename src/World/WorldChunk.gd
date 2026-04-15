@@ -95,9 +95,6 @@ func initialize(pos: Vector2i) -> void:
 	grid_pos = pos
 	position = Vector2(pos.x * 256.0, pos.y * 256.0)
 	
-	if is_elite_room:
-		add_to_group("elite_rooms")
-	
 	if WorldManager:
 		seed(hash(Vector3(pos.x, pos.y, WorldManager.world_seed)))
 	else:
@@ -105,16 +102,18 @@ func initialize(pos: Vector2i) -> void:
 	
 	_generate_from_pattern()
 	_generate_collisions()
-	
+
 	if internal_state.get("is_boss_arena", false):
-		# Ambush: Don't spawn yet, wait for player to enter in _process
-		pass
-	elif is_elite_room:
+		print("WorldChunk: Boss Arena [%s] created at %s" % [internal_state.get("sub_type"), pos])
+		return 
+
+	if is_elite_room:
+		add_to_group("elite_rooms")
 		if not elite_defeated_in_chunk:
-			# Elite spawns immediately (no ambush)
 			_spawn_elite()
-	else:
-		_spawn_enemies()
+			return # Evitamos que spawneen enemigos normales encima del elite
+
+	_spawn_enemies()
 
 func _generate_from_pattern() -> void:
 	var ts = map_layer.tile_set
@@ -285,44 +284,79 @@ func find_closest_floor_pos(target_global: Vector2) -> Vector2:
 	# 3. Ultimate Safety: Room Center
 	return global_position + Vector2(128, 128)
 
+#func _spawn_enemies():
+	#if not enemy_scene or grid_pos == Vector2i.ZERO: return
+	#
+	#var wr = get_parent()
+	#if not wr: return
+	#
+	#for y in range(CHUNK_SIZE):
+		#for x in range(CHUNK_SIZE):
+			#if logical_grid[y][x] == TileType.FLOOR:
+				#if randf() < 0.006:
+					#var enemy_id = "e_%d_%d_%d_%d" % [grid_pos.x, grid_pos.y, x, y]
+					#
+					#if WorldManager and WorldManager.session_killed_enemies.has(enemy_id):
+						#continue
+					#
+					#var is_already_alive = false
+					#for e in get_tree().get_nodes_in_group("enemies"):
+						#if e.entity_id == enemy_id:
+							#is_already_alive = true
+							#break
+					#if is_already_alive: continue
+					#
+					## 5% Araña Elite, 10% Cangrejo Elite
+					#var roll = randf()
+					#var e
+					#if roll < 0.10: # Cangrejo (10%)
+						#e = elite_crab_scene.instantiate()
+						#e.died.connect(_on_elite_died)
+					#elif roll < 0.15: # Araña (5%, de 0.10 a 0.15)
+						#e = elite_spider_scene.instantiate()
+						#e.died.connect(_on_elite_died)
+					#else: # Normal (85%)
+						#e = enemy_scene.instantiate()
+						#e.died.connect(_on_enemy_died)
+					#
+					#e.entity_id = enemy_id
+					#e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
+					#wr.add_child(e)
+
 func _spawn_enemies():
 	if not enemy_scene or grid_pos == Vector2i.ZERO: return
 	
 	var wr = get_parent()
-	if not wr: return
-	
 	for y in range(CHUNK_SIZE):
 		for x in range(CHUNK_SIZE):
 			if logical_grid[y][x] == TileType.FLOOR:
-				if randf() < 0.006:
+				# Probabilidad base de spawn de grupo
+				if randf() < 0.006: 
 					var enemy_id = "e_%d_%d_%d_%d" % [grid_pos.x, grid_pos.y, x, y]
-					
-					if WorldManager and WorldManager.session_killed_enemies.has(enemy_id):
-						continue
-					
-					var is_already_alive = false
-					for e in get_tree().get_nodes_in_group("enemies"):
-						if e.entity_id == enemy_id:
-							is_already_alive = true
-							break
-					if is_already_alive: continue
-					
-					# 5% Araña Elite, 10% Cangrejo Elite
+					if WorldManager and WorldManager.session_killed_enemies.has(enemy_id): continue
+
 					var roll = randf()
 					var e
-					if roll < 0.10: # Cangrejo (10%)
-						e = elite_crab_scene.instantiate()
-						e.died.connect(_on_elite_died)
-					elif roll < 0.15: # Araña (5%, de 0.10 a 0.15)
-						e = elite_spider_scene.instantiate()
-						e.died.connect(_on_elite_died)
-					else: # Normal (85%)
+					
+					if roll < 0.05: # 5% Elite con Arena (Lockdown)
+						is_elite_room = true						
+						e = _create_elite_instance()
+						#trigger_lockdown() # Cerramos puertas
+					elif roll < 0.15: # 10% Elite suelto (Sin lockdown)
+						e = _create_elite_instance()
+					else: # 85% Enemigo normal
 						e = enemy_scene.instantiate()
 						e.died.connect(_on_enemy_died)
-					
+
 					e.entity_id = enemy_id
 					e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
 					wr.add_child(e)
+
+func _create_elite_instance() -> Node:
+	var chosen = elite_spider_scene if randf() < 0.5 else elite_crab_scene
+	var e = chosen.instantiate()
+	e.died.connect(_on_elite_died)
+	return e
 
 func _on_enemy_died(id: String):
 	if WorldManager:
