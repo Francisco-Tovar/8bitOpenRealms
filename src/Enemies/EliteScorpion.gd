@@ -6,7 +6,7 @@ var burst_count = 0
 func _ready():
 	super._ready()
 	add_to_group("elites")
-	speed = 30.0 # Agile spider
+	speed = 30.0 # Agile scorpion
 	hp = 300.0 # Adjusted
 	fire_rate = 1.0 # Burst logic handled in _process or timer
 	fire_timer = 1.0 # Wait 1s before first attack burst
@@ -62,7 +62,7 @@ func _fire_pattern():
 			BulletManager.spawn_bullet(global_position, dir, 180.0, false, 4.0)
 
 func _die():
-	print("EliteSpider: EXTERMINATED!")
+	print("EliteScorpion: EXTERMINATED!")
 	# Drop lots of gold
 	# Find our parent chunk to get safe floor positions
 	var parent_chunk = null

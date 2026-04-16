@@ -1,6 +1,10 @@
-res://src/Main.tscn
+res://src/Enemies/EliteCrab.gd
+res://src/Enemies/EliteCrab.tscn
+res://src/Enemies/EliteSpider.gd
+res://src/Enemies/EliteSpider.tscn
+res://src/Enemies/EnemyBase.tscn
 res://src/World/WorldChunk.gd
-res://src/World/WorldManager.gd
-res://src/UI/Oscilloscope.gd
-res://src/UI/ChassisLayout.tscn
-res://src/UI/ChassisLayout.gd
+res://src/Enemies/EliteScorpion.tscn
+res://src/Enemies/EliteScorpion.gd
+res://src/Enemies/EnemyBase.gd
+res://src/Enemies/EnemyCrab.tscn

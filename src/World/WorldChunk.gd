@@ -20,7 +20,7 @@ var map_layer: TileMapLayer
 var static_body: StaticBody2D
 var enemy_scene = preload("res://src/Enemies/EnemyBase.tscn")
 var artifact_scene = preload("res://src/Items/ArtifactItem.tscn")
-var elite_spider_scene = preload("res://src/Enemies/EliteSpider.tscn")
+var elite_scorpion_scene = preload("res://src/Enemies/EliteScorpion.tscn")
 var elite_crab_scene = preload("res://src/Enemies/EliteCrab.tscn")
 
 var is_elite_room: bool = false
@@ -313,7 +313,7 @@ func find_closest_floor_pos(target_global: Vector2) -> Vector2:
 						#e = elite_crab_scene.instantiate()
 						#e.died.connect(_on_elite_died)
 					#elif roll < 0.15: # Araña (5%, de 0.10 a 0.15)
-						#e = elite_spider_scene.instantiate()
+						#e = elite_scorpion_scene.instantiate()
 						#e.died.connect(_on_elite_died)
 					#else: # Normal (85%)
 						#e = enemy_scene.instantiate()
@@ -353,7 +353,7 @@ func _spawn_enemies():
 					wr.add_child(e)
 
 func _create_elite_instance() -> Node:
-	var chosen = elite_spider_scene if randf() < 0.5 else elite_crab_scene
+	var chosen = elite_scorpion_scene if randf() < 0.5 else elite_crab_scene
 	var e = chosen.instantiate()
 	e.died.connect(_on_elite_died)
 	return e
@@ -400,7 +400,7 @@ func _spawn_elite():
 	if not wr: return
 	
 	# Randomly select between the two available elites
-	var chosen_scene = elite_spider_scene if randf() < 0.5 else elite_crab_scene
+	var chosen_scene = elite_scorpion_scene if randf() < 0.5 else elite_crab_scene
 	var elite = chosen_scene.instantiate()
 	
 	elite.global_position = global_position + Vector2(128, 128)

@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://cgpgit0a6ysi2"]
+[gd_scene format=3 uid="uid://cx5i0rga8h84w"]
 
-[ext_resource type="Script" uid="uid://bmttbqqro12qa" path="res://src/Enemies/EliteSpider.gd" id="1_spider"]
+[ext_resource type="Script" path="res://src/Enemies/EliteSpider.gd" id="1_spider"]
 [ext_resource type="Texture2D" uid="uid://yulh7ohwu0lq" path="res://src/Assets/monsters/monster1.png" id="2_sheet"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_spider"]

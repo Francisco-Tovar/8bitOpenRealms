@@ -79,4 +79,14 @@ scale = Vector2(base_scale * 2.5, base_scale * 2.5) # Example for a Boss
 *Integrated from the monster1.png (720x512) extraction:*
 - **TileSize**: 60x64
 - **Monster 4 (Red Spider)**: `Rect2(540, 0, 60, 64)`
-- **Scale for Elite**: `Vector2(2.2, 2.2)`
+## Singular Sprite Mappings
+When using singular sprite files instead of a spreadsheet, use these standard mappings:
+
+### Scorpion (EliteScorpion)
+Individual frames located in `res://src/Assets/monsters/scorpion/`:
+- **UP**: `000.png` - `002.png`
+- **RIGHT**: `003.png` - `005.png`
+- **LEFT**: `006.png` - `008.png`
+- **DOWN**: `009.png` - `011.png`
+
+*Note: Use a 4-frame cycle (e.g., 009 -> 010 -> 011 -> 010) for smooth movement loops.*
