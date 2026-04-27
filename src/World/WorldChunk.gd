@@ -237,13 +237,24 @@ func _generate_from_pattern() -> void:
 					
 					var is_facade = _is_wall_at(pattern, x, y - 1) and _is_floor_at(pattern, x, y + 1)
 					if is_facade:
-						var f_roll = rng.randf()
-						if f_roll < 0.05:
-							atlas_coords = Vector2i(2, 1) # Alternate brick
-						elif f_roll < 0.06:
-							atlas_coords = Vector2i(4, 2) # Wall with grate
+						# Corner Facade checks
+						var left_is_floor = _is_floor_at(pattern, x - 1, y)
+						var right_is_floor = _is_floor_at(pattern, x + 1, y)
+						var tl_diag_is_floor = _is_floor_at(pattern, x - 1, y - 1)
+						var tr_diag_is_floor = _is_floor_at(pattern, x + 1, y - 1)
+						
+						if left_is_floor and tl_diag_is_floor:
+							atlas_coords = Vector2i(9, 4) # Facade Left Corner
+						elif right_is_floor and tr_diag_is_floor:
+							atlas_coords = Vector2i(11, 4) # Facade Right Corner
 						else:
-							atlas_coords = Vector2i(4, 3) # Standard brick wall
+							var f_roll = rng.randf()
+							if f_roll < 0.05:
+								atlas_coords = Vector2i(2, 1) # Alternate brick
+							elif f_roll < 0.06:
+								atlas_coords = Vector2i(4, 2) # Wall with grate
+							else:
+								atlas_coords = Vector2i(4, 3) # Standard brick wall
 					else:
 						var roll = rng.randf()
 						if roll < 0.03:
@@ -300,8 +311,14 @@ func _generate_from_pattern() -> void:
 						
 					logical_grid[y][x] = TileType.WALL
 				"O":
-					atlas_coords = ATLAS_ROOF
 					logical_grid[y][x] = TileType.ROOF
+					var r_roll = rng.randf()
+					if r_roll < 0.01:
+						atlas_coords = Vector2i(0, 1) # Roof Var 1
+					elif r_roll < 0.03:
+						atlas_coords = Vector2i(0, 2) # Roof Var 2
+					else:
+						atlas_coords = ATLAS_ROOF     # Default Roof
 			
 			# Lockdown: Temporarily turn non-entry '+' into walls if it's an elite room
 			if elite_active and tile_char == "+":
@@ -387,17 +404,42 @@ func _generate_collisions():
 	for child in static_body.get_children():
 		child.queue_free()
 		
+	var pattern = internal_state.get("saved_pattern", [])
+	
 	for y in range(CHUNK_SIZE):
-		var start_x = -1
+		var start_x_solid = -1
+		var start_x_facade = -1
+		
 		for x in range(CHUNK_SIZE):
-			var is_solid = (logical_grid[y][x] != TileType.FLOOR and logical_grid[y][x] != TileType.ENTRY)
-			if is_solid and start_x == -1:
-				start_x = x
-			elif not is_solid and start_x != -1:
-				_add_collision_rect(start_x, x - 1, y)
-				start_x = -1
-		if start_x != -1:
-			_add_collision_rect(start_x, 15, y)
+			var type = logical_grid[y][x]
+			var is_solid = (type != TileType.FLOOR and type != TileType.ENTRY)
+			var is_facade = false
+			
+			if not is_solid and pattern.size() > 0:
+				# A facade is floor/entry immediately south of a wall
+				is_facade = _is_wall_at(pattern, x, y - 1) and _is_floor_at(pattern, x, y + 1)
+			
+			# SOLID COLLISION GROUPING
+			if is_solid:
+				if start_x_solid == -1: start_x_solid = x
+			else:
+				if start_x_solid != -1:
+					_add_collision_rect(start_x_solid, x - 1, y)
+					start_x_solid = -1
+			
+			# FACADE COLLISION GROUPING (Half-height)
+			if is_facade:
+				if start_x_facade == -1: start_x_facade = x
+			else:
+				if start_x_facade != -1:
+					_add_facade_collision_rect(start_x_facade, x - 1, y)
+					start_x_facade = -1
+					
+		# Clean up ends of rows
+		if start_x_solid != -1:
+			_add_collision_rect(start_x_solid, 15, y)
+		if start_x_facade != -1:
+			_add_facade_collision_rect(start_x_facade, 15, y)
 
 func _add_collision_rect(x1: int, x2: int, y: int) -> void:
 	var width_tiles = (x2 - x1) + 1
@@ -406,6 +448,16 @@ func _add_collision_rect(x1: int, x2: int, y: int) -> void:
 	var col_node = CollisionShape2D.new()
 	col_node.shape = shape
 	col_node.position = Vector2(x1 * TILE_SIZE + (width_tiles * TILE_SIZE) / 2.0, y * TILE_SIZE + (TILE_SIZE / 2.0))
+	static_body.add_child(col_node)
+
+func _add_facade_collision_rect(x1: int, x2: int, y: int) -> void:
+	var width_tiles = (x2 - x1) + 1
+	var shape = RectangleShape2D.new()
+	shape.size = Vector2(width_tiles * TILE_SIZE, TILE_SIZE / 2.0) # 8px height
+	var col_node = CollisionShape2D.new()
+	col_node.shape = shape
+	# Shifted up to cover only the top half (4px from the top of the tile)
+	col_node.position = Vector2(x1 * TILE_SIZE + (width_tiles * TILE_SIZE) / 2.0, y * TILE_SIZE + (TILE_SIZE / 4.0))
 	static_body.add_child(col_node)
 
 func get_first_floor_pos() -> Vector2:
@@ -492,7 +544,6 @@ func find_closest_floor_pos(target_global: Vector2) -> Vector2:
 					#e.entity_id = enemy_id
 					#e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
 					#wr.add_child(e)
-
 func _spawn_enemies():
 	if not crab_scene or grid_pos == Vector2i.ZERO: return
 	
