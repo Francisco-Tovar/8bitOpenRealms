@@ -1,2 +1,7 @@
 res://src/Enemies/EliteCrab.gd
 res://src/Enemies/EliteCrab.tscn
+res://src/Enemies/EnemyBase.tscn
+res://src/World/WorldChunk.gd
+res://src/Enemies/Crab.tscn
+res://src/Enemies/Crab.gd
+res://src/Enemies/EnemyBase.gd

@@ -1,7 +1,6 @@
-[gd_scene format=3 uid="uid://enemybase123"]
+[gd_scene load_steps=5 format=3 uid="uid://enemybase123"]
 
 [ext_resource type="Script" uid="uid://dtykt4m4k5tt4" path="res://src/Enemies/EnemyBase.gd" id="1_enm"]
-[ext_resource type="Texture2D" uid="uid://cbnc3u0fl36nm" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0110.png" id="2_tex"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
 radius = 6.0
@@ -10,6 +9,9 @@ radius = 6.0
 bg_color = Color(0.8, 0, 0, 1)
 shadow_color = Color(0, 0, 0, 1)
 shadow_size = 1
+
+[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_base"]
+size = Vector2(16, 16)
 
 [node name="EnemyBase" type="CharacterBody2D" unique_id=1268398109 groups=["enemies"]]
 collision_layer = 4
@@ -30,4 +32,5 @@ value = 100.0
 show_percentage = false
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=831996323]
-texture = ExtResource("2_tex")
+texture = SubResource("PlaceholderTexture2D_base")
+

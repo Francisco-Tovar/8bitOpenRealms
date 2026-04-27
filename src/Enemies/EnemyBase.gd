@@ -2,6 +2,7 @@ extends CharacterBody2D
 
 var speed = 40.0
 var hp = 100.0
+var stopping_dist = 32.0
 var entity_id: String = "" # Used for state persistence
 
 signal died(id)
@@ -33,7 +34,7 @@ func _physics_process(delta: float):
 		var dist = to_player.length()
 		
 		# 1. Behavior: Stop if too close to avoid jitter vs player
-		if dist > 32.0 and dist < 300.0:
+		if dist > stopping_dist and dist < 300.0:
 			var target_dir = to_player.normalized()
 			
 			# 2. Separation: Avoid clumping with other enemies

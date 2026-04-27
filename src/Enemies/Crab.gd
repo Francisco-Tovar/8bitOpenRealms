@@ -1,0 +1,86 @@
+extends "res://src/Enemies/EnemyBase.gd"
+
+var is_attacking = false
+var attack_cooldown = 1.0
+var attack_timer = 0.0
+
+func _ready():
+	super._ready()
+	speed = 40.0 # Faster than base enemy
+	hp = 50.0
+	fire_rate = 0.5 # We use fire_rate as check frequency for melee
+	stopping_dist = 18.0 # Get closer for melee
+	
+func _physics_process(delta: float):
+	super._physics_process(delta)
+	_update_directional_animation()
+	
+	if attack_timer > 0:
+		attack_timer -= delta
+
+func _update_directional_animation():
+	if velocity.length() < 5.0: 
+		if has_node("AnimatedSprite2D"):
+			$AnimatedSprite2D.stop()
+		return
+	
+	var anim = "walk_down"
+	if abs(velocity.x) > abs(velocity.y):
+		anim = "walk_right" if velocity.x > 0 else "walk_left"
+	else:
+		anim = "walk_down" if velocity.y > 0 else "walk_up"
+		
+	if has_node("AnimatedSprite2D") and $AnimatedSprite2D.animation != anim:
+		$AnimatedSprite2D.play(anim)
+
+func _fire_pattern():
+	# Override fire pattern to perform melee attack instead of shooting
+	if not player_ref: return
+	if attack_timer > 0: return
+	
+	var dist = global_position.distance_to(player_ref.global_position)
+	if dist < 28.0: # Melee range
+		_perform_melee_attack()
+
+func _perform_melee_attack():
+	attack_timer = attack_cooldown
+	
+	# Face player for attack
+	var dir = (player_ref.global_position - global_position).normalized()
+	if has_node("AttackPivot"):
+		$AttackPivot.rotation = dir.angle()
+	
+	# Visual feedback for attack
+	var original_modulate = modulate
+	var tween = create_tween().set_parallel(true)
+	
+	# Body flash
+	tween.tween_property(self, "modulate", Color(2, 2, 2, 1), 0.1)
+	tween.chain().tween_property(self, "modulate", original_modulate, 0.2)
+	
+	# Slash VFX
+	if has_node("AttackPivot/SlashVFX"):
+		var slash = $AttackPivot/SlashVFX
+		slash.visible = true
+		slash.modulate.a = 1.0
+		slash.scale = Vector2(0.5, 0.5)
+		
+		# Animate Slash
+		tween.tween_property(slash, "scale", Vector2(1.5, 1.5), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(slash, "modulate:a", 0.0, 0.2).set_delay(0.1)
+	
+	# Dash towards player
+	velocity = dir * 200.0
+	
+	# Deal damage if player is still close
+	if player_ref.has_method("take_damage"):
+		var dmg = randf_range(15, 20)
+		player_ref.take_damage(dmg, global_position)
+		
+		# Oomph: Apply screenshake via player
+		if player_ref.has_method("apply_screenshake"):
+			player_ref.apply_screenshake(5.0, 0.15)
+		
+	if AudioManager:
+		# Use a generic hit sound if available
+		pass 

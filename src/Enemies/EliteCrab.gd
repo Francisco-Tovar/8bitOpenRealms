@@ -16,7 +16,7 @@ func _ready():
 		$HPBar.show()
 	
 	# Visual scale
-	scale = Vector2(1.3, 1.3)
+	scale = Vector2(0.8, 0.8)
 	#modulate = Color(1, 1, 1, 1) # Standard colors
 
 func _physics_process(delta: float):

@@ -18,10 +18,10 @@ enum TileType { ROOF, FLOOR, WALL, ENTRY }
 var grid_pos: Vector2i = Vector2i.ZERO
 var map_layer: TileMapLayer
 var static_body: StaticBody2D
-var enemy_scene = preload("res://src/Enemies/EnemyBase.tscn")
 var artifact_scene = preload("res://src/Items/ArtifactItem.tscn")
 var elite_scorpion_scene = preload("res://src/Enemies/EliteScorpion.tscn")
 var elite_crab_scene = preload("res://src/Enemies/EliteCrab.tscn")
+var crab_scene = preload("res://src/Enemies/Crab.tscn")
 
 var is_elite_room: bool = false
 var can_despawn: bool = true # Elite rooms set this to false
@@ -324,7 +324,7 @@ func find_closest_floor_pos(target_global: Vector2) -> Vector2:
 					#wr.add_child(e)
 
 func _spawn_enemies():
-	if not enemy_scene or grid_pos == Vector2i.ZERO: return
+	if not crab_scene or grid_pos == Vector2i.ZERO: return
 	
 	var wr = get_parent()
 	for y in range(CHUNK_SIZE):
@@ -344,8 +344,8 @@ func _spawn_enemies():
 						#trigger_lockdown() # Cerramos puertas
 					elif roll < 0.15: # 10% Elite suelto (Sin lockdown)
 						e = _create_elite_instance()
-					else: # 85% Enemigo normal
-						e = enemy_scene.instantiate()
+					else: # 85% Crab (Melee) - Replaces normal enemy
+						e = crab_scene.instantiate()
 						e.died.connect(_on_enemy_died)
 
 					e.entity_id = enemy_id

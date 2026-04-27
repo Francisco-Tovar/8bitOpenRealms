@@ -1,0 +1,127 @@
+[gd_scene format=3 uid="uid://crab123"]
+
+[ext_resource type="Script" uid="uid://bv2to86fk5ftk" path="res://src/Enemies/Crab.gd" id="1_crab"]
+[ext_resource type="Texture2D" uid="uid://drf5wq7k225d5" path="res://src/Assets/monsters/crab/001.png" id="2_d1"]
+[ext_resource type="Texture2D" uid="uid://boal4tb61v3w3" path="res://src/Assets/monsters/crab/002.png" id="3_d2"]
+[ext_resource type="Texture2D" uid="uid://bmhvaxdhl2g2f" path="res://src/Assets/monsters/crab/003.png" id="4_d3"]
+[ext_resource type="Texture2D" uid="uid://ds6n5ea7mvubl" path="res://src/Assets/monsters/crab/004.png" id="5_l1"]
+[ext_resource type="Texture2D" uid="uid://bdp8ruj0a8t05" path="res://src/Assets/monsters/crab/005.png" id="6_l2"]
+[ext_resource type="Texture2D" uid="uid://cwmdn8rwd6ims" path="res://src/Assets/monsters/crab/006.png" id="7_l3"]
+[ext_resource type="Texture2D" uid="uid://dwl0g2i1osbvh" path="res://src/Assets/monsters/crab/007.png" id="8_r1"]
+[ext_resource type="Texture2D" uid="uid://ckyru047bnh7j" path="res://src/Assets/monsters/crab/008.png" id="9_r2"]
+[ext_resource type="Texture2D" uid="uid://bt6rcelr8ivt2" path="res://src/Assets/monsters/crab/009.png" id="10_r3"]
+[ext_resource type="Texture2D" uid="uid://dhc1b5yf6b8ai" path="res://src/Assets/monsters/crab/010.png" id="11_u1"]
+[ext_resource type="Texture2D" uid="uid://ub8m76a36pvu" path="res://src/Assets/monsters/crab/012.png" id="12_u2"]
+[ext_resource type="Texture2D" uid="uid://dt3vegvb35u2c" path="res://src/Assets/monsters/crab/013.png" id="13_u3"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_crab"]
+radius = 6.0
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_crab"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_d1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_d2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_d3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_d2")
+}],
+"loop": true,
+"name": &"walk_down",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_l1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_l2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_l3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_l2")
+}],
+"loop": true,
+"name": &"walk_left",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("8_r1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_r2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_r3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_r2")
+}],
+"loop": true,
+"name": &"walk_right",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("11_u1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_u2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_u3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_u2")
+}],
+"loop": true,
+"name": &"walk_up",
+"speed": 8.0
+}]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp"]
+bg_color = Color(0.8, 0, 0, 1)
+shadow_color = Color(0, 0, 0, 1)
+shadow_size = 1
+
+[node name="Crab" type="CharacterBody2D" unique_id=337124331 groups=["enemies"]]
+scale = Vector2(0.5, 0.5)
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1_crab")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2009892370]
+shape = SubResource("CircleShape2D_crab")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=283792700]
+sprite_frames = SubResource("SpriteFrames_crab")
+animation = &"walk_down"
+autoplay = "walk_down"
+
+[node name="AttackPivot" type="Node2D" parent="." unique_id=20250427]
+
+[node name="SlashVFX" type="Polygon2D" parent="AttackPivot"]
+visible = false
+modulate = Color(1, 1, 1, 0)
+position = Vector2(24, 0)
+scale = Vector2(1.2, 1.2)
+color = Color(1, 0.45, 0.45, 1)
+polygon = PackedVector2Array(-10, -10, 0, -14, 10, -10, 14, 0, 10, 10, 0, 14, -10, 10, 4, 0)
+
+[node name="HPBar" type="ProgressBar" parent="." unique_id=194250993]
+offset_left = -8.0
+offset_top = -20.0
+offset_right = 8.0
+offset_bottom = -16.0
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp")
+value = 100.0
+show_percentage = false
