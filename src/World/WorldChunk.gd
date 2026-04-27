@@ -11,6 +11,18 @@ const ATLAS_FLOOR = Vector2i(0, 4) # tile_0048
 const ATLAS_FLOOR_VAR1 = Vector2i(1, 4) # tile_0049
 const ATLAS_FLOOR_VAR2 = Vector2i(6, 3) # tile_0042
 const ATLAS_WALL = Vector2i(4, 3)  # tile_0040
+const ATLAS_WALL_CORNER_TL = Vector2i(4, 0)
+const ATLAS_WALL_CORNER_TR = Vector2i(5, 0)
+const ATLAS_WALL_CORNER_BL = Vector2i(4, 1)
+const ATLAS_WALL_CORNER_BR = Vector2i(5, 1)
+const ATLAS_WALL_TOP = Vector2i(2, 2)
+const ATLAS_WALL_BOTTOM = Vector2i(2, 0)
+const ATLAS_WALL_LEFT = Vector2i(3, 1)
+const ATLAS_WALL_RIGHT = Vector2i(1, 1)
+const ATLAS_WALL_INNER_TL = Vector2i(3, 2)
+const ATLAS_WALL_INNER_TR = Vector2i(1, 2)
+const ATLAS_WALL_INNER_BL = Vector2i(3, 0)
+const ATLAS_WALL_INNER_BR = Vector2i(1, 0)
 
 ## PATTERN DICTIONARY (Final 10 Curated Rooms)
 # Static patterns removed in favor of RoomGenerator.gd algorithm
@@ -68,8 +80,8 @@ func set_state(state: Dictionary) -> void:
 		_generate_collisions()
 
 func _ready():
-	if has_node("GridLineX"): $GridLineX.visible = false
-	if has_node("GridLineY"): $GridLineY.visible = false
+	if has_node("GridLineX"): $GridLineX.visible = true	
+	if has_node("GridLineY"): $GridLineY.visible = true
 
 func _setup_layer():
 	if has_node("TileMapLayer"):
@@ -184,7 +196,51 @@ func _generate_from_pattern() -> void:
 						atlas_coords = ATLAS_FLOOR
 					logical_grid[y][x] = TileType.ENTRY
 				"#":
-					atlas_coords = ATLAS_WALL
+					var top_is_floor = (y > 0 and (pattern[y-1][x] == "." or pattern[y-1][x] == "+"))
+					var bottom_is_floor = (y < CHUNK_SIZE - 1 and (pattern[y+1][x] == "." or pattern[y+1][x] == "+"))
+					var left_is_floor = (x > 0 and (pattern[y][x-1] == "." or pattern[y][x-1] == "+"))
+					var right_is_floor = (x < CHUNK_SIZE - 1 and (pattern[y][x+1] == "." or pattern[y][x+1] == "+"))
+					
+					var top_is_wall = (y > 0 and pattern[y-1][x] == "#")
+					var bottom_is_wall = (y < CHUNK_SIZE - 1 and pattern[y+1][x] == "#")
+					var left_is_wall = (x > 0 and pattern[y][x-1] == "#")
+					var right_is_wall = (x < CHUNK_SIZE - 1 and pattern[y][x+1] == "#")
+					
+					var tl_diag_is_floor = (y > 0 and x > 0 and (pattern[y-1][x-1] == "." or pattern[y-1][x-1] == "+"))
+					var tr_diag_is_floor = (y > 0 and x < CHUNK_SIZE - 1 and (pattern[y-1][x+1] == "." or pattern[y-1][x+1] == "+"))
+					var bl_diag_is_floor = (y < CHUNK_SIZE - 1 and x > 0 and (pattern[y+1][x-1] == "." or pattern[y+1][x-1] == "+"))
+					var br_diag_is_floor = (y < CHUNK_SIZE - 1 and x < CHUNK_SIZE - 1 and (pattern[y+1][x+1] == "." or pattern[y+1][x+1] == "+"))
+					
+					# 1. Outer Corners
+					if top_is_floor and left_is_floor:
+						atlas_coords = ATLAS_WALL_CORNER_TL
+					elif top_is_floor and right_is_floor:
+						atlas_coords = ATLAS_WALL_CORNER_TR
+					elif bottom_is_floor and left_is_floor:
+						atlas_coords = ATLAS_WALL_CORNER_BL
+					elif bottom_is_floor and right_is_floor:
+						atlas_coords = ATLAS_WALL_CORNER_BR
+					# 2. Inner Corners (Concave / Diagonals)
+					elif top_is_wall and left_is_wall and tl_diag_is_floor:
+						atlas_coords = ATLAS_WALL_INNER_TL
+					elif top_is_wall and right_is_wall and tr_diag_is_floor:
+						atlas_coords = ATLAS_WALL_INNER_TR
+					elif bottom_is_wall and left_is_wall and bl_diag_is_floor:
+						atlas_coords = ATLAS_WALL_INNER_BL
+					elif bottom_is_wall and right_is_wall and br_diag_is_floor:
+						atlas_coords = ATLAS_WALL_INNER_BR
+					# 3. Horizontal/Vertical Edges
+					elif top_is_floor:
+						atlas_coords = ATLAS_WALL_TOP
+					elif bottom_is_floor:
+						atlas_coords = ATLAS_WALL_BOTTOM
+					elif left_is_floor:
+						atlas_coords = ATLAS_WALL_LEFT
+					elif right_is_floor:
+						atlas_coords = ATLAS_WALL_RIGHT
+					else:
+						atlas_coords = ATLAS_WALL
+						
 					logical_grid[y][x] = TileType.WALL
 				"O":
 					atlas_coords = ATLAS_ROOF
