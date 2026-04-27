@@ -338,18 +338,26 @@ func _spawn_enemies():
 					var roll = randf()
 					var e
 					
-					if roll < 0.05: # 5% Elite con Arena (Lockdown)
+					if roll < 0.02: # 2% Elite con Arena (Lockdown)
 						is_elite_room = true						
 						e = _create_elite_instance()
 						#trigger_lockdown() # Cerramos puertas
-					elif roll < 0.15: # 10% Elite suelto (Sin lockdown)
+					elif roll < 0.05: # 3% Elite suelto (Sin lockdown)
 						e = _create_elite_instance()
 					else: # 85% Crab (Melee) - Replaces normal enemy
 						e = crab_scene.instantiate()
 						e.died.connect(_on_enemy_died)
 
 					e.entity_id = enemy_id
-					e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
+					
+					# Level calculation based on distance from 0,0
+					# Level 1 + 1 level per 5 chunks of distance
+					var dist_from_origin = grid_pos.length()
+					e.level = 1 + int(floor(dist_from_origin / 5.0))
+					
+					# Added small random jitter to prevent perfect stacking at spawn
+					var spawn_offset = Vector2(randf_range(-8, 8), randf_range(-8, 8))
+					e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8) + spawn_offset
 					wr.add_child(e)
 
 func _create_elite_instance() -> Node:

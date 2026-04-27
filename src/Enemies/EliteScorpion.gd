@@ -1,25 +1,31 @@
-extends "res://src/Enemies/EnemyBase.gd"
+extends EnemyBase
 
 var burst_timer = 0.0
 var burst_count = 0
+var elite_color: Color = Color(0, 0.4, 1.0) # Deep Blue
 
 func _ready():
-	super._ready()
 	add_to_group("elites")
 	speed = 30.0 # Agile scorpion
 	hp = 300.0 # Adjusted
+	max_hp = 300.0
 	fire_rate = 1.0 # Burst logic handled in _process or timer
 	fire_timer = 1.0 # Wait 1s before first attack burst
 	can_despawn = true
+	exp_reward = 80.0
+	
+	# Visual scale - adjusted for the new high-res sprite (was too small at 0.7)
+	scale = Vector2(1.0, 1.0)
+	separation_radius = 45.0
+	separation_weight = 3.5
+	# Apply Elite Outline
+	set_outline(elite_color)
+	super._ready() # Scale HP/EXP here
 	
 	if has_node("HPBar"):
 		$HPBar.max_value = hp
 		$HPBar.value = hp
 		$HPBar.show()
-	
-	# Visual scale - adjusted for the new high-res sprite (was too small at 0.7)
-	scale = Vector2(1.2, 1.2)
-	#modulate = Color(1, 1, 1, 1) # SOLID - No more ghost effect
 	
 func _physics_process(delta: float):
 	super._physics_process(delta)
@@ -59,7 +65,7 @@ func _fire_pattern():
 			var spread = deg_to_rad((i - 2) * 15.0) # -30, -15, 0, 15, 30
 			var dir = base_dir.rotated(spread)
 			# Spawn green bullets
-			BulletManager.spawn_bullet(global_position, dir, 180.0, false, 4.0)
+			BulletManager.spawn_bullet(global_position, dir, 180.0, false, 4.0, 20.0 * damage_multiplier)
 
 func _die():
 	print("EliteScorpion: EXTERMINATED!")
@@ -93,4 +99,5 @@ func _die():
 		get_parent().add_child(pot)
 	
 	# Signal Victory (Counters reset in WorldManager via mark_elite_as_defeated)
+	_grant_exp_to_player()
 	queue_free()

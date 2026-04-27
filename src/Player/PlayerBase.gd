@@ -1,25 +1,38 @@
 extends CharacterBody2D
 class_name PlayerBase
 
-@export var base_speed: float = 100.0
+# --- BASE STATS (Scalable) ---
+@export var move_speed: float = 100.0
+@export var max_hp: float = 150.0
+@export var hp: float = 150.0
+@export var max_stamina: float = 100.0
+@export var stamina: float = 100.0
+@export var max_ammo: float = 20.0
+@export var ammo: float = 20.0
+@export var crit_chance: float = 0.10
+@export var crit_damage: float = 1.5 # 150% damage by default
+
+# --- PROGRESSION STATS ---
+@export var level: int = 1
+@export var exp: float = 0.0
+@export var exp_required: float = 100.0
+
+# --- COMBAT STATS (Scalable) ---
+@export var base_melee_damage: float = 60.0
+@export var base_ranged_damage: float = 25.0
+
+# --- ABILITY CONFIG (DASH/DODGE) ---
+@export var has_dodge_ability: bool = true # Knight/Warrior have it, others might not
 @export var dodge_speed: float = 300.0
 @export var dodge_duration: float = 0.2
+@export var dodge_cost: float = 40.0
 
 var is_dodging: bool = false
 var dodge_timer: float = 0.0
 var dodge_direction: Vector2 = Vector2.ZERO
 
-var stamina: float = 100.0
-var max_stamina: float = 100.0
 var stamina_regen: float = 30.0 # per second
-var dodge_cost: float = 40.0
-
-var ammo: float = 20.0
-var max_ammo: float = 20.0
 var ammo_regen_rate: float = 1.0 # 1 per second
-
-var hp: float = 150.0
-var max_hp: float = 150.0
 var gold: int = 0
 var debug_invulnerable: bool = false
 var iframe_timer: float = 0.0
@@ -28,9 +41,8 @@ var knockback_velocity: Vector2 = Vector2.ZERO
 var knockback_timer: float = 0.0
 var last_chunk_pos: Vector2i = Vector2i(-999, -999)
 
-# Stats
-var crit_chance: float = 0.10
-# Base damage is now ranges, we don't need a single multiplier fixed.
+
+# Node References
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var sword_pivot: Node2D = $SwordPivot
@@ -111,19 +123,60 @@ func heal(amount: float):
 	if StatBus:
 		StatBus.spawn_text.emit(global_position, "+" + str(int(final_amount)), Color.GREEN, false)
 
+func gain_exp(amount: float):
+	exp += amount
+	while exp >= exp_required:
+		exp -= exp_required
+		level_up()
+	
+	StatBus.exp_changed.emit(exp, exp_required)
+	StatBus.spawn_text.emit(global_position, "+" + str(int(amount)) + " XP", Color.DEEP_SKY_BLUE, false)
+
+func level_up():
+	level += 1
+	# Curve: exp_required increases exponentially
+	exp_required = floor(100.0 * pow(level, 1.4))
+	
+	# Basic level-up rewards (Can be expanded)
+	max_hp += 10.0
+	hp = max_hp
+	base_melee_damage += 5.0
+	base_ranged_damage += 2.0
+	
+	StatBus.hp_changed.emit(hp, max_hp)
+	StatBus.leveled_up.emit(level)
+	StatBus.spawn_text.emit(global_position, "LEVEL UP: " + str(level), Color.GOLD, true)
+
+func debug_change_level(delta: int):
+	if delta > 0:
+		level_up()
+	else:
+		if level <= 1: return
+		level -= 1
+		exp_required = floor(100.0 * pow(level, 1.4))
+		max_hp -= 10.0
+		hp = min(hp, max_hp)
+		base_melee_damage -= 5.0
+		base_ranged_damage -= 2.0
+		StatBus.hp_changed.emit(hp, max_hp)
+		StatBus.leveled_up.emit(level)
+		StatBus.exp_changed.emit(exp, exp_required)
+		StatBus.spawn_text.emit(global_position, "LVL DOWN: " + str(level), Color.SILVER, true)
+
+
 func collect_gold(amount: int):
 	gold += amount
 	StatBus.gold_changed.emit(gold)
 	AudioManager.play_pickup()
 
 # Unified Damage Helper
-func get_damage_data(min_dmg: float, max_dmg: float) -> Dictionary:
-	var base = randf_range(min_dmg, max_dmg)
+func get_damage_data(base_val: float, variance: float = 0.1) -> Dictionary:
+	var base = base_val * randf_range(1.0 - variance, 1.0 + variance)
 	var is_crit = randf() < crit_chance
 	var final = base
 	if is_crit:
-		# Random bonus between 10% and 20%
-		final = base * (1.0 + randf_range(0.1, 0.2))
+		final = base * crit_damage
+	final = max(0.1, final)
 	
 	return {
 		"damage": final,
@@ -157,7 +210,7 @@ func _physics_process(delta: float) -> void:
 			is_dodging = false
 	else:
 		var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		velocity = input_dir.normalized() * base_speed
+		velocity = input_dir.normalized() * move_speed
 		
 		# Update Animations
 		if not is_swinging and not is_dodging and not is_blocking:
@@ -173,13 +226,8 @@ func _physics_process(delta: float) -> void:
 			elif velocity.x < -0.1:
 				sprite.flip_h = true
 
-		if Input.is_action_just_pressed("dodge") and input_dir != Vector2.ZERO and (stamina >= dodge_cost or debug_invulnerable):
-			if not debug_invulnerable:
-				stamina -= dodge_cost
-			is_dodging = true
-			dodge_timer = dodge_duration
-			dodge_direction = input_dir.normalized()
-			AudioManager.play_dash()
+		if has_dodge_ability and Input.is_action_just_pressed("dodge") and input_dir != Vector2.ZERO and (stamina >= dodge_cost or debug_invulnerable):
+			_perform_dodge(input_dir)
 			
 	# Apply Knockback if active
 	if knockback_timer > 0:
@@ -202,6 +250,15 @@ func _physics_process(delta: float) -> void:
 	else:
 		modulate.a = 1.0
 		_check_enemy_contact()
+
+func _perform_dodge(direction: Vector2):
+	if not debug_invulnerable:
+		stamina -= dodge_cost
+	is_dodging = true
+	dodge_timer = dodge_duration
+	dodge_direction = direction.normalized()
+	if AudioManager:
+		AudioManager.play_dash()
 
 func _check_enemy_contact():
 	# Simple contact check via slide collisions
@@ -236,6 +293,13 @@ func _unhandled_input(event):
 			if StatBus:
 				StatBus.spawn_text.emit(global_position, msg, Color.YELLOW, true)
 				StatBus.artifact_equipped.emit(debug_invulnerable)
+		
+		# Level Management (only while invulnerable)
+		if debug_invulnerable:
+			if event.keycode == KEY_PLUS or event.keycode == KEY_KP_ADD:
+				debug_change_level(1)
+			elif event.keycode == KEY_MINUS or event.keycode == KEY_KP_SUBTRACT:
+				debug_change_level(-1)
 
 func _swing_sword():
 	is_swinging = true
@@ -290,7 +354,7 @@ func _swing_sword():
 			if body.is_in_group("enemies") and not hit_enemies.has(body):
 				hit_enemies.append(body)
 				
-				var dmg_data = get_damage_data(55.0, 65.0)
+				var dmg_data = get_damage_data(base_melee_damage)
 				
 				if body.has_method("take_damage"):
 					body.take_damage(dmg_data.damage)
@@ -329,6 +393,6 @@ func _shoot():
 		StatBus.ammo_changed.emit(ammo, max_ammo)
 		AudioManager.play_player_shoot()
 		
-		var dmg_data = get_damage_data(23.0, 26.0)
+		var dmg_data = get_damage_data(base_ranged_damage)
 		var final_damage = dmg_data.damage * ranged_damage_multiplier
 		BulletManager.spawn_bullet(global_position, dir, 200.0, true, 2.0, final_damage, null, dmg_data.is_crit)

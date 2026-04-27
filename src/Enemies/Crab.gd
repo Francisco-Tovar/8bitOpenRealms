@@ -1,15 +1,18 @@
-extends "res://src/Enemies/EnemyBase.gd"
+extends EnemyBase
 
 var is_attacking = false
 var attack_cooldown = 1.0
 var attack_timer = 0.0
 
 func _ready():
-	super._ready()
 	speed = 40.0 # Faster than base enemy
 	hp = 50.0
+	max_hp = 50.0
 	fire_rate = 0.5 # We use fire_rate as check frequency for melee
 	stopping_dist = 18.0 # Get closer for melee
+	exp_reward = 10.0
+	
+	super._ready()
 	
 func _physics_process(delta: float):
 	super._physics_process(delta)
@@ -74,7 +77,7 @@ func _perform_melee_attack():
 	
 	# Deal damage if player is still close
 	if player_ref.has_method("take_damage"):
-		var dmg = randf_range(15, 20)
+		var dmg = randf_range(15, 20) * damage_multiplier
 		player_ref.take_damage(dmg, global_position)
 		
 		# Oomph: Apply screenshake via player

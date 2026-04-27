@@ -1,23 +1,29 @@
-extends "res://src/Enemies/EnemyBase.gd"
+extends EnemyBase
 
 var spiral_offset = 0.0
+var elite_color: Color = Color(0, 0.4, 1.0) # Deep Blue
 
 func _ready():
-	super._ready()
 	add_to_group("elites")
 	speed = 25.0 # Elites are heavy/slow
 	hp = 250.0
+	max_hp = 250.0
 	fire_rate = 1.6 # Reduced frequency (30% of original 0.5s)
 	can_despawn = true
+	exp_reward = 75.0
+	
+	# Visual scale
+	scale = Vector2(1.0, 1.0)
+	separation_radius = 40.0
+	separation_weight = 3.0
+	# Apply Elite Outline
+	set_outline(elite_color)
+	super._ready() # Scale HP/EXP here
 	
 	if has_node("HPBar"):
 		$HPBar.max_value = hp
 		$HPBar.value = hp
 		$HPBar.show()
-	
-	# Visual scale
-	scale = Vector2(0.8, 0.8)
-	#modulate = Color(1, 1, 1, 1) # Standard colors
 
 func _physics_process(delta: float):
 	super._physics_process(delta)
@@ -53,7 +59,7 @@ func _fire_pattern():
 		for i in range(8):
 			var angle = (i * PI / 4.0) + spiral_offset
 			var dir = Vector2.RIGHT.rotated(angle)
-			BulletManager.spawn_bullet(global_position, dir, 120.0, false, 5.0)
+			BulletManager.spawn_bullet(global_position, dir, 120.0, false, 5.0, 15.0 * damage_multiplier)
 
 func _die():
 	print("EliteCrab: DEFEATED!")
@@ -70,4 +76,5 @@ func _die():
 		get_parent().add_child(pot)
 	
 	# Signal Victory (Counters reset in WorldManager via mark_elite_as_defeated)
+	_grant_exp_to_player()
 	queue_free()

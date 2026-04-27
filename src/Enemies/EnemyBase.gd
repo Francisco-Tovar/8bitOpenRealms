@@ -1,9 +1,27 @@
 extends CharacterBody2D
+class_name EnemyBase
 
 var speed = 40.0
 var hp = 100.0
+var max_hp = 100.0
 var stopping_dist = 32.0
+var exp_reward: float = 15.0
 var entity_id: String = "" # Used for state persistence
+
+# Progression Stats
+var level: int = 1
+var damage_multiplier: float = 1.0
+# Anti-Stacking Stats
+var separation_radius: float = 28.0
+var separation_weight: float = 2.5
+
+func set_outline(color: Color, width: float = 1.0):
+	if has_node("AnimatedSprite2D"):
+		var mat = ShaderMaterial.new()
+		mat.shader = preload("res://src/Shaders/Outline.gdshader")
+		mat.set_shader_parameter("outline_color", color)
+		mat.set_shader_parameter("width", width)
+		$AnimatedSprite2D.material = mat
 
 signal died(id)
 
@@ -16,8 +34,15 @@ var potion_small = preload("res://src/Items/HealthPotion_Small.tscn")
 var potion_large = preload("res://src/Items/HealthPotion_Large.tscn")
 var gold_coin_scene = preload("res://src/Items/GoldCoin.tscn")
 
+var home_chunk: Vector2i
+var spawn_pos: Vector2
+var is_returning: bool = false
+
 func _ready():
 	add_to_group("enemies")
+	spawn_pos = global_position
+	home_chunk = Vector2i(floor(global_position.x / 256.0), floor(global_position.y / 256.0))
+	
 	if is_inside_tree():
 		var tree = get_tree()
 		if tree:
@@ -25,23 +50,89 @@ func _ready():
 			if players.size() > 0:
 				player_ref = players[0]
 	
+	# Scaling based on level
+	if level > 1:
+		var scale_factor = 1.0 + (level - 1) * 0.2
+		hp *= scale_factor
+		max_hp = hp
+		exp_reward *= (1.0 + (level - 1) * 0.15)
+		damage_multiplier = 1.0 + (level - 1) * 0.15
+		# print("Enemy ", name, " (", entity_id, ") scaled to LVL ", level, " - HP: ", hp)
+	
 	if has_node("HPBar"):
-		$HPBar.hide()
+		var hp_bar = $HPBar
+		hp_bar.hide()
+		
+		_update_hp_bar_visual()
+		
+		# Add Level Label next to HPBar
+		var lvl_label = Label.new()
+		lvl_label.name = "LevelLabel"
+		lvl_label.text = "Lv%d" % level
+		# Smaller font for the small HP bars
+		lvl_label.add_theme_font_size_override("font_size", 8)
+		lvl_label.add_theme_color_override("font_color", Color.WHITE)
+		lvl_label.add_theme_constant_override("outline_size", 2)
+		lvl_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		
+		# Position it to the left of the bar
+		lvl_label.position = Vector2(hp_bar.position.x - 22, hp_bar.position.y - 2)
+		add_child(lvl_label)
+		lvl_label.hide()
+		
+		# Connect visibility to HPBar
+		hp_bar.visibility_changed.connect(func(): lvl_label.visible = hp_bar.visible)
+
+func _update_hp_bar_visual():
+	if not has_node("HPBar"): return
+	
+	# Visual indicator for "Gray" enemies (low EXP reward)
+	var is_weak = player_ref and (player_ref.level - level) >= 5
+	if is_weak:
+		var style_gray = StyleBoxFlat.new()
+		style_gray.bg_color = Color(0.4, 0.4, 0.4) # Solid Gray
+		style_gray.set_border_width_all(1)
+		style_gray.border_color = Color.BLACK
+		$HPBar.add_theme_stylebox_override("fill", style_gray)
+	else:
+		# Reset to default Red style
+		var style_red = StyleBoxFlat.new()
+		style_red.bg_color = Color.RED
+		style_red.set_border_width_all(1)
+		style_red.border_color = Color.BLACK
+		$HPBar.add_theme_stylebox_override("fill", style_red)
 
 func _physics_process(delta: float):
 	if player_ref:
 		var to_player = player_ref.global_position - global_position
 		var dist = to_player.length()
 		
-		# 1. Behavior: Stop if too close to avoid jitter vs player
-		if dist > stopping_dist and dist < 300.0:
-			var target_dir = to_player.normalized()
-			
-			# 2. Separation: Avoid clumping with other enemies
+		# Chunk proximity logic
+		var player_chunk = Vector2i(floor(player_ref.global_position.x / 256.0), floor(player_ref.global_position.y / 256.0))
+		var chunk_diff = (player_chunk - home_chunk).abs()
+		var is_player_nearby = chunk_diff.x <= 1 and chunk_diff.y <= 1
+		var is_player_too_far = chunk_diff.x >= 2 or chunk_diff.y >= 2
+		
+		var move_dir = Vector2.ZERO
+		
+		# Behavior State Machine
+		if is_player_nearby:
+			is_returning = false
+			if dist > stopping_dist:
+				move_dir = to_player.normalized()
+		elif is_player_too_far or is_returning:
+			is_returning = true
+			var to_home = spawn_pos - global_position
+			if to_home.length() > 15.0: # Return to home threshold
+				move_dir = to_home.normalized()
+			else:
+				is_returning = false # Arrived back at base
+		
+		if move_dir != Vector2.ZERO:
+			# Separation: Avoid clumping with other enemies
 			var separation = _get_separation_vector()
-			var move_dir = (target_dir + separation * 1.5).normalized()
-			
-			velocity = velocity.lerp(move_dir * speed, delta * 4.0)
+			var final_dir = (move_dir + separation * separation_weight).normalized()
+			velocity = velocity.lerp(final_dir * speed, delta * 4.0)
 		else:
 			# Brake smoothly
 			velocity = velocity.lerp(Vector2.ZERO, delta * 6.0)
@@ -56,17 +147,28 @@ func _physics_process(delta: float):
 	fire_timer -= delta
 	if fire_timer <= 0:
 		fire_timer = fire_rate
-		_fire_pattern()
+		# Only fire if player is nearby (within 1 chunk radius)
+		var player_chunk = Vector2i(floor(player_ref.global_position.x / 256.0), floor(player_ref.global_position.y / 256.0))
+		var chunk_diff = (player_chunk - home_chunk).abs()
+		if chunk_diff.x <= 1 and chunk_diff.y <= 1:
+			_fire_pattern()
 
 func _get_separation_vector() -> Vector2:
 	var separation = Vector2.ZERO
 	var neighbors = get_tree().get_nodes_in_group("enemies")
 	for enemy in neighbors:
-		if enemy == self: continue
-		var dist = global_position.distance_to(enemy.global_position)
-		if dist < 24.0: # Separation radius
-			var offset = global_position - enemy.global_position
-			separation += offset.normalized() * (24.0 / max(0.1, dist))
+		if enemy == self or not is_instance_valid(enemy): continue
+		
+		var offset = global_position - enemy.global_position
+		var dist = offset.length()
+		
+		if dist < separation_radius:
+			if dist < 1.0:
+				# Strong breakout force if exactly on top
+				separation += Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * 15.0
+			else:
+				# Inverse proportional push
+				separation += offset.normalized() * (separation_radius / dist)
 	return separation
 
 func _fire_pattern():
@@ -83,10 +185,11 @@ func _fire_pattern():
 
 func take_damage(amount: float):
 	hp -= amount
+	print("Combat: ", name, " HIT for ", int(amount), " (HP: ", int(hp), "/", int(max_hp), ")")
 	if has_node("HPBar"):
 		$HPBar.value = hp
-		if hp < 100.0:
-			$HPBar.show()
+		$HPBar.show()
+		_update_hp_bar_visual()
 	if hp <= 0:
 		died.emit(entity_id)
 		_die()
@@ -110,5 +213,19 @@ func _die():
 		var coin = gold_coin_scene.instantiate()
 		coin.global_position = global_position
 		get_parent().add_child(coin)
-		
+	
+	# Grant EXP to player
+	_grant_exp_to_player()
 	queue_free()
+
+func _grant_exp_to_player():
+	if player_ref and player_ref.has_method("gain_exp"):
+		var final_exp = exp_reward
+		
+		# Penalty for low level enemies: -20% per level difference
+		if player_ref.level > level:
+			var diff = player_ref.level - level
+			var penalty = clampf(diff * 0.20, 0.0, 0.95) # Max 95% reduction
+			final_exp *= (1.0 - penalty)
+			
+		player_ref.gain_exp(final_exp)

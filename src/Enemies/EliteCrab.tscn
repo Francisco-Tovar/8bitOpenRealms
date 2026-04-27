@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://pjnwss422t6x"]
+[gd_scene format=3 uid="uid://pjnwss422t6x"]
 
 [ext_resource type="Script" uid="uid://b2mwvjb0osoxx" path="res://src/Enemies/EliteCrab.gd" id="1_elite"]
 [ext_resource type="Texture2D" uid="uid://drf5wq7k225d5" path="res://src/Assets/monsters/crab/001.png" id="2_d1"]
@@ -109,9 +109,9 @@ autoplay = "walk_down"
 
 [node name="HPBar" type="ProgressBar" parent="." unique_id=1021659991]
 offset_left = -10.0
-offset_top = -14.0
+offset_top = -18.0
 offset_right = 10.0
-offset_bottom = -11.0
+offset_bottom = -14.0
 theme_override_styles/fill = SubResource("StyleBoxFlat_elite_hp")
 value = 100.0
 show_percentage = false

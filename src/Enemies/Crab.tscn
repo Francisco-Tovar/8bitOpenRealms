@@ -94,7 +94,7 @@ shadow_color = Color(0, 0, 0, 1)
 shadow_size = 1
 
 [node name="Crab" type="CharacterBody2D" unique_id=337124331 groups=["enemies"]]
-scale = Vector2(0.5, 0.5)
+scale = Vector2(1, 1)
 collision_layer = 4
 collision_mask = 7
 script = ExtResource("1_crab")
@@ -113,7 +113,7 @@ autoplay = "walk_down"
 visible = false
 modulate = Color(1, 1, 1, 0)
 position = Vector2(24, 0)
-scale = Vector2(1.2, 1.2)
+scale = Vector2(1.0, 1.0)
 color = Color(1, 0.45, 0.45, 1)
 polygon = PackedVector2Array(-10, -10, 0, -14, 10, -10, 14, 0, 10, 10, 0, 14, -10, 10, 4, 0)
 

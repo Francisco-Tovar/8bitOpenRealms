@@ -17,7 +17,7 @@ func _ready():
 	# Warrior specific stat adjustment
 	hp = 250.0
 	max_hp = 250.0
-	base_speed = 85.0
+	move_speed = 85.0
 	max_stamina = 120.0
 	stamina = 120.0
 	healing_multiplier = 1.5
@@ -26,12 +26,16 @@ func _ready():
 	ammo_regen_rate = 0.5 # Half speed
 	ranged_damage_multiplier = 1.5
 	
+	# Warrior combat stats
+	base_melee_damage = 70.0
+	base_ranged_damage = 35.0
+	
 	perks = [
 		{ "text": "VETERAN HEAL", "is_class_perk": true }
 	]
 	
 	super._ready()
-	print("Warrior initialized with stats: HP ", hp, ", Speed ", base_speed)
+	print("Warrior initialized with stats: HP ", hp, ", Speed ", move_speed)
 
 func _physics_process(delta: float) -> void:
 	# Exhaustion Timer
@@ -175,8 +179,8 @@ func take_damage(amount: float, source_pos: Vector2 = Vector2.ZERO, should_knock
 func _execute_bash(collider):
 	_bashed_enemies.append(collider)
 	
-	# Determine damage
-	var dmg_data = get_damage_data(35.0, 45.0)
+	# Determine damage: 35.0 base with 45% variance
+	var dmg_data = get_damage_data(35.0, 0.45)
 	
 	if collider.has_method("take_damage"):
 		collider.take_damage(dmg_data.damage)
@@ -254,7 +258,7 @@ func _swing_sword():
 		for body in bodies:
 			if body.is_in_group("enemies") and not hit_enemies.has(body):
 				hit_enemies.append(body)
-				var dmg_data = get_damage_data(65.0, 75.0)
+				var dmg_data = get_damage_data(base_melee_damage)
 				
 				if body.has_method("take_damage"):
 					body.take_damage(dmg_data.damage)
@@ -266,8 +270,6 @@ func _swing_sword():
 				if body.has_method("knockback"):
 					var kb_dir = (body.global_position - global_position).normalized()
 					body.knockback(kb_dir, 180.0)
-					
-				print("Warrior: HIT enemy ", body.name, " for ", dmg_data.damage)
 		
 		await get_tree().process_frame
 		if not is_inside_tree(): return

@@ -10,6 +10,7 @@ var artifact_tween: Tween = null
 var r_press_time: int = 0
 var r_triggered: bool = false
 var hp_label: Label = null
+@onready var progression_label = $ProgressionLabel
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -140,13 +141,38 @@ func _process(_delta):
 			var r_count = WorldManager.session_visited_rooms.size()
 			var elite_info = "ELITE: K%d/%d R%d/%d" % [k_count, WorldManager.ELITE_GOAL_KILLS, r_count, WorldManager.ELITE_GOAL_ROOMS]
 			
+			if progression_label:
+				progression_label.text = "LVL: %d\nEXP: %d/%d" % [p.level, int(p.exp), int(p.exp_required)]
+			
+			# Update Stats Labels
+			var stats_text = [
+				"MAX HP: %d" % int(p.max_hp),
+				"SPEED: %d" % int(p.move_speed),
+				"STAMINA: %d" % int(p.max_stamina),
+				"MELEE DMG: %d" % int(p.base_melee_damage),
+				"RANGED DMG: %d" % int(p.base_ranged_damage),
+				"CRIT: %d%% / x%.1f" % [int(p.crit_chance * 100), p.crit_damage]
+			]
+			
+			for i in range(min(stats_text.size(), 6)):
+				var l = get_node_or_null("perk" + str(i+1))
+				if l:
+					l.text = stats_text[i]
+					# Only set font once or if it's not set
+					if l.get_theme_font("font") != null:
+						l.add_theme_color_override("font_color", Color.BLACK)
+						var calibri = SystemFont.new()
+						calibri.font_names = ["Calibri", "Arial", "sans-serif"]
+						l.add_theme_font_override("font", calibri)
+						l.add_theme_font_size_override("font_size", 16)
+			
 			var flags = ""
 			if WorldManager.is_elite_room_tracked(): flags += "[S]"
 			if WorldManager.chunk_memory.has("elite_encountered"): 
 				flags += "[D]"
 				elite_info = "ELITE: DEFEATED"
 				
-			$CoordLabel.text = "CHUNK: (%d, %d)\n%s %s\n\nEXIT: %s @ %s" % [
+			$CoordLabel.text = "CHUNK: (%d, %d) - %s %s - EXIT: %s @ %s" % [
 				grid_pos.x, grid_pos.y,
 				elite_info,
 				flags,

@@ -108,10 +108,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -242.0
-offset_top = -493.99997
-offset_right = 44.0
-offset_bottom = -441.99994
+offset_left = -245.0
+offset_top = -740.0
+offset_right = 41.0
+offset_bottom = -688.0
 grow_horizontal = 0
 grow_vertical = 0
 scale = Vector2(0.62171954, 0.84000003)
@@ -169,13 +169,29 @@ layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 1488.0
-offset_top = -369.0
-offset_right = 1628.0
-offset_bottom = -339.0
+offset_left = 128.0
+offset_top = -54.0
+offset_right = 268.0
+offset_bottom = -24.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0, 1, 0, 0.7)
 text = "LOC: (0, 0)"
+
+[node name="ProgressionLabel" type="Label" parent="." unique_id=20250428]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 1492.0
+offset_top = -487.0
+offset_right = 1632.0
+offset_bottom = -437.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0, 1, 0, 1)
+theme_override_fonts/font = ExtResource("6_dseg")
+theme_override_font_sizes/font_size = 12
+text = "LVL: 1
+EXP: 0/100"
 
 [node name="PowerButton" type="TextureButton" parent="." unique_id=987654321]
 layout_mode = 1
