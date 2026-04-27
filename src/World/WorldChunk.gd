@@ -161,6 +161,59 @@ func _generate_from_pattern() -> void:
 		pattern = RoomGenerator.generate_random_room()
 		internal_state["saved_pattern"] = pattern
 	
+	# --- NEIGHBOR TILECHECK (Dynamic Sealing) ---
+	if WorldManager:
+		# North Edge (y=0)
+		if WorldManager.active_chunks.has(grid_pos + Vector2i(0, -1)):
+			var n = WorldManager.active_chunks[grid_pos + Vector2i(0, -1)]
+			if n.logical_grid.size() > 15:
+				var need_seal = false
+				for check_x in range(6, 10):
+					if pattern[0][check_x] == "+" and n.logical_grid[15][check_x] == TileType.ROOF: need_seal = true
+					elif pattern[0][check_x] == "O" and (n.logical_grid[15][check_x] == TileType.FLOOR or n.logical_grid[15][check_x] == TileType.ENTRY): need_seal = true
+				if need_seal:
+					for seal_x in range(5, 11):
+						pattern[0] = pattern[0].substr(0, seal_x) + "#" + pattern[0].substr(seal_x + 1)
+						
+		# South Edge (y=15)
+		if WorldManager.active_chunks.has(grid_pos + Vector2i(0, 1)):
+			var n = WorldManager.active_chunks[grid_pos + Vector2i(0, 1)]
+			if n.logical_grid.size() > 0:
+				var need_seal = false
+				for check_x in range(6, 10):
+					if pattern[15][check_x] == "+" and n.logical_grid[0][check_x] == TileType.ROOF: need_seal = true
+					elif pattern[15][check_x] == "O" and (n.logical_grid[0][check_x] == TileType.FLOOR or n.logical_grid[0][check_x] == TileType.ENTRY): need_seal = true
+				if need_seal:
+					for seal_x in range(5, 11):
+						pattern[15] = pattern[15].substr(0, seal_x) + "#" + pattern[15].substr(seal_x + 1)
+						
+		# West Edge (x=0)
+		if WorldManager.active_chunks.has(grid_pos + Vector2i(-1, 0)):
+			var n = WorldManager.active_chunks[grid_pos + Vector2i(-1, 0)]
+			if n.logical_grid.size() > 10:
+				var need_seal = false
+				for check_y in range(6, 10):
+					if pattern[check_y][0] == "+" and n.logical_grid[check_y][15] == TileType.ROOF: need_seal = true
+					elif pattern[check_y][0] == "O" and (n.logical_grid[check_y][15] == TileType.FLOOR or n.logical_grid[check_y][15] == TileType.ENTRY): need_seal = true
+				if need_seal:
+					for seal_y in range(5, 11):
+						pattern[seal_y] = pattern[seal_y].substr(0, 0) + "#" + pattern[seal_y].substr(1)
+						
+		# East Edge (x=15)
+		if WorldManager.active_chunks.has(grid_pos + Vector2i(1, 0)):
+			var n = WorldManager.active_chunks[grid_pos + Vector2i(1, 0)]
+			if n.logical_grid.size() > 10:
+				var need_seal = false
+				for check_y in range(6, 10):
+					if pattern[check_y][15] == "+" and n.logical_grid[check_y][0] == TileType.ROOF: need_seal = true
+					elif pattern[check_y][15] == "O" and (n.logical_grid[check_y][0] == TileType.FLOOR or n.logical_grid[check_y][0] == TileType.ENTRY): need_seal = true
+				if need_seal:
+					for seal_y in range(5, 11):
+						pattern[seal_y] = pattern[seal_y].substr(0, 15) + "#" + pattern[seal_y].substr(16)
+	# --------------------------------------------
+	
+	# --------------------------------------------
+	
 	# Initialize logical grid
 	logical_grid.clear()
 	for y in range(CHUNK_SIZE):
@@ -196,20 +249,20 @@ func _generate_from_pattern() -> void:
 						atlas_coords = ATLAS_FLOOR
 					logical_grid[y][x] = TileType.ENTRY
 				"#":
-					var top_is_floor = (y > 0 and (pattern[y-1][x] == "." or pattern[y-1][x] == "+"))
-					var bottom_is_floor = (y < CHUNK_SIZE - 1 and (pattern[y+1][x] == "." or pattern[y+1][x] == "+"))
-					var left_is_floor = (x > 0 and (pattern[y][x-1] == "." or pattern[y][x-1] == "+"))
-					var right_is_floor = (x < CHUNK_SIZE - 1 and (pattern[y][x+1] == "." or pattern[y][x+1] == "+"))
+					var top_is_floor = _is_floor_at(pattern, x, y - 1)
+					var bottom_is_floor = _is_floor_at(pattern, x, y + 1)
+					var left_is_floor = _is_floor_at(pattern, x - 1, y)
+					var right_is_floor = _is_floor_at(pattern, x + 1, y)
 					
-					var top_is_wall = (y > 0 and pattern[y-1][x] == "#")
-					var bottom_is_wall = (y < CHUNK_SIZE - 1 and pattern[y+1][x] == "#")
-					var left_is_wall = (x > 0 and pattern[y][x-1] == "#")
-					var right_is_wall = (x < CHUNK_SIZE - 1 and pattern[y][x+1] == "#")
+					var top_is_wall = _is_wall_at(pattern, x, y - 1)
+					var bottom_is_wall = _is_wall_at(pattern, x, y + 1)
+					var left_is_wall = _is_wall_at(pattern, x - 1, y)
+					var right_is_wall = _is_wall_at(pattern, x + 1, y)
 					
-					var tl_diag_is_floor = (y > 0 and x > 0 and (pattern[y-1][x-1] == "." or pattern[y-1][x-1] == "+"))
-					var tr_diag_is_floor = (y > 0 and x < CHUNK_SIZE - 1 and (pattern[y-1][x+1] == "." or pattern[y-1][x+1] == "+"))
-					var bl_diag_is_floor = (y < CHUNK_SIZE - 1 and x > 0 and (pattern[y+1][x-1] == "." or pattern[y+1][x-1] == "+"))
-					var br_diag_is_floor = (y < CHUNK_SIZE - 1 and x < CHUNK_SIZE - 1 and (pattern[y+1][x+1] == "." or pattern[y+1][x+1] == "+"))
+					var tl_diag_is_floor = _is_floor_at(pattern, x - 1, y - 1)
+					var tr_diag_is_floor = _is_floor_at(pattern, x + 1, y - 1)
+					var bl_diag_is_floor = _is_floor_at(pattern, x - 1, y + 1)
+					var br_diag_is_floor = _is_floor_at(pattern, x + 1, y + 1)
 					
 					# 1. Outer Corners
 					if top_is_floor and left_is_floor:
@@ -252,6 +305,47 @@ func _generate_from_pattern() -> void:
 				logical_grid[y][x] = TileType.WALL
 				
 			map_layer.set_cell(cell_pos, source_id, atlas_coords)
+
+func _is_floor_at(pattern: Array[String], x: int, y: int) -> bool:
+	if x >= 0 and x < CHUNK_SIZE and y >= 0 and y < CHUNK_SIZE:
+		return pattern[y][x] == "." or pattern[y][x] == "+"
+	
+	# Check Neighbor chunks
+	if not WorldManager: return false
+	var n_pos = grid_pos
+	var nx = x
+	var ny = y
+	if x < 0: n_pos.x -= 1; nx = CHUNK_SIZE - 1
+	elif x >= CHUNK_SIZE: n_pos.x += 1; nx = 0
+	if y < 0: n_pos.y -= 1; ny = CHUNK_SIZE - 1
+	elif y >= CHUNK_SIZE: n_pos.y += 1; ny = 0
+	
+	if WorldManager.active_chunks.has(n_pos):
+		var n = WorldManager.active_chunks[n_pos]
+		if n.logical_grid.size() > ny and n.logical_grid[ny].size() > nx:
+			var n_type = n.logical_grid[ny][nx]
+			return n_type == TileType.FLOOR or n_type == TileType.ENTRY
+	return false
+
+func _is_wall_at(pattern: Array[String], x: int, y: int) -> bool:
+	if x >= 0 and x < CHUNK_SIZE and y >= 0 and y < CHUNK_SIZE:
+		return pattern[y][x] == "#"
+	
+	# Check Neighbor chunks
+	if not WorldManager: return false
+	var n_pos = grid_pos
+	var nx = x
+	var ny = y
+	if x < 0: n_pos.x -= 1; nx = CHUNK_SIZE - 1
+	elif x >= CHUNK_SIZE: n_pos.x += 1; nx = 0
+	if y < 0: n_pos.y -= 1; ny = CHUNK_SIZE - 1
+	elif y >= CHUNK_SIZE: n_pos.y += 1; ny = 0
+	
+	if WorldManager.active_chunks.has(n_pos):
+		var n = WorldManager.active_chunks[n_pos]
+		if n.logical_grid.size() > ny and n.logical_grid[ny].size() > nx:
+			return n.logical_grid[ny][nx] == TileType.WALL
+	return false
 
 func create_boss_wall_pattern(type: String) -> Array[String]:
 	var pattern: Array[String] = []

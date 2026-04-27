@@ -1,5 +1,5 @@
 63f7b34db8d8cdea90c76aacccf841ec
-::res://::1777243594
+::res://::1777315062
 export_presets.cfg::TextFile::-1::1776312499::0::1::::<><><>0<>0<><>::
 ::res://scratch/::1776204109
 ::res://src/::1777258688
@@ -359,7 +359,7 @@ helmet.png::CompressedTexture2D::1754667713894134265::1776196191::1776196618::1:
 shield.png::CompressedTexture2D::5745118435457923071::1776196222::1776196617::1::::<><><>0<>0<>5d4136d8c9b05fa7f0cb0e017ab7af54<>res://.godot/imported/shield.png-587fcb6ee92681eb0176d69f45701a4c.ctex::
 sword.png::CompressedTexture2D::3795752951078430034::1776196258::1776196617::1::::<><><>0<>0<>46a0aee07572ec88911b1fdb5455995c<>res://.godot/imported/sword.png-d74bc2b5a5887a3c7243c126dd3c5951.ctex::
 warrior.png::CompressedTexture2D::4679349675711216052::1776196241::1776196617::1::::<><><>0<>0<>44c3727e8b03df91e5739c444ee583c6<>res://.godot/imported/warrior.png-06422f6416cf5a1e437906b032aa2164.ctex::
-::res://src/Assets/sound/::1777260806
+::res://src/Assets/sound/::1777260845
 dash.wav::AudioStreamWAV::1987999982281437768::1776104450::1776201172::1::::<><><>0<>0<>8958da544e65bc5f31ac6e34f138e283<>res://.godot/imported/dash.wav-7caf69f0ce6d18a0bffe436befe65408.sample::
 enemyHit.wav::AudioStreamWAV::3958070346555506970::1777260783::1777260845::1::::<><><>0<>0<>610ffaf2d31f43ad42dd97c1dc36e848<>res://.godot/imported/enemyHit.wav-82053fc82b2259f39e1158fb1ef8ae40.sample::
 enemyshoot.wav::AudioStreamWAV::2765928756293706088::1776103694::1776201174::1::::<><><>0<>0<>47e63e7d3bd3faca7ae28793b22428c4<>res://.godot/imported/enemyshoot.wav-87113d49054606a069b6af1068030682.sample::
@@ -369,11 +369,11 @@ playershoot.wav::AudioStreamWAV::4876350966409843445::1776103675::1776201181::1:
 potion.wav::AudioStreamWAV::7110654597171470540::1776103739::1776201183::1::::<><><>0<>0<>228f1417efeb5a0b7d34343373a844ce<>res://.godot/imported/potion.wav-3aaf62f2cfbbe0c17a49db425b780999.sample::
 swordswing.wav::AudioStreamWAV::7012057269064257010::1776120329::1776201185::1::::<><><>0<>0<>c8890f8cbed0afe81e05b6d7c52312c0<>res://.godot/imported/swordswing.wav-bbc2e9b101c90a408fdba2674b877001.sample::
 ::res://src/Autoloads/::1776305098
-AudioManager.gd::GDScript::3248542175766731084::1776305098::0::1::::<>Node<><>0<>0<><>::
+AudioManager.gd::GDScript::3248542175766731084::1777261087::0::1::::<>Node<><>0<>0<><>::
 BulletManager.gd::GDScript::710779744142521197::1777259598::0::1::::<>Node2D<><>0<>0<><>::
 StatBus.gd::GDScript::5307042830480249373::1777250938::0::1::::<>Node<><>0<>0<><>::
 ::res://src/Bosses/::1777259626
-Minotaur.gd::GDScript::5487278040912079359::1777260465::0::1::::<>EnemyBase<><>0<>0<><>::
+Minotaur.gd::GDScript::5487278040912079359::1777262524::0::1::::<>EnemyBase<><>0<>0<><>::
 Minotaur.tscn::PackedScene::859596466584634438::1777259626::0::1::::<><><>0<>0<><>::uid://ckgcwx1vkhddv::::res://src/Bosses/Minotaur.gd<>uid://nxgfikkstsxq::::res://src/Assets/monsters/Minotaur/001.png<>uid://c2tp0x5mk4kri::::res://src/Assets/monsters/Minotaur/002.png<>uid://cm6mwvji3s307::::res://src/Assets/monsters/Minotaur/003.png<>uid://c2utr5rr37kll::::res://src/Assets/monsters/Minotaur/004.png<>uid://ldykxikenqw6::::res://src/Assets/monsters/Minotaur/005.png<>uid://cuvtx2440q1dr::::res://src/Assets/monsters/Minotaur/006.png<>uid://dov785hpx87lj::::res://src/Assets/monsters/Minotaur/007.png<>uid://c8t44fhv1aln0::::res://src/Assets/monsters/Minotaur/008.png<>uid://de5wwdwh1rwi4::::res://src/Assets/monsters/Minotaur/009.png<>uid://biqjlsy01aj5q::::res://src/Assets/monsters/Minotaur/010.png<>uid://dhjfyforf1lby::::res://src/Assets/monsters/Minotaur/011.png<>uid://d2cbvbn8t3lcy::::res://src/Assets/monsters/Minotaur/012.png
 ::res://src/Effects/::1776204111
 BloodSplash.gd::GDScript::8356232695759063166::1776122687::0::1::::<>CPUParticles2D<><>0<>0<><>::
@@ -383,11 +383,11 @@ BloodStain.tscn::PackedScene::3188255622331558467::1776123051::0::1::::<><><>0<>
 ::res://src/Enemies/::1777251124
 Crab.gd::GDScript::3917305004829844116::1777254386::0::1::::<>EnemyBase<><>0<>0<><>::
 Crab.tscn::PackedScene::3862081346::1777255230::0::1::::<><><>0<>0<><>::uid://bv2to86fk5ftk::::res://src/Enemies/Crab.gd<>uid://drf5wq7k225d5::::res://src/Assets/monsters/crab/001.png<>uid://boal4tb61v3w3::::res://src/Assets/monsters/crab/002.png<>uid://bmhvaxdhl2g2f::::res://src/Assets/monsters/crab/003.png<>uid://ds6n5ea7mvubl::::res://src/Assets/monsters/crab/004.png<>uid://bdp8ruj0a8t05::::res://src/Assets/monsters/crab/005.png<>uid://cwmdn8rwd6ims::::res://src/Assets/monsters/crab/006.png<>uid://dwl0g2i1osbvh::::res://src/Assets/monsters/crab/007.png<>uid://ckyru047bnh7j::::res://src/Assets/monsters/crab/008.png<>uid://bt6rcelr8ivt2::::res://src/Assets/monsters/crab/009.png<>uid://dhc1b5yf6b8ai::::res://src/Assets/monsters/crab/010.png<>uid://ub8m76a36pvu::::res://src/Assets/monsters/crab/012.png<>uid://dt3vegvb35u2c::::res://src/Assets/monsters/crab/013.png
-EliteCrab.gd::GDScript::4307665745891832237::1777255460::0::1::::<>EnemyBase<><>0<>0<><>::
+EliteCrab.gd::GDScript::4307665745891832237::1777262524::0::1::::<>EnemyBase<><>0<>0<><>::
 EliteCrab.tscn::PackedScene::1072241637310470185::1777251124::0::1::::<><><>0<>0<><>::uid://b2mwvjb0osoxx::::res://src/Enemies/EliteCrab.gd<>uid://drf5wq7k225d5::::res://src/Assets/monsters/crab/001.png<>uid://boal4tb61v3w3::::res://src/Assets/monsters/crab/002.png<>uid://bmhvaxdhl2g2f::::res://src/Assets/monsters/crab/003.png<>uid://ds6n5ea7mvubl::::res://src/Assets/monsters/crab/004.png<>uid://bdp8ruj0a8t05::::res://src/Assets/monsters/crab/005.png<>uid://cwmdn8rwd6ims::::res://src/Assets/monsters/crab/006.png<>uid://dwl0g2i1osbvh::::res://src/Assets/monsters/crab/007.png<>uid://ckyru047bnh7j::::res://src/Assets/monsters/crab/008.png<>uid://bt6rcelr8ivt2::::res://src/Assets/monsters/crab/009.png<>uid://dhc1b5yf6b8ai::::res://src/Assets/monsters/crab/010.png<>uid://ub8m76a36pvu::::res://src/Assets/monsters/crab/012.png<>uid://dt3vegvb35u2c::::res://src/Assets/monsters/crab/013.png
-EliteScorpion.gd::GDScript::8867401936539648536::1777255489::0::1::::<>EnemyBase<><>0<>0<><>::
+EliteScorpion.gd::GDScript::8867401936539648536::1777262524::0::1::::<>EnemyBase<><>0<>0<><>::
 EliteScorpion.tscn::PackedScene::5225319720439284963::1776313622::0::1::::<><><>0<>0<><>::uid://dylo2xni10w53::::res://src/Enemies/EliteScorpion.gd<>uid://d2g2ys7yggfqk::::res://src/Assets/monsters/scorpion/000.png<>uid://73o4cvhp4nqw::::res://src/Assets/monsters/scorpion/001.png<>uid://cw8rtqay2ygmx::::res://src/Assets/monsters/scorpion/002.png<>uid://dulfh3uyvwipe::::res://src/Assets/monsters/scorpion/003.png<>uid://be5r3nebfbtay::::res://src/Assets/monsters/scorpion/004.png<>uid://b7p8c4vpbpm7r::::res://src/Assets/monsters/scorpion/005.png<>uid://dhmikikv5wepv::::res://src/Assets/monsters/scorpion/006.png<>uid://cm1fdcvukgmxt::::res://src/Assets/monsters/scorpion/007.png<>uid://dls7pqptbwvsh::::res://src/Assets/monsters/scorpion/008.png<>uid://0f0kqtrynr7m::::res://src/Assets/monsters/scorpion/009.png<>uid://psm316omjbs1::::res://src/Assets/monsters/scorpion/010.png<>uid://c2y15hle75jn7::::res://src/Assets/monsters/scorpion/011.png
-EnemyBase.gd::GDScript::8543037789358210335::1777260446::0::1::::EnemyBase<>CharacterBody2D<><>0<>0<><>::
+EnemyBase.gd::GDScript::8543037789358210335::1777262524::0::1::::EnemyBase<>CharacterBody2D<><>0<>0<><>::
 EnemyBase.tscn::PackedScene::307857844982281370::1777248804::0::1::::<><><>0<>0<><>::uid://dtykt4m4k5tt4::::res://src/Enemies/EnemyBase.gd
 LootOrb.gd::GDScript::3318678927384862226::1776141310::0::1::::<>Area2D<><>0<>0<><>::
 LootOrb.tscn::PackedScene::693653372169522::1776040743::0::1::::<><><>0<>0<><>::res://src/Enemies/LootOrb.gd<>uid://xmvy8i8x7g7g::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0089.png
@@ -409,7 +409,7 @@ PlayerWarrior.gd::GDScript::643396294902756126::1777254882::0::1::::<>PlayerBase
 Warrior.tscn::PackedScene::1140931935366949117::1776194046::0::1::::<><><>0<>0<><>::res://src/Player/PlayerBase.tscn<>uid://jfwv4jrslp1w::::res://src/Player/PlayerWarrior.gd<>uid://dyijya2d8qe8n::::res://src/Assets/Characters/WARRIOR/IDLE 1.png<>uid://co4ryfsg77mtn::::res://src/Assets/Characters/WARRIOR/IDLE 2.png<>uid://btro1j1bmfg8f::::res://src/Assets/Characters/WARRIOR/IDLE 3.png<>uid://duaqrec67iaxs::::res://src/Assets/Characters/WARRIOR/IDLE 4.png<>uid://cujkjx6r1or2v::::res://src/Assets/Characters/WARRIOR/WALK 1.png<>uid://dwnlspori8upn::::res://src/Assets/Characters/WARRIOR/WALK 2.png<>uid://bn3irf7mm2ds5::::res://src/Assets/Characters/WARRIOR/WALK 3.png<>uid://dowe7y7y1e0b0::::res://src/Assets/Characters/WARRIOR/WALK 4.png<>uid://bsfepmfa8ibrq::::res://src/Assets/Characters/WARRIOR/S ATTACK 1.png<>uid://c3h0hp7ivx6we::::res://src/Assets/Characters/WARRIOR/S ATTACK 2.png<>uid://dlh3rmxuj635p::::res://src/Assets/Characters/WARRIOR/S ATTACK 3.png<>uid://cbvikpaexn5u3::::res://src/Assets/Characters/WARRIOR/S ATTACK 4.png<>uid://kmawad5ws38p::::res://src/Assets/Characters/WARRIOR/S ATTACK 5.png<>uid://g32lxsorvux5::::res://src/Assets/Characters/WARRIOR/SHIELD HIT 1.png<>uid://dxwuegsq3nbrr::::res://src/Assets/Characters/WARRIOR/SHIELD HIT 2.png<>uid://dgc6vfx15vchm::::res://src/Assets/Characters/WARRIOR/SHIELD HIT 3.png<>uid://d0cl80k72anph::::res://src/Assets/Characters/WARRIOR/SHIELD HIT 4.png<>uid://xcpb22dqgna6::::res://src/Assets/Characters/WARRIOR/SHIELD HIT 3b.png<>uid://d3wm7hdx8hial::::res://src/Assets/Characters/WARRIOR/ATTACK 1.png<>uid://dqfc4pw6o54od::::res://src/Assets/Characters/WARRIOR/ATTACK 2.png<>uid://b8t5ct7e74fyf::::res://src/Assets/Characters/WARRIOR/ATTACK 3.png<>res://src/UI/WarriorManual.tscn
 ::res://src/Shaders/::1777258957
 CRT.gdshader::Shader::7454937541397033098::1776037216::0::1::::<><><>0<>0<><>::
-Outline.gdshader::Shader::200155690577889299::1777258957::0::1::::<><><>0<>0<><>::
+Outline.gdshader::Shader::200155690577889299::1777261351::0::1::::<><><>0<>0<><>::
 ::res://src/UI/::1777258957
 CharacterHub.gd::GDScript::2825368891045240764::1776093685::0::1::::<>Control<><>0<>0<><>::
 CharacterHub.tscn::PackedScene::-1::1776140461::0::1::::<><><>0<>0<><>::
@@ -423,11 +423,11 @@ VUMeter.gd::GDScript::5310668165669529523::1776123079::0::1::::<>Control<><>0<>0
 VUMeter.tscn::PackedScene::28880138::1776123069::0::1::::<><><>0<>0<><>::uid://chwr6txf3yki2::::res://src/UI/VUMeter.gd
 WarriorManual.gd::GDScript::6593006985120987897::1776305098::0::1::::<>CanvasLayer<><>0<>0<><>::
 WarriorManual.tscn::PackedScene::3999272046753724606::1776198792::0::1::::<><><>0<>0<><>::uid://c544cutpltiup::::res://src/Assets/questjournal/book/book.png<>uid://b7wyg8s4uoasa::::res://src/Assets/questjournal/illustrations/png/warrior.png<>uid://cn38i5asyrkap::::res://src/Assets/questjournal/illustrations/png/shield.png<>uid://nesdoba5hugp::::res://src/Assets/questjournal/illustrations/png/dagger.png<>uid://bucxq486mfu47::::res://src/Assets/questjournal/illustrations/png/sword.png<>uid://y88ed0ms1imr::::res://src/Assets/questjournal/illustrations/png/helmet.png<>uid://c06x4kh8ds48d::::res://src/UI/WarriorManual.gd
-::res://src/World/::1776310884
+::res://src/World/::1777270297
 BulletRenderer.gd::GDScript::7658251951179896394::1776051182::0::1::::<>Node2D<><>0<>0<><>::
 ExtractionPortal.gd::GDScript::7938038738100880522::1777259513::0::1::::<>Area2D<><>0<>0<><>::
 ExtractionPortal.tscn::PackedScene::-1::1776102308::0::1::::<><><>0<>0<><>::res://src/World/ExtractionPortal.gd<>res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0009_exit.png
-RoomGenerator.gd::GDScript::2968240293373826067::1776131526::0::1::::RoomGenerator<>Node<><>0<>0<><>::
-WorldChunk.gd::GDScript::5630168692354543956::1777258853::0::1::::WorldChunk<>Node2D<><>0<>0<><>::
+RoomGenerator.gd::GDScript::2968240293373826067::1777269829::0::1::::RoomGenerator<>Node<><>0<>0<><>::
+WorldChunk.gd::GDScript::5630168692354543956::1777271171::0::1::::WorldChunk<>Node2D<><>0<>0<><>::
 WorldChunk.tscn::PackedScene::39413085258976::1776045499::0::1::::<><><>0<>0<><>::uid://cmhkb5qtxo2bg::::res://src/World/WorldChunk.gd<>uid://j2nyaarifux0::::res://src/Assets/kenney_tiny-dungeon/Tilemap/tilemap_packed.png
-WorldManager.gd::GDScript::495083563557713047::1777259924::0::1::::<>Node<><>0<>0<><>::
+WorldManager.gd::GDScript::495083563557713047::1777271171::0::1::::<>Node<><>0<>0<><>::

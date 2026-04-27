@@ -143,6 +143,9 @@ func _recalculate_active_chunks() -> void:
 			if chunk_memory.has(pos):
 				chunk.set_state(chunk_memory[pos])
 			
+			# TILING REFRESH: Notify neighbors to update their visuals now that I exist
+			_refresh_neighbor_tiling(pos)
+			
 			# SAFE SPAWN: If this is the start chunk (0,0), find a valid floor for player
 			if pos == Vector2i.ZERO and not first_spawn_done:
 				first_spawn_done = true
@@ -152,6 +155,16 @@ func _recalculate_active_chunks() -> void:
 
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)
+
+func _refresh_neighbor_tiling(pos: Vector2i) -> void:
+	# Tell adjacent chunks to redraw their tiling because a new neighbor just appeared
+	for dir in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var n_pos = pos + dir
+		if active_chunks.has(n_pos):
+			var n_chunk = active_chunks[n_pos]
+			if n_chunk.has_method("_generate_from_pattern"):
+				n_chunk._generate_from_pattern() # Redraw tiles with neighbor awareness
+				n_chunk._generate_collisions()   # Update collisions too just in case
 
 func _teleport_player_to_safe_zone(chunk: WorldChunk):
 	var player = get_tree().get_nodes_in_group("player").front()

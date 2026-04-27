@@ -59,13 +59,13 @@ static func generate_random_room() -> Array[String]:
 			else: # grid[y][x] == "O"
 				# Forced outer wall for double-seal (covers 6..9 corridor + shoulders)
 				if "top" in closed_sides and y == 0 and x >= 5 and x <= 10:
-					row += "#"
+					row += "O"
 				elif "bottom" in closed_sides and y == 15 and x >= 5 and x <= 10:
-					row += "#"
+					row += "O"
 				elif "left" in closed_sides and x == 0 and y >= 5 and y <= 10:
-					row += "#"
+					row += "O"
 				elif "right" in closed_sides and x == 15 and y >= 5 and y <= 10:
-					row += "#"
+					row += "O"
 				else:
 					# Normal wall tracing
 					var neighbor_is_floor = false
