@@ -19,3 +19,4 @@ res://src/Autoloads/BulletManager.gd
 res://src/Bosses/Minotaur.gd
 res://src/World/ExtractionPortal.gd
 res://src/Autoloads/AudioManager.gd
+res://src/World/RoomGenerator.gd
