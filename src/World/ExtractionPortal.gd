@@ -1,6 +1,7 @@
 extends Area2D
 
 func _ready():
+	scale = Vector2(2.0, 2.0)
 	add_to_group("portals")
 	body_entered.connect(_on_body_entered)
 	# Check for people already standing inside on spawn

@@ -1,0 +1,124 @@
+[gd_scene format=3 uid="uid://minotaurboss"]
+
+[ext_resource type="Script" uid="uid://ckgcwx1vkhddv" path="res://src/Bosses/Minotaur.gd" id="1_minotaur"]
+[ext_resource type="Texture2D" uid="uid://nxgfikkstsxq" path="res://src/Assets/monsters/Minotaur/001.png" id="2_d1"]
+[ext_resource type="Texture2D" uid="uid://c2tp0x5mk4kri" path="res://src/Assets/monsters/Minotaur/002.png" id="3_d2"]
+[ext_resource type="Texture2D" uid="uid://cm6mwvji3s307" path="res://src/Assets/monsters/Minotaur/003.png" id="4_d3"]
+[ext_resource type="Texture2D" uid="uid://c2utr5rr37kll" path="res://src/Assets/monsters/Minotaur/004.png" id="5_l1"]
+[ext_resource type="Texture2D" uid="uid://ldykxikenqw6" path="res://src/Assets/monsters/Minotaur/005.png" id="6_l2"]
+[ext_resource type="Texture2D" uid="uid://cuvtx2440q1dr" path="res://src/Assets/monsters/Minotaur/006.png" id="7_l3"]
+[ext_resource type="Texture2D" uid="uid://dov785hpx87lj" path="res://src/Assets/monsters/Minotaur/007.png" id="8_r1"]
+[ext_resource type="Texture2D" uid="uid://c8t44fhv1aln0" path="res://src/Assets/monsters/Minotaur/008.png" id="9_r2"]
+[ext_resource type="Texture2D" uid="uid://de5wwdwh1rwi4" path="res://src/Assets/monsters/Minotaur/009.png" id="10_r3"]
+[ext_resource type="Texture2D" uid="uid://biqjlsy01aj5q" path="res://src/Assets/monsters/Minotaur/010.png" id="11_u1"]
+[ext_resource type="Texture2D" uid="uid://dhjfyforf1lby" path="res://src/Assets/monsters/Minotaur/011.png" id="12_u2"]
+[ext_resource type="Texture2D" uid="uid://d2cbvbn8t3lcy" path="res://src/Assets/monsters/Minotaur/012.png" id="13_u3"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_u04ex"]
+radius = 9.0
+height = 32.0
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_minotaur"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_d1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_d2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_d3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_d2")
+}],
+"loop": true,
+"name": &"walk_down",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_l1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_l2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_l3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_l2")
+}],
+"loop": true,
+"name": &"walk_left",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("8_r1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_r2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_r3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_r2")
+}],
+"loop": true,
+"name": &"walk_right",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("11_u1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_u2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_u3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_u2")
+}],
+"loop": true,
+"name": &"walk_up",
+"speed": 6.0
+}]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_hp"]
+bg_color = Color(1, 0.1, 0.1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+shadow_color = Color(0, 0, 0, 1)
+shadow_size = 1
+
+[node name="Minotaur" type="CharacterBody2D" unique_id=1051462920 groups=["bosses", "enemies"]]
+position = Vector2(1, 0)
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1_minotaur")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1450332498]
+position = Vector2(-1, 7)
+shape = SubResource("CapsuleShape2D_u04ex")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=121234984]
+sprite_frames = SubResource("SpriteFrames_minotaur")
+animation = &"walk_down"
+autoplay = "walk_down"
+
+[node name="HPBar" type="ProgressBar" parent="." unique_id=1581802780]
+offset_left = -20.0
+offset_top = -24.0
+offset_right = 20.0
+offset_bottom = -20.0
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss_hp")
+value = 100.0
+show_percentage = false

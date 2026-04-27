@@ -190,6 +190,11 @@ func take_damage(amount: float):
 		$HPBar.value = hp
 		$HPBar.show()
 		_update_hp_bar_visual()
+	
+	_play_damage_flicker()
+	if AudioManager:
+		AudioManager.play_hit()
+
 	if hp <= 0:
 		died.emit(entity_id)
 		_die()
@@ -229,3 +234,12 @@ func _grant_exp_to_player():
 			final_exp *= (1.0 - penalty)
 			
 		player_ref.gain_exp(final_exp)
+
+func _play_damage_flicker():
+	if has_node("AnimatedSprite2D"):
+		var sprite = $AnimatedSprite2D
+		
+		# Create a tween that will automatically be killed if the node is freed
+		var tween = create_tween()
+		sprite.modulate = Color(5.0, 0.0, 0.0) # Flash bright red
+		tween.tween_property(sprite, "modulate", Color.WHITE, 0.1)

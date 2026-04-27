@@ -9,7 +9,8 @@ var _music_muted: bool = false
 # Preload assets
 var sfx_player_shoot = load("res://src/Assets/sound/playershoot.wav")
 var sfx_enemy_shoot = load("res://src/Assets/sound/enemyshoot.wav")
-var sfx_hit = load("res://src/Assets/sound/hitHurt.wav")
+var sfx_hit = load("res://src/Assets/sound/enemyHit.wav")
+
 var sfx_potion = load("res://src/Assets/sound/potion.wav")
 var sfx_pickup = load("res://src/Assets/sound/pickupCoin.wav")
 var sfx_dash = load("res://src/Assets/sound/dash.wav")
@@ -88,6 +89,9 @@ func play_enemy_shoot():
 func play_hit():
 	var p = _get_idle_player()
 	p.stream = sfx_hit
+	p.volume_db = -8.0 # Lower volume to avoid ear fatigue
+	# Randomize pitch to make it sound "modular" and less repetitive
+	p.pitch_scale = randf_range(0.85, 1.3)
 	p.play()
 
 func play_potion():

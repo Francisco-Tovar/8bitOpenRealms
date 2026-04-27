@@ -13,3 +13,9 @@ res://src/Enemies/EliteScorpion.gd
 res://src/UI/ChassisLayout.tscn
 res://src/Shaders/Outline.gdshader
 res://src/UI/FloatingText.gd
+res://src/World/WorldManager.gd
+res://src/Bosses/Minotaur.tscn
+res://src/Autoloads/BulletManager.gd
+res://src/Bosses/Minotaur.gd
+res://src/World/ExtractionPortal.gd
+res://src/Autoloads/AudioManager.gd

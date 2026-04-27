@@ -24,7 +24,7 @@ const MAX_BLOOD_STAINS = 1000
 
 const ELITE_GOAL_KILLS = 5
 const ELITE_GOAL_ROOMS = 5
-const EXTRACTION_DISTANCE = 40.0
+
 
 const BOSS_AREA_MAP = {
 	Vector2i(0, 0): "TL", Vector2i(1, 0): "TR",
@@ -34,6 +34,8 @@ var world_seed: int = 0
 var is_elite_spawned: bool = false
 var defeated_elites_count: int = 0
 var boss_arena_planned: bool = false
+var boss_defeated: bool = false
+
 
 func _ready():
 	randomize()
@@ -81,7 +83,7 @@ func update_grid(player_pos: Vector2) -> void:
 			session_visited_rooms.append(current_grid_pos)
 			print("WorldManager: Room Discovered: ", current_grid_pos, " | Total Visited: ", session_visited_rooms.size())
 		_recalculate_active_chunks()
-		_check_extraction_eligibility()
+
 
 func _recalculate_active_chunks() -> void:
 	if not is_instance_valid(world_root):
@@ -184,13 +186,7 @@ func _find_world_root():
 	else:
 		print("WorldManager: CRITICAL - WorldRoot not found!")
 
-func _check_extraction_eligibility():
-	if current_grid_pos == Vector2i(-9999, -9999): return
-	
-	# Condition: Distancia total recorrida > 40 chunks
-	var dist = abs(current_grid_pos.x) + abs(current_grid_pos.y)
-	if dist >= EXTRACTION_DISTANCE: # Used constant
-		_spawn_extraction_portal()
+
 
 func _spawn_extraction_portal():
 	if not portal_scene or not world_root: return
@@ -248,6 +244,27 @@ func mark_elite_as_defeated():
 	# El Boss sigue apareciendo tras derrotar 3 elites, sean cuales sean
 	if defeated_elites_count >= 3:
 		_check_boss_arena_spawn()
+
+func mark_boss_as_defeated():
+	boss_defeated = true
+	print("WorldManager: BOSS DEFEATED! Victory sequence initiated.")
+	# Maybe drop a special item or trigger extraction portal directly?
+	_spawn_extraction_portal()
+	
+	if StatBus:
+		StatBus.spawn_text.emit(current_grid_pos * chunk_size + Vector2(128, 128), "VICTORY!", Color.GOLD, true)
+
+func clear_boss_arena_lockdown(arena_id: String):
+	print("WorldManager: CLEARING BOSS ARENA LOCKDOWN for ", arena_id)
+	for p in active_chunks:
+		var chunk = active_chunks[p]
+		if chunk.internal_state.get("arena_id") == arena_id:
+			chunk.elite_active = false
+			chunk.elite_defeated_in_chunk = true
+			chunk.can_despawn = true
+			chunk._generate_from_pattern()
+			chunk._generate_collisions()
+
 
 #func mark_elite_as_defeated():
 	#is_elite_spawned = false

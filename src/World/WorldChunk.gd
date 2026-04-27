@@ -22,6 +22,8 @@ var artifact_scene = preload("res://src/Items/ArtifactItem.tscn")
 var elite_scorpion_scene = preload("res://src/Enemies/EliteScorpion.tscn")
 var elite_crab_scene = preload("res://src/Enemies/EliteCrab.tscn")
 var crab_scene = preload("res://src/Enemies/Crab.tscn")
+var minotaur_scene = preload("res://src/Bosses/Minotaur.tscn")
+
 
 var is_elite_room: bool = false
 var can_despawn: bool = true # Elite rooms set this to false
@@ -402,6 +404,9 @@ func trigger_lockdown(propagate: bool = true):
 		print("WorldChunk: Elite Room sealed around existing enemy.")
 	elif internal_state.get("is_boss_arena", false):
 		print("WorldChunk: Boss Arena sealed. Ready for boss spawn logic.")
+		if internal_state.get("sub_type") == "TL":
+			_spawn_boss()
+
 
 func _spawn_elite():
 	var wr = get_parent()
@@ -427,3 +432,31 @@ func _on_elite_died(_id):
 	
 	_generate_from_pattern()
 	_generate_collisions()
+
+func _spawn_boss():
+	var wr = get_parent()
+	if not wr: return
+	
+	var boss = minotaur_scene.instantiate()
+	# Spawn in the center of the 2x2 arena (boundary of the 4 chunks)
+	boss.global_position = global_position + Vector2(256, 256) 
+	boss.died.connect(_on_boss_died)
+	wr.add_child(boss)
+	print("WorldChunk: BOSS SPAWNED: ", boss.name)
+
+func _on_boss_died(_id):
+	print("WorldChunk: BOSS DEFEATED - Opening Mega-Arena!")
+	if WorldManager:
+		WorldManager.mark_boss_as_defeated()
+	
+	elite_active = false
+	elite_defeated_in_chunk = true
+	can_despawn = true
+	
+	# Open this chunk
+	_generate_from_pattern()
+	_generate_collisions()
+	
+	# Open other chunks in the same arena
+	if internal_state.has("arena_id") and WorldManager:
+		WorldManager.clear_boss_arena_lockdown(internal_state["arena_id"])
