@@ -1,10 +1,2 @@
 res://src/Enemies/EliteCrab.gd
 res://src/Enemies/EliteCrab.tscn
-res://src/Enemies/EliteSpider.gd
-res://src/Enemies/EliteSpider.tscn
-res://src/Enemies/EnemyBase.tscn
-res://src/World/WorldChunk.gd
-res://src/Enemies/EliteScorpion.tscn
-res://src/Enemies/EliteScorpion.gd
-res://src/Enemies/EnemyBase.gd
-res://src/Enemies/EnemyCrab.tscn

@@ -19,7 +19,27 @@ func _ready():
 	scale = Vector2(1.3, 1.3)
 	#modulate = Color(1, 1, 1, 1) # Standard colors
 
+func _physics_process(delta: float):
+	super._physics_process(delta)
+	_update_directional_animation()
+
+func _update_directional_animation():
+	if velocity.length() < 5.0: 
+		if has_node("AnimatedSprite2D"):
+			$AnimatedSprite2D.stop()
+		return
+	
+	var anim = "walk_down"
+	if abs(velocity.x) > abs(velocity.y):
+		anim = "walk_right" if velocity.x > 0 else "walk_left"
+	else:
+		anim = "walk_down" if velocity.y > 0 else "walk_up"
+		
+	if has_node("AnimatedSprite2D") and $AnimatedSprite2D.animation != anim:
+		$AnimatedSprite2D.play(anim)
+
 func _fire_pattern():
+
 	if not player_ref: return
 	
 	var dist = global_position.distance_to(player_ref.global_position)
