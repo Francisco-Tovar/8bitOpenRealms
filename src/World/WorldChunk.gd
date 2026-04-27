@@ -8,6 +8,8 @@ const TILE_SIZE = 16
 ## ATLAS COORDINATES (Verified Stable)
 const ATLAS_ROOF = Vector2i(0, 0)  # tile_0000
 const ATLAS_FLOOR = Vector2i(0, 4) # tile_0048
+const ATLAS_FLOOR_VAR1 = Vector2i(1, 4) # tile_0049
+const ATLAS_FLOOR_VAR2 = Vector2i(6, 3) # tile_0042
 const ATLAS_WALL = Vector2i(4, 3)  # tile_0040
 
 ## PATTERN DICTIONARY (Final 10 Curated Rooms)
@@ -164,10 +166,22 @@ func _generate_from_pattern() -> void:
 			
 			match tile_char:
 				".":
-					atlas_coords = ATLAS_FLOOR
+					var roll = randf()
+					if roll < 0.03:
+						atlas_coords = ATLAS_FLOOR_VAR1
+					elif roll < 0.04: # 3% + 1%
+						atlas_coords = ATLAS_FLOOR_VAR2
+					else:
+						atlas_coords = ATLAS_FLOOR
 					logical_grid[y][x] = TileType.FLOOR
 				"+":
-					atlas_coords = ATLAS_FLOOR
+					var roll = randf()
+					if roll < 0.03:
+						atlas_coords = ATLAS_FLOOR_VAR1
+					elif roll < 0.04:
+						atlas_coords = ATLAS_FLOOR_VAR2
+					else:
+						atlas_coords = ATLAS_FLOOR
 					logical_grid[y][x] = TileType.ENTRY
 				"#":
 					atlas_coords = ATLAS_WALL
