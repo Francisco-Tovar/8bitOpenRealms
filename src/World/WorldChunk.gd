@@ -138,8 +138,6 @@ func _generate_from_pattern() -> void:
 		source_id = ts.get_source_id(0)
 		if source_id == -1: source_id = 0
 		
-	map_layer.clear()
-	
 	var pattern: Array[String] = []
 	
 	if internal_state.get("saved_pattern", []).size() > 0:
@@ -221,6 +219,10 @@ func _generate_from_pattern() -> void:
 		for x in range(CHUNK_SIZE):
 			logical_grid[y].append(TileType.ROOF)
 	
+	# USE STABLE RNG for visual variations so they don't change on refresh
+	var rng = RandomNumberGenerator.new()
+	rng.seed = hash(grid_pos)
+	
 	# Parse ASCII and Set Cells Directly
 	for y in range(CHUNK_SIZE):
 		var row_str = pattern[y]
@@ -230,24 +232,26 @@ func _generate_from_pattern() -> void:
 			var atlas_coords = ATLAS_ROOF
 			
 			match tile_char:
-				".":
-					var roll = randf()
-					if roll < 0.03:
-						atlas_coords = ATLAS_FLOOR_VAR1
-					elif roll < 0.04: # 3% + 1%
-						atlas_coords = ATLAS_FLOOR_VAR2
+				".", "+":
+					logical_grid[y][x] = TileType.FLOOR if tile_char == "." else TileType.ENTRY
+					
+					var is_facade = _is_wall_at(pattern, x, y - 1) and _is_floor_at(pattern, x, y + 1)
+					if is_facade:
+						var f_roll = rng.randf()
+						if f_roll < 0.05:
+							atlas_coords = Vector2i(2, 1) # Alternate brick
+						elif f_roll < 0.06:
+							atlas_coords = Vector2i(4, 2) # Wall with grate
+						else:
+							atlas_coords = Vector2i(4, 3) # Standard brick wall
 					else:
-						atlas_coords = ATLAS_FLOOR
-					logical_grid[y][x] = TileType.FLOOR
-				"+":
-					var roll = randf()
-					if roll < 0.03:
-						atlas_coords = ATLAS_FLOOR_VAR1
-					elif roll < 0.04:
-						atlas_coords = ATLAS_FLOOR_VAR2
-					else:
-						atlas_coords = ATLAS_FLOOR
-					logical_grid[y][x] = TileType.ENTRY
+						var roll = rng.randf()
+						if roll < 0.03:
+							atlas_coords = ATLAS_FLOOR_VAR1
+						elif roll < 0.04:
+							atlas_coords = ATLAS_FLOOR_VAR2
+						else:
+							atlas_coords = ATLAS_FLOOR
 				"#":
 					var top_is_floor = _is_floor_at(pattern, x, y - 1)
 					var bottom_is_floor = _is_floor_at(pattern, x, y + 1)
