@@ -10,6 +10,7 @@ var _music_muted: bool = false
 var sfx_player_shoot = load("res://src/Assets/sound/playershoot.wav")
 var sfx_enemy_shoot = load("res://src/Assets/sound/enemyshoot.wav")
 var sfx_hit = load("res://src/Assets/sound/enemyHit.wav")
+var sfx_box_break = load("res://src/Assets/sound/boxbreak.wav")
 
 var sfx_potion = load("res://src/Assets/sound/potion.wav")
 var sfx_pickup = load("res://src/Assets/sound/pickupCoin.wav")
@@ -123,3 +124,9 @@ func play_sword_swing():
 func play_tactile_clack():
 	# Keep legacy for compatibility but could use pickup sound
 	play_pickup()
+
+func play_box_break():
+	var p = _get_idle_player()
+	p.stream = sfx_box_break
+	p.pitch_scale = randf_range(0.85, 1.15)
+	p.play()

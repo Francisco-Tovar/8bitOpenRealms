@@ -63,9 +63,10 @@ func _physics_process(delta: float) -> void:
 				b.lifespan = 0
 		
 		elif b.is_player_bullet:
-			# Player bullets check vs enemies
-			var enemies = get_tree().get_nodes_in_group("enemies")
-			for enemy in enemies:
+			# Player bullets check vs enemies and destructibles
+			var targets = get_tree().get_nodes_in_group("enemies")
+			targets.append_array(get_tree().get_nodes_in_group("destructible"))
+			for enemy in targets:
 				var hitbox_radius = 12.0
 				if enemy.is_in_group("bosses"):
 					hitbox_radius = 48.0 # Large hitbox for bosses
@@ -79,7 +80,8 @@ func _physics_process(delta: float) -> void:
 							var col = Color.RED if b.is_crit else Color.BLACK
 							var txt = str(int(b.damage)) + ("!" if b.is_crit else "")
 							StatBus.spawn_text.emit(enemy.global_position, txt, col, b.is_crit)
-							StatBus.spawn_blood.emit(enemy.global_position, int(b.damage))
+							if not enemy.is_in_group("destructible"):
+								StatBus.spawn_blood.emit(enemy.global_position, int(b.damage))
 					b.lifespan = 0
 					break
 		

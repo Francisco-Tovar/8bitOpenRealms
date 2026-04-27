@@ -351,7 +351,7 @@ func _swing_sword():
 		if not is_inside_tree(): return
 		var bodies = sword_area.get_overlapping_bodies()
 		for body in bodies:
-			if body.is_in_group("enemies") and not hit_enemies.has(body):
+			if (body.is_in_group("enemies") or body.is_in_group("destructible")) and not hit_enemies.has(body):
 				hit_enemies.append(body)
 				
 				var dmg_data = get_damage_data(base_melee_damage)
@@ -361,7 +361,8 @@ func _swing_sword():
 					apply_screenshake(6.0, 0.15) # Increased shake on hit as requested
 					if StatBus:
 						StatBus.spawn_text.emit(body.global_position, dmg_data.text, dmg_data.color, dmg_data.is_crit)
-						StatBus.spawn_blood.emit(body.global_position, dmg_data.damage)
+						if not body.is_in_group("destructible"):
+							StatBus.spawn_blood.emit(body.global_position, dmg_data.damage)
 						
 				if body.has_method("knockback"):
 					var kb_dir = (body.global_position - global_position).normalized()

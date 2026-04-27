@@ -115,7 +115,7 @@ func _physics_process(delta: float) -> void:
 		if bash_area:
 			var bodies = bash_area.get_overlapping_bodies()
 			for body in bodies:
-				if body.is_in_group("enemies") and not _bashed_enemies.has(body):
+				if (body.is_in_group("enemies") or body.is_in_group("destructible")) and not _bashed_enemies.has(body):
 					_execute_bash(body)
 					
 	else:
@@ -187,7 +187,8 @@ func _execute_bash(collider):
 		apply_screenshake(12.0, 0.2)
 		if StatBus:
 			StatBus.spawn_text.emit(collider.global_position, "BASH!", Color.WHITE, true)
-			StatBus.spawn_blood.emit(collider.global_position, dmg_data.damage)
+			if not collider.is_in_group("destructible"):
+				StatBus.spawn_blood.emit(collider.global_position, dmg_data.damage)
 	
 	if collider.has_method("knockback"):
 		var kb_dir = (collider.global_position - global_position).normalized()
@@ -256,7 +257,7 @@ func _swing_sword():
 	while timer < check_duration:
 		var bodies = sword_area.get_overlapping_bodies()
 		for body in bodies:
-			if body.is_in_group("enemies") and not hit_enemies.has(body):
+			if (body.is_in_group("enemies") or body.is_in_group("destructible")) and not hit_enemies.has(body):
 				hit_enemies.append(body)
 				var dmg_data = get_damage_data(base_melee_damage)
 				
@@ -265,7 +266,8 @@ func _swing_sword():
 					apply_screenshake(7.0, 0.2)
 					if StatBus:
 						StatBus.spawn_text.emit(body.global_position, dmg_data.text, dmg_data.color, dmg_data.is_crit)
-						StatBus.spawn_blood.emit(body.global_position, dmg_data.damage)
+						if not body.is_in_group("destructible"):
+							StatBus.spawn_blood.emit(body.global_position, dmg_data.damage)
 				
 				if body.has_method("knockback"):
 					var kb_dir = (body.global_position - global_position).normalized()
