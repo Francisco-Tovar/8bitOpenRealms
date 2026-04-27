@@ -160,11 +160,12 @@ Sample.png::CompressedTexture2D::316013473078464229::1657054869::1776037338::1::
 Tilesheet.txt::TextFile::-1::1657053480::0::1::::<><><>0<>0<><>::
 ::res://src/Assets/kenney_tiny-dungeon/Tiled/::1776204110
 .metadata.json::JSON::-1::1776115578::0::1::::<><><>0<>0<><>::
-::res://src/Assets/kenney_tiny-dungeon/Tilemap/::1776204110
+::res://src/Assets/kenney_tiny-dungeon/Tilemap/::1777324633
 .metadata.json::JSON::-1::1776115578::0::1::::<><><>0<>0<><>::
-tilemap.png::CompressedTexture2D::6043768192387057875::1657054868::1776037340::1::::<><><>0<>0<>3c34adbb80926207d53a48eac9999369<>res://.godot/imported/tilemap.png-3acac75d210a95a0481240f0d3ac3877.ctex::
-tilemap_packed.png::CompressedTexture2D::688269972844900287::1657054868::1776037340::1::::<><><>0<>0<>80255f5cf627c47ab33fc7d7f0f04898<>res://.godot/imported/tilemap_packed.png-24d26f34ec3e29fccfd7ebd0c155ca6b.ctex::
-::res://src/Assets/kenney_tiny-dungeon/Tiles/::1776204111
+tilemap.png::CompressedTexture2D::6043768192387057875::1777323474::1777323484::1::::<><><>0<>0<>3c34adbb80926207d53a48eac9999369<>res://.godot/imported/tilemap.png-3acac75d210a95a0481240f0d3ac3877.ctex::
+tilemap_packed - Copy.png::CompressedTexture2D::748001751931028529::1657054868::1777325011::1::::<><><>0<>0<>2563515e13c8083ff7543cbbcc61e698<>res://.godot/imported/tilemap_packed - Copy.png-b921e2ff59dc2b4cc6e101f9557e8cef.ctex::
+tilemap_packed.png::CompressedTexture2D::688269972844900287::1777324986::1777325011::1::::<><><>0<>0<>80255f5cf627c47ab33fc7d7f0f04898<>res://.godot/imported/tilemap_packed.png-24d26f34ec3e29fccfd7ebd0c155ca6b.ctex::
+::res://src/Assets/kenney_tiny-dungeon/Tiles/::1777322150
 .metadata.json::JSON::-1::1776188815::0::1::::<><><>0<>0<><>::
 tile_0000.png::CompressedTexture2D::5130670441001473471::1657054867::1776037340::1::::<><><>0<>0<>879647568f6cd618401a2cb060721f09<>res://.godot/imported/tile_0000.png-df40861dcdddb97172d7ca08c4e2609a.ctex::
 tile_0001.png::CompressedTexture2D::4541835699207190692::1657054867::1776037340::1::::<><><>0<>0<>2a39f21825672ac56e6d520db52625d6<>res://.godot/imported/tile_0001.png-5c3bc5257d8dde2942790879f11330d8.ctex::
@@ -218,9 +219,11 @@ tile_0047.png::CompressedTexture2D::4788409994722368014::1657054863::1776037340:
 tile_0048.png::CompressedTexture2D::1159762431024861955::1657054863::1776037340::1::::<><><>0<>0<>3031cbfb659c3fd7e9191b728fdd5d9d<>res://.godot/imported/tile_0048.png-9117c0267352aad3d43707f0efe904ff.ctex::
 tile_0049.png::CompressedTexture2D::7391918389269294257::1657054863::1776037340::1::::<><><>0<>0<>81c2d34e6f09ca8e016a2f4b173ef85c<>res://.godot/imported/tile_0049.png-4f0f7502a9af099d9461912d68cdd233.ctex::
 tile_0050.png::CompressedTexture2D::7328080656365540842::1657054863::1776037340::1::::<><><>0<>0<>06f4ea249fd6fcf6f2479a284f7638d3<>res://.godot/imported/tile_0050.png-405402d2052b1037bb7a90765c220a69.ctex::
+tile_0050v.png::CompressedTexture2D::750568420159334591::1777321956::1777322150::1::::<><><>0<>0<>23d7bbb4ef0354bb4bbe3a8646c06c42<>res://.godot/imported/tile_0050v.png-f703169e5628ccf29936b055bc5c2395.ctex::
 tile_0051.png::CompressedTexture2D::8962553461996582911::1657054863::1776037340::1::::<><><>0<>0<>3bee97ca92dbc1a53c47932a26c17cbc<>res://.godot/imported/tile_0051.png-4739c86df6a0386beb3a35d4f8140630.ctex::
+tile_0051v.png::CompressedTexture2D::4990570592157783561::1777321956::1777322150::1::::<><><>0<>0<>7baa00a90f45205c53363b0aa913cfe6<>res://.godot/imported/tile_0051v.png-56abfbefc25b82413413fa76a9cfcd3a.ctex::
 tile_0052.png::CompressedTexture2D::6295433889450130622::1657054863::1776037340::1::::<><><>0<>0<>2e5a396e2b847292184f83964bf29715<>res://.godot/imported/tile_0052.png-1b579494aeee75063903cb38b5ba278a.ctex::
-tile_0053.png::CompressedTexture2D::173589045565772826::1657054863::1776037340::1::::<><><>0<>0<>a718e20a37008f7e52c779f6a2c3b951<>res://.godot/imported/tile_0053.png-1389a93289b76310549f25f8800b110d.ctex::
+tile_0053.png::CompressedTexture2D::173589045565772826::1777322057::1777322150::1::::<><><>0<>0<>a718e20a37008f7e52c779f6a2c3b951<>res://.godot/imported/tile_0053.png-1389a93289b76310549f25f8800b110d.ctex::
 tile_0054.png::CompressedTexture2D::5100626184489524161::1657054863::1776037340::1::::<><><>0<>0<>6d3071fdf629f36b4f0a8931d9697240<>res://.godot/imported/tile_0054.png-11513ccc35cebd153223a2690d82b350.ctex::
 tile_0055.png::CompressedTexture2D::8167559931876657069::1657054863::1776037340::1::::<><><>0<>0<>a21915aa590bf3a642d4e931938b96ea<>res://.godot/imported/tile_0055.png-88f15876f35c550f22d4802fa24f83a3.ctex::
 tile_0056.png::CompressedTexture2D::4766282511694346126::1657054863::1776037340::1::::<><><>0<>0<>9bcb2794ddfa8f3e3e1e63c77d102eb3<>res://.godot/imported/tile_0056.png-4c90bd8b863c84237c36de7989a68a45.ctex::
@@ -427,7 +430,7 @@ WarriorManual.tscn::PackedScene::3999272046753724606::1776198792::0::1::::<><><>
 BulletRenderer.gd::GDScript::7658251951179896394::1776051182::0::1::::<>Node2D<><>0<>0<><>::
 ExtractionPortal.gd::GDScript::7938038738100880522::1777259513::0::1::::<>Area2D<><>0<>0<><>::
 ExtractionPortal.tscn::PackedScene::-1::1776102308::0::1::::<><><>0<>0<><>::res://src/World/ExtractionPortal.gd<>res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0009_exit.png
-RoomGenerator.gd::GDScript::2968240293373826067::1777269829::0::1::::RoomGenerator<>Node<><>0<>0<><>::
-WorldChunk.gd::GDScript::5630168692354543956::1777271171::0::1::::WorldChunk<>Node2D<><>0<>0<><>::
-WorldChunk.tscn::PackedScene::39413085258976::1776045499::0::1::::<><><>0<>0<><>::uid://cmhkb5qtxo2bg::::res://src/World/WorldChunk.gd<>uid://j2nyaarifux0::::res://src/Assets/kenney_tiny-dungeon/Tilemap/tilemap_packed.png
-WorldManager.gd::GDScript::495083563557713047::1777271171::0::1::::<>Node<><>0<>0<><>::
+RoomGenerator.gd::GDScript::2968240293373826067::1777315405::0::1::::RoomGenerator<>Node<><>0<>0<><>::
+WorldChunk.gd::GDScript::5630168692354543956::1777323668::0::1::::WorldChunk<>Node2D<><>0<>0<><>::
+WorldChunk.tscn::PackedScene::39413085258976::1777324596::0::1::::<><><>0<>0<><>::uid://cmhkb5qtxo2bg::::res://src/World/WorldChunk.gd<>uid://j2nyaarifux0::::res://src/Assets/kenney_tiny-dungeon/Tilemap/tilemap_packed.png
+WorldManager.gd::GDScript::495083563557713047::1777317318::0::1::::<>Node<><>0<>0<><>::

@@ -1,3 +1,4 @@
 res://src/World/RoomGenerator.gd
 res://src/World/WorldChunk.gd
 res://src/World/WorldManager.gd
+res://src/World/WorldChunk.tscn

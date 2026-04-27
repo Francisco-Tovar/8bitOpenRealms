@@ -24,10 +24,22 @@ const ATLAS_WALL_INNER_TR = Vector2i(1, 2)
 const ATLAS_WALL_INNER_BL = Vector2i(3, 0)
 const ATLAS_WALL_INNER_BR = Vector2i(1, 0)
 
+## SHADOWS & FACADES
+const ATLAS_SHADOW = Vector2i(5, 4)
+const ATLAS_SHADOW_PLAIN = Vector2i(2, 4)
+const ATLAS_SHADOW_DETAIL = Vector2i(3, 4)
+const ATLAS_SHADOW_CORNER = Vector2i(4, 4)
+const ATLAS_SHADOW_STD = Vector2i(1, 5)
+const ATLAS_SHADOW_VAR = Vector2i(2, 5)
+const ATLAS_FACADE_L_CORNER = Vector2i(9, 4)
+const ATLAS_FACADE_R_CORNER = Vector2i(11, 4)
+const ATLAS_WALL_ALT_BRICK = Vector2i(2, 1)
+const ATLAS_WALL_GRATE = Vector2i(4, 2)
+
 ## PATTERN DICTIONARY (Final 10 Curated Rooms)
 # Static patterns removed in favor of RoomGenerator.gd algorithm
 
-enum TileType { ROOF, FLOOR, WALL, ENTRY }
+enum TileType { ROOF, FLOOR, WALL, ENTRY, FACADE, SHADOW }
 
 var grid_pos: Vector2i = Vector2i.ZERO
 var map_layer: TileMapLayer
@@ -237,6 +249,7 @@ func _generate_from_pattern() -> void:
 					
 					var is_facade = _is_wall_at(pattern, x, y - 1) and _is_floor_at(pattern, x, y + 1)
 					if is_facade:
+						logical_grid[y][x] = TileType.FACADE
 						# Corner Facade checks
 						var left_is_floor = _is_floor_at(pattern, x - 1, y)
 						var right_is_floor = _is_floor_at(pattern, x + 1, y)
@@ -244,25 +257,69 @@ func _generate_from_pattern() -> void:
 						var tr_diag_is_floor = _is_floor_at(pattern, x + 1, y - 1)
 						
 						if left_is_floor and tl_diag_is_floor:
-							atlas_coords = Vector2i(9, 4) # Facade Left Corner
+							atlas_coords = ATLAS_FACADE_L_CORNER
 						elif right_is_floor and tr_diag_is_floor:
-							atlas_coords = Vector2i(11, 4) # Facade Right Corner
+							atlas_coords = ATLAS_FACADE_R_CORNER
 						else:
 							var f_roll = rng.randf()
 							if f_roll < 0.05:
-								atlas_coords = Vector2i(2, 1) # Alternate brick
+								atlas_coords = ATLAS_WALL_ALT_BRICK
 							elif f_roll < 0.06:
-								atlas_coords = Vector2i(4, 2) # Wall with grate
+								atlas_coords = ATLAS_WALL_GRATE
 							else:
-								atlas_coords = Vector2i(4, 3) # Standard brick wall
+								atlas_coords = ATLAS_WALL
 					else:
-						var roll = rng.randf()
-						if roll < 0.03:
-							atlas_coords = ATLAS_FLOOR_VAR1
-						elif roll < 0.04:
-							atlas_coords = ATLAS_FLOOR_VAR2
+						# --- SHADOW LOGIC ---
+						var north_is_facade = _is_facade_at(pattern, x, y - 1)
+						var east_is_solid = _is_wall_at(pattern, x + 1, y) or _is_facade_at(pattern, x + 1, y)
+						var ne_is_facade = _is_facade_at(pattern, x + 1, y - 1)
+						
+						if north_is_facade:
+							logical_grid[y][x] = TileType.SHADOW
+							# Is it the corner shadow (North is Facade, East is Wall/Facade)?
+							var east_is_wall = _is_wall_at(pattern, x + 1, y) or _is_facade_at(pattern, x + 1, y)
+							var ne_diag_is_wall = _is_wall_at(pattern, x + 1, y - 1) or _is_facade_at(pattern, x + 1, y - 1)
+							
+							if east_is_wall and ne_diag_is_wall:
+								atlas_coords = ATLAS_SHADOW_CORNER
+							else:
+								# Standard horizontal shadow
+								var s_roll = rng.randf()
+								if s_roll < 0.05:
+									atlas_coords = ATLAS_SHADOW_DETAIL
+								else:
+									atlas_coords = ATLAS_SHADOW_PLAIN
+						elif east_is_solid:
+							logical_grid[y][x] = TileType.SHADOW
+							
+							var use_corner = false
+							var is_east_facade = _is_facade_at(pattern, x + 1, y)
+							if not is_east_facade:
+								var se_diag_is_solid = _is_wall_at(pattern, x + 1, y + 1) or _is_facade_at(pattern, x + 1, y + 1)
+								if not se_diag_is_solid:
+									use_corner = true
+									
+							if use_corner:
+								atlas_coords = ATLAS_SHADOW # Bottom shadow corner
+							else:
+								var v_roll = rng.randf()
+								if v_roll < 0.10: # 10% Var
+									atlas_coords = ATLAS_SHADOW_VAR
+								else: # 90% Std
+									atlas_coords = ATLAS_SHADOW_STD
+						elif ne_is_facade:
+							# Diagonal shadow extension for facade corners
+							logical_grid[y][x] = TileType.SHADOW
+							atlas_coords = ATLAS_SHADOW
 						else:
-							atlas_coords = ATLAS_FLOOR
+							logical_grid[y][x] = TileType.FLOOR if tile_char == "." else TileType.ENTRY
+							var roll = rng.randf()
+							if roll < 0.03:
+								atlas_coords = ATLAS_FLOOR_VAR1
+							elif roll < 0.04:
+								atlas_coords = ATLAS_FLOOR_VAR2
+							else:
+								atlas_coords = ATLAS_FLOOR
 				"#":
 					var top_is_floor = _is_floor_at(pattern, x, y - 1)
 					var bottom_is_floor = _is_floor_at(pattern, x, y + 1)
@@ -345,12 +402,13 @@ func _is_floor_at(pattern: Array[String], x: int, y: int) -> bool:
 		var n = WorldManager.active_chunks[n_pos]
 		if n.logical_grid.size() > ny and n.logical_grid[ny].size() > nx:
 			var n_type = n.logical_grid[ny][nx]
-			return n_type == TileType.FLOOR or n_type == TileType.ENTRY
+			# Shadows and Facades are logically floors for wall connections
+			return n_type == TileType.FLOOR or n_type == TileType.ENTRY or n_type == TileType.SHADOW or n_type == TileType.FACADE
 	return false
 
 func _is_wall_at(pattern: Array[String], x: int, y: int) -> bool:
 	if x >= 0 and x < CHUNK_SIZE and y >= 0 and y < CHUNK_SIZE:
-		return pattern[y][x] == "#"
+		return pattern[y][x] == "#" or pattern[y][x] == "O"
 	
 	# Check Neighbor chunks
 	if not WorldManager: return false
@@ -365,7 +423,32 @@ func _is_wall_at(pattern: Array[String], x: int, y: int) -> bool:
 	if WorldManager.active_chunks.has(n_pos):
 		var n = WorldManager.active_chunks[n_pos]
 		if n.logical_grid.size() > ny and n.logical_grid[ny].size() > nx:
-			return n.logical_grid[ny][nx] == TileType.WALL
+			var n_type = n.logical_grid[ny][nx]
+			# Roofs are visually walls. Facades are logically floors.
+			return n_type == TileType.WALL or n_type == TileType.ROOF
+	return false
+
+func _is_facade_at(pattern: Array[String], x: int, y: int) -> bool:
+	if x >= 0 and x < CHUNK_SIZE and y >= 0 and y < CHUNK_SIZE:
+		# A facade is a floor tile with a wall to the north and floor to the south
+		return (pattern[y][x] == "." or pattern[y][x] == "+") and \
+			   _is_wall_at(pattern, x, y - 1) and \
+			   _is_floor_at(pattern, x, y + 1)
+	
+	# Check Neighbor chunks
+	if not WorldManager: return false
+	var n_pos = grid_pos
+	var nx = x
+	var ny = y
+	if x < 0: n_pos.x -= 1; nx = CHUNK_SIZE - 1
+	elif x >= CHUNK_SIZE: n_pos.x += 1; nx = 0
+	if y < 0: n_pos.y -= 1; ny = CHUNK_SIZE - 1
+	elif y >= CHUNK_SIZE: n_pos.y += 1; ny = 0
+	
+	if WorldManager.active_chunks.has(n_pos):
+		var n = WorldManager.active_chunks[n_pos]
+		if n.logical_grid.size() > ny and n.logical_grid[ny].size() > nx:
+			return n.logical_grid[ny][nx] == TileType.FACADE
 	return false
 
 func create_boss_wall_pattern(type: String) -> Array[String]:
@@ -412,12 +495,8 @@ func _generate_collisions():
 		
 		for x in range(CHUNK_SIZE):
 			var type = logical_grid[y][x]
-			var is_solid = (type != TileType.FLOOR and type != TileType.ENTRY)
-			var is_facade = false
-			
-			if not is_solid and pattern.size() > 0:
-				# A facade is floor/entry immediately south of a wall
-				is_facade = _is_wall_at(pattern, x, y - 1) and _is_floor_at(pattern, x, y + 1)
+			var is_solid = (type == TileType.WALL or type == TileType.ROOF)
+			var is_facade = (type == TileType.FACADE)
 			
 			# SOLID COLLISION GROUPING
 			if is_solid:
@@ -548,10 +627,12 @@ func _spawn_enemies():
 	if not crab_scene or grid_pos == Vector2i.ZERO: return
 	
 	var wr = get_parent()
+	var pattern = internal_state.get("saved_pattern", [])
+	
 	for y in range(CHUNK_SIZE):
 		for x in range(CHUNK_SIZE):
 			if logical_grid[y][x] == TileType.FLOOR:
-				# Probabilidad base de spawn de grupo
+				# Base group spawn probability
 				if randf() < 0.006: 
 					var enemy_id = "e_%d_%d_%d_%d" % [grid_pos.x, grid_pos.y, x, y]
 					if WorldManager and WorldManager.session_killed_enemies.has(enemy_id): continue
