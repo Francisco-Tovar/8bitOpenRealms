@@ -116,6 +116,7 @@ func _recalculate_active_chunks() -> void:
 		active_chunks.erase(pos)
 		
 	# Load required chunks
+	var newly_loaded: Array[Vector2i] = []
 	for pos in required_chunks:
 		if not active_chunks.has(pos):
 			var chunk = chunk_scene.instantiate()
@@ -142,16 +143,27 @@ func _recalculate_active_chunks() -> void:
 				chunk.set_state(chunk_memory[pos])
 				
 			chunk.initialize(pos)
-			
-			# TILING REFRESH: Notify neighbors to update their visuals now that I exist
-			_refresh_neighbor_tiling(pos)
+			newly_loaded.append(pos)
 			
 			# SAFE SPAWN: If this is the start chunk (0,0), find a valid floor for player
 			if pos == Vector2i.ZERO and not first_spawn_done:
 				first_spawn_done = true
 				_teleport_player_to_safe_zone(chunk)
-				
-	# FALLBACK: Dedicated Elite Rooms disabled in favor of random elite spawning
+	
+	# BATCHED TILING REFRESH: Collect unique neighbors that need a redraw (once per chunk)
+	if newly_loaded.size() > 0:
+		var needs_refresh: Dictionary = {} # pos -> true (used as a set)
+		for pos in newly_loaded:
+			for dir in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				var n_pos = pos + dir
+				# Only refresh chunks that already existed (not newly loaded ones - they're already fresh)
+				if active_chunks.has(n_pos) and not newly_loaded.has(n_pos):
+					needs_refresh[n_pos] = true
+		
+		for n_pos in needs_refresh.keys():
+			var n_chunk = active_chunks[n_pos]
+			n_chunk._generate_from_pattern()
+			n_chunk._generate_collisions()
 
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)

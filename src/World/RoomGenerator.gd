@@ -1,20 +1,21 @@
 extends Node
 class_name RoomGenerator
 
-static func generate_random_room() -> Array[String]:
+static func generate_random_room(force_all_open: bool = false) -> Array[String]:
 	var grid = []
 	for y in range(16):
 		grid.append([])
 		for x in range(16):
 			grid[y].append("O")
 	
-	# Determine closed exits
+	# Determine closed exits (never close exits on forced-open rooms like spawn)
 	var roll = randf()
 	var closed_count = 0
-	if roll < 0.10:    # 10% probability for 2 closed exits
-		closed_count = 2
-	elif roll < 0.35:  # 25% probability for 1 closed exit
-		closed_count = 1
+	if not force_all_open:
+		if roll < 0.10:    # 10% probability for 2 closed exits
+			closed_count = 2
+		elif roll < 0.35:  # 25% probability for 1 closed exit
+			closed_count = 1
 		
 	var closed_sides = []
 	if closed_count > 0:

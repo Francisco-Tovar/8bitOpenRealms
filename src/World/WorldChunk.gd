@@ -44,9 +44,7 @@ func get_state() -> Dictionary:
 	return internal_state
 
 func set_state(state: Dictionary) -> void:
-	_setup_layer()
-	_setup_physics()
-	
+	# Only restore data here — initialize() handles all generation
 	if state.has("opened_chests"):
 		internal_state["opened_chests"] = state["opened_chests"]
 	if state.has("is_elite_room"):
@@ -59,22 +57,18 @@ func set_state(state: Dictionary) -> void:
 		internal_state["enemies_spawned"] = state["enemies_spawned"]
 	if state.has("saved_pattern"):
 		internal_state["saved_pattern"] = state["saved_pattern"]
-		_generate_from_pattern() # Refresh visuals with saved pattern
-		_generate_collisions()
-	
-	var was_boss_arena = internal_state.get("is_boss_arena", false)
 	if state.has("is_boss_arena"):
 		internal_state["is_boss_arena"] = state["is_boss_arena"]
 	if state.has("sub_type"):
 		internal_state["sub_type"] = state["sub_type"]
 	if state.has("arena_id"):
 		internal_state["arena_id"] = state["arena_id"]
-		
-	# Force redraw if this is a boss arena and we haven't generated the boss pattern yet
-	if internal_state.get("is_boss_arena", false) and not was_boss_arena:
-		internal_state.erase("saved_pattern") # Clear procedural fallback
-		_generate_from_pattern()
-		_generate_collisions()
+	
+	# Boss arena: clear procedural pattern so initialize() generates the boss layout
+	var is_new_boss_arena = internal_state.get("is_boss_arena", false) and not state.get("saved_pattern", []).size() > 0
+	if is_new_boss_arena:
+		internal_state.erase("saved_pattern")
+
 
 func _ready():
 	if not biome:
@@ -203,59 +197,104 @@ func _generate_from_pattern() -> void:
 		pattern = base_pattern.duplicate()
 	else:
 		# Use Procedural Room Generator
-		var base_pattern = RoomGenerator.generate_random_room()
+		# Starting room (0,0) must always have all exits open
+		var is_spawn = (grid_pos == Vector2i.ZERO)
+		var base_pattern = RoomGenerator.generate_random_room(is_spawn)
 		internal_state["saved_pattern"] = base_pattern
 		pattern = base_pattern.duplicate()
 	
 	# --- NEIGHBOR TILECHECK (Dynamic Sealing) ---
 	if WorldManager and not ignore_neighbor_seals:
 		# North Edge (y=0)
-		if WorldManager.active_chunks.has(grid_pos + Vector2i(0, -1)):
-			var n = WorldManager.active_chunks[grid_pos + Vector2i(0, -1)]
+		var north_pos = grid_pos + Vector2i(0, -1)
+		if WorldManager.active_chunks.has(north_pos):
+			var n = WorldManager.active_chunks[north_pos]
 			if n.logical_grid.size() > 15:
-				var need_seal = false
-				for check_x in range(6, 10):
-					if pattern[0][check_x] == "+" and (n.logical_grid[15][check_x] == TileType.ROOF or n.logical_grid[15][check_x] == TileType.WALL): need_seal = true
-					elif (pattern[0][check_x] == "O" or pattern[0][check_x] == "#") and (n.logical_grid[15][check_x] == TileType.FLOOR or n.logical_grid[15][check_x] == TileType.ENTRY): need_seal = true
-				if need_seal:
-					for seal_x in range(5, 11):
-						pattern[0] = pattern[0].substr(0, seal_x) + "#" + pattern[0].substr(seal_x + 1)
+				if north_pos == Vector2i.ZERO:
+					# Force open corridor toward spawn room (border + 2 rows deep)
+					for open_x in range(6, 10):
+						pattern[0] = pattern[0].substr(0, open_x) + "+" + pattern[0].substr(open_x + 1)
+						pattern[1] = pattern[1].substr(0, open_x) + "." + pattern[1].substr(open_x + 1)
+						pattern[2] = pattern[2].substr(0, open_x) + "." + pattern[2].substr(open_x + 1)
+					# Wall flanks for the corridor
+					for flank_y in range(0, 3):
+						pattern[flank_y] = pattern[flank_y].substr(0, 5) + "#" + pattern[flank_y].substr(6)
+						pattern[flank_y] = pattern[flank_y].substr(0, 10) + "#" + pattern[flank_y].substr(11)
+				else:
+					var need_seal = false
+					for check_x in range(6, 10):
+						if pattern[0][check_x] == "+" and (n.logical_grid[15][check_x] == TileType.ROOF or n.logical_grid[15][check_x] == TileType.WALL): need_seal = true
+						elif (pattern[0][check_x] == "O" or pattern[0][check_x] == "#") and (n.logical_grid[15][check_x] == TileType.FLOOR or n.logical_grid[15][check_x] == TileType.ENTRY): need_seal = true
+					if need_seal:
+						for seal_x in range(5, 11):
+							pattern[0] = pattern[0].substr(0, seal_x) + "#" + pattern[0].substr(seal_x + 1)
 						
 		# South Edge (y=15)
-		if WorldManager.active_chunks.has(grid_pos + Vector2i(0, 1)):
-			var n = WorldManager.active_chunks[grid_pos + Vector2i(0, 1)]
+		var south_pos = grid_pos + Vector2i(0, 1)
+		if WorldManager.active_chunks.has(south_pos):
+			var n = WorldManager.active_chunks[south_pos]
 			if n.logical_grid.size() > 0:
-				var need_seal = false
-				for check_x in range(6, 10):
-					if pattern[15][check_x] == "+" and (n.logical_grid[0][check_x] == TileType.ROOF or n.logical_grid[0][check_x] == TileType.WALL): need_seal = true
-					elif (pattern[15][check_x] == "O" or pattern[15][check_x] == "#") and (n.logical_grid[0][check_x] == TileType.FLOOR or n.logical_grid[0][check_x] == TileType.ENTRY): need_seal = true
-				if need_seal:
-					for seal_x in range(5, 11):
-						pattern[15] = pattern[15].substr(0, seal_x) + "#" + pattern[15].substr(seal_x + 1)
+				if south_pos == Vector2i.ZERO:
+					for open_x in range(6, 10):
+						pattern[15] = pattern[15].substr(0, open_x) + "+" + pattern[15].substr(open_x + 1)
+						pattern[14] = pattern[14].substr(0, open_x) + "." + pattern[14].substr(open_x + 1)
+						pattern[13] = pattern[13].substr(0, open_x) + "." + pattern[13].substr(open_x + 1)
+					for flank_y in range(13, 16):
+						pattern[flank_y] = pattern[flank_y].substr(0, 5) + "#" + pattern[flank_y].substr(6)
+						pattern[flank_y] = pattern[flank_y].substr(0, 10) + "#" + pattern[flank_y].substr(11)
+				else:
+					var need_seal = false
+					for check_x in range(6, 10):
+						if pattern[15][check_x] == "+" and (n.logical_grid[0][check_x] == TileType.ROOF or n.logical_grid[0][check_x] == TileType.WALL): need_seal = true
+						elif (pattern[15][check_x] == "O" or pattern[15][check_x] == "#") and (n.logical_grid[0][check_x] == TileType.FLOOR or n.logical_grid[0][check_x] == TileType.ENTRY): need_seal = true
+					if need_seal:
+						for seal_x in range(5, 11):
+							pattern[15] = pattern[15].substr(0, seal_x) + "#" + pattern[15].substr(seal_x + 1)
 						
 		# West Edge (x=0)
-		if WorldManager.active_chunks.has(grid_pos + Vector2i(-1, 0)):
-			var n = WorldManager.active_chunks[grid_pos + Vector2i(-1, 0)]
+		var west_pos = grid_pos + Vector2i(-1, 0)
+		if WorldManager.active_chunks.has(west_pos):
+			var n = WorldManager.active_chunks[west_pos]
 			if n.logical_grid.size() > 10:
-				var need_seal = false
-				for check_y in range(6, 10):
-					if pattern[check_y][0] == "+" and (n.logical_grid[check_y][15] == TileType.ROOF or n.logical_grid[check_y][15] == TileType.WALL): need_seal = true
-					elif (pattern[check_y][0] == "O" or pattern[check_y][0] == "#") and (n.logical_grid[check_y][15] == TileType.FLOOR or n.logical_grid[check_y][15] == TileType.ENTRY): need_seal = true
-				if need_seal:
-					for seal_y in range(5, 11):
-						pattern[seal_y] = pattern[seal_y].substr(0, 0) + "#" + pattern[seal_y].substr(1)
+				if west_pos == Vector2i.ZERO:
+					for open_y in range(6, 10):
+						pattern[open_y] = "+" + pattern[open_y].substr(1)
+						pattern[open_y] = pattern[open_y][0] + "." + pattern[open_y].substr(2)
+						pattern[open_y] = pattern[open_y].substr(0, 2) + "." + pattern[open_y].substr(3)
+					# Wall flanks for the corridor
+					for flank_x in range(0, 3):
+						pattern[5] = pattern[5].substr(0, flank_x) + "#" + pattern[5].substr(flank_x + 1)
+						pattern[10] = pattern[10].substr(0, flank_x) + "#" + pattern[10].substr(flank_x + 1)
+				else:
+					var need_seal = false
+					for check_y in range(6, 10):
+						if pattern[check_y][0] == "+" and (n.logical_grid[check_y][15] == TileType.ROOF or n.logical_grid[check_y][15] == TileType.WALL): need_seal = true
+						elif (pattern[check_y][0] == "O" or pattern[check_y][0] == "#") and (n.logical_grid[check_y][15] == TileType.FLOOR or n.logical_grid[check_y][15] == TileType.ENTRY): need_seal = true
+					if need_seal:
+						for seal_y in range(5, 11):
+							pattern[seal_y] = pattern[seal_y].substr(0, 0) + "#" + pattern[seal_y].substr(1)
 						
 		# East Edge (x=15)
-		if WorldManager.active_chunks.has(grid_pos + Vector2i(1, 0)):
-			var n = WorldManager.active_chunks[grid_pos + Vector2i(1, 0)]
+		var east_pos = grid_pos + Vector2i(1, 0)
+		if WorldManager.active_chunks.has(east_pos):
+			var n = WorldManager.active_chunks[east_pos]
 			if n.logical_grid.size() > 10:
-				var need_seal = false
-				for check_y in range(6, 10):
-					if pattern[check_y][15] == "+" and (n.logical_grid[check_y][0] == TileType.ROOF or n.logical_grid[check_y][0] == TileType.WALL): need_seal = true
-					elif (pattern[check_y][15] == "O" or pattern[check_y][15] == "#") and (n.logical_grid[check_y][0] == TileType.FLOOR or n.logical_grid[check_y][0] == TileType.ENTRY): need_seal = true
-				if need_seal:
-					for seal_y in range(5, 11):
-						pattern[seal_y] = pattern[seal_y].substr(0, 15) + "#" + pattern[seal_y].substr(16)
+				if east_pos == Vector2i.ZERO:
+					for open_y in range(6, 10):
+						pattern[open_y] = pattern[open_y].substr(0, 15) + "+" + pattern[open_y].substr(16)
+						pattern[open_y] = pattern[open_y].substr(0, 14) + "." + pattern[open_y].substr(15)
+						pattern[open_y] = pattern[open_y].substr(0, 13) + "." + pattern[open_y].substr(14)
+					for flank_x in range(13, 16):
+						pattern[5] = pattern[5].substr(0, flank_x) + "#" + pattern[5].substr(flank_x + 1)
+						pattern[10] = pattern[10].substr(0, flank_x) + "#" + pattern[10].substr(flank_x + 1)
+				else:
+					var need_seal = false
+					for check_y in range(6, 10):
+						if pattern[check_y][15] == "+" and (n.logical_grid[check_y][0] == TileType.ROOF or n.logical_grid[check_y][0] == TileType.WALL): need_seal = true
+						elif (pattern[check_y][15] == "O" or pattern[check_y][15] == "#") and (n.logical_grid[check_y][0] == TileType.FLOOR or n.logical_grid[check_y][0] == TileType.ENTRY): need_seal = true
+					if need_seal:
+						for seal_y in range(5, 11):
+							pattern[seal_y] = pattern[seal_y].substr(0, 15) + "#" + pattern[seal_y].substr(16)
 						
 	# --- ELITE LOCKDOWN (Force Sealing) ---
 	if elite_active:

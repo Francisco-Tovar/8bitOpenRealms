@@ -1,3 +1,5 @@
 res://src/World/WorldManager.gd
 res://src/UI/DeathScreen.gd
 res://src/UI/DeathScreen.tscn
+res://src/World/RoomGenerator.gd
+res://src/World/WorldChunk.gd
