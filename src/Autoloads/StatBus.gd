@@ -1,5 +1,7 @@
 extends Node
 
+var selected_character: String = "Warrior"
+
 signal hp_changed(current: float, max_val: float)
 signal stamina_changed(current: float, max_val: float)
 signal ammo_changed(current: float, max_val: float)

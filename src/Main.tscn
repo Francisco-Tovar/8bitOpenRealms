@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://mainscene123"]
 
 [ext_resource type="Shader" uid="uid://dehhy5lrnyyus" path="res://src/Shaders/CRT.gdshader" id="1_crt"]
+[ext_resource type="Script" path="res://src/Main.gd" id="1_main"]
 [ext_resource type="PackedScene" uid="uid://qiw8nrwqbb06" path="res://src/Player/Warrior.tscn" id="2_pl"]
 [ext_resource type="PackedScene" uid="uid://chaslayout1" path="res://src/UI/ChassisLayout.tscn" id="3_ch"]
 [ext_resource type="Script" uid="uid://dhdyj5dxprcfa" path="res://src/World/BulletRenderer.gd" id="4_br"]
@@ -14,6 +15,7 @@ shader_parameter/scanline_strength = 0.3
 shader_parameter/aberration_amount = 1.0
 
 [node name="Main" type="Node" unique_id=1983667654]
+script = ExtResource("1_main")
 
 [node name="Background" type="ColorRect" parent="." unique_id=900372431]
 anchors_preset = 15
@@ -62,8 +64,6 @@ render_target_update_mode = 4
 z_index = 5
 script = ExtResource("4_br")
 
-[node name="Player" parent="GameLayer/TubeContainer/GameViewport/WorldRoot" unique_id=1541270453 instance=ExtResource("2_pl")]
-position = Vector2(240, 180)
 
 [node name="CanvasModulate" type="CanvasModulate" parent="GameLayer/TubeContainer/GameViewport/WorldRoot" unique_id=987654321]
 color = Color(0.05, 0.05, 0.08, 1)

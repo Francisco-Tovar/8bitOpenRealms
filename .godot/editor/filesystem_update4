@@ -16,3 +16,5 @@ res://src/Enemies/EnemyBase.gd
 res://src/Bosses/Minotaur.gd
 res://src/Enemies/EliteCrab.gd
 res://src/Enemies/EliteScorpion.gd
+res://src/Autoloads/StatBus.gd
+res://src/UI/StartScreen.gd
