@@ -1,7 +1,1 @@
-res://src/World/WorldManager.gd
-res://src/UI/DeathScreen.gd
-res://src/UI/DeathScreen.tscn
-res://src/World/RoomGenerator.gd
-res://src/World/WorldChunk.gd
-res://src/Enemies/EnemyBase.gd
-res://src/Player/PlayerBase.gd
+res://src/UI/CharacterSelect.tscn

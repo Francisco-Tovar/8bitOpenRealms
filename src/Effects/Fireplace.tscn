@@ -1,0 +1,47 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://src/Effects/Fireplace.gd" id="1_script"]
+
+[ext_resource type="Texture2D" uid="uid://c1b5t3yqv6qsc" path="res://src/Assets/screens/fireplaceA.png" id="1_f1"]
+[ext_resource type="Texture2D" uid="uid://byk0kbyrdbuip" path="res://src/Assets/screens/fireplaceB.png" id="2_f2"]
+[ext_resource type="Texture2D" uid="uid://d34862yatre23" path="res://src/Assets/screens/fireplaceC.png" id="3_f3"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_fire"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_f1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_f2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_f3")
+}],
+"loop": true,
+"name": &"default",
+"speed": 8.0
+}]
+
+[sub_resource type="Gradient" id="Gradient_fire_glow"]
+offsets = PackedFloat32Array(0, 0.7)
+colors = PackedColorArray(1, 0.45, 0.1, 1, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_fire_glow"]
+gradient = SubResource("Gradient_fire_glow")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+
+[node name="Fireplace" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_fire")
+autoplay = "default"
+frame_progress = 0.286361
+
+[node name="PointLight2D" type="PointLight2D" parent="."]
+color = Color(1, 0.6, 0.2, 1)
+energy = 2.0
+texture = SubResource("GradientTexture2D_fire_glow")
+texture_scale = 10.0
