@@ -50,14 +50,18 @@ func _ready():
 			if players.size() > 0:
 				player_ref = players[0]
 	
-	# Scaling based on level
+	# Exponential Scaling based on level
 	if level > 1:
-		var scale_factor = 1.0 + (level - 1) * 0.2
-		hp *= scale_factor
+		var hp_scale = pow(1.35, level - 1)
+		var dmg_scale = pow(1.25, level - 1)
+		var exp_scale = pow(1.30, level - 1)
+		
+		hp *= hp_scale
 		max_hp = hp
-		exp_reward *= (1.0 + (level - 1) * 0.15)
-		damage_multiplier = 1.0 + (level - 1) * 0.15
-		# print("Enemy ", name, " (", entity_id, ") scaled to LVL ", level, " - HP: ", hp)
+		damage_multiplier = dmg_scale
+		exp_reward *= exp_scale
+		
+		# print("Enemy ", name, " (", entity_id, ") scaled to LVL ", level, " - HP: ", hp, " DMG x", damage_multiplier)
 	
 	if has_node("HPBar"):
 		var hp_bar = $HPBar

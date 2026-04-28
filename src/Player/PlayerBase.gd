@@ -135,13 +135,13 @@ func gain_exp(amount: float):
 func level_up():
 	level += 1
 	# Curve: exp_required increases exponentially
-	exp_required = floor(100.0 * pow(level, 1.35)) # Slightly smoother curve (was 1.4)
+	exp_required = floor(100.0 * pow(level, 1.35))
 	
-	# Basic level-up rewards (Can be expanded)
-	max_hp += 20.0
+	# NEW AGGRESSIVE SCALING
+	max_hp += 40.0
 	hp = max_hp
-	base_melee_damage += 15.0
-	base_ranged_damage += 5.0
+	base_melee_damage += 25.0
+	base_ranged_damage += 10.0
 	
 	StatBus.hp_changed.emit(hp, max_hp)
 	StatBus.leveled_up.emit(level)
