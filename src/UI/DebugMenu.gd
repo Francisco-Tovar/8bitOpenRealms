@@ -4,8 +4,10 @@ extends CanvasLayer
 @onready var god_mode_btn = $Control/Panel/VBoxContainer/GodModeBtn
 @onready var spawn_boss_btn = $Control/Panel/VBoxContainer/SpawnBossBtn
 @onready var light_mode_btn = $Control/Panel/VBoxContainer/LightModeBtn
+@onready var grid_lines_btn = $Control/Panel/VBoxContainer/GridLinesBtn
 
 var full_light_active: bool = false
+var grid_lines_active: bool = false
 var original_modulate_color: Color = Color(0.05, 0.05, 0.08, 1)
 
 func _ready():
@@ -28,6 +30,7 @@ func toggle_menu():
 			god_mode_btn.text = "God Mode: " + ("ON" if god_on else "OFF")
 			
 		light_mode_btn.text = "Full Light: " + ("ON" if full_light_active else "OFF")
+		grid_lines_btn.text = "Grid Lines: " + ("ON" if grid_lines_active else "OFF")
 	else:
 		pass
 
@@ -69,6 +72,20 @@ func _on_light_mode_btn_pressed():
 	var players = get_tree().get_nodes_in_group("player")
 	if players.size() > 0 and StatBus:
 		StatBus.spawn_text.emit(players[0].global_position, "LIGHT: " + ("ON" if full_light_active else "OFF"), Color.YELLOW, true)
+
+func _on_grid_lines_btn_pressed():
+	grid_lines_active = !grid_lines_active
+	grid_lines_btn.text = "Grid Lines: " + ("ON" if grid_lines_active else "OFF")
+	
+	if WorldManager and WorldManager.active_chunks:
+		for p in WorldManager.active_chunks:
+			var chunk = WorldManager.active_chunks[p]
+			if chunk.has_node("GridLineX"): chunk.get_node("GridLineX").visible = grid_lines_active
+			if chunk.has_node("GridLineY"): chunk.get_node("GridLineY").visible = grid_lines_active
+			
+	var players = get_tree().get_nodes_in_group("player")
+	if players.size() > 0 and StatBus:
+		StatBus.spawn_text.emit(players[0].global_position, "GRID: " + ("ON" if grid_lines_active else "OFF"), Color.AQUA, true)
 
 func _on_close_btn_pressed():
 	toggle_menu()

@@ -269,22 +269,33 @@ func mark_boss_as_defeated():
 
 func clear_boss_arena_lockdown(arena_id: String):
 	print("WorldManager: CLEARING BOSS ARENA LOCKDOWN for ", arena_id)
+	
+	var affected_chunks = []
+	
 	for p in active_chunks:
 		var chunk = active_chunks[p]
 		if chunk.internal_state.get("arena_id") == arena_id:
 			chunk.elite_active = false
 			chunk.elite_defeated_in_chunk = true
 			chunk.can_despawn = true
-			chunk._generate_from_pattern()
-			chunk._generate_collisions()
+			affected_chunks.append(chunk)
 			
-			# Force neighbor regeneration to unseal their side of the doors
 			for dir in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
 				if active_chunks.has(p + dir):
 					var n = active_chunks[p + dir]
-					if not n.internal_state.get("is_boss_arena", false):
-						n._generate_from_pattern()
-						n._generate_collisions()
+					if not n.internal_state.get("is_boss_arena", false) and not affected_chunks.has(n):
+						affected_chunks.append(n)
+						
+	# Pass 1: Reset all affected chunks to base patterns WITHOUT neighbor sealing
+	for c in affected_chunks:
+		c.ignore_neighbor_seals = true
+		c._generate_from_pattern()
+		c.ignore_neighbor_seals = false
+		
+	# Pass 2: Re-evaluate neighbor seals and collisions (now that everyone is open)
+	for c in affected_chunks:
+		c._generate_from_pattern()
+		c._generate_collisions()
 
 
 #func mark_elite_as_defeated():

@@ -28,6 +28,7 @@ var is_elite_room: bool = false
 var can_despawn: bool = true # Elite rooms set this to false
 var elite_active: bool = false
 var elite_defeated_in_chunk: bool = false
+var ignore_neighbor_seals: bool = false
 
 # Logical Buffer
 var logical_grid: Array = []
@@ -68,8 +69,8 @@ func _ready():
 	if not biome:
 		biome = Biome.new()
 		
-	if has_node("GridLineX"): $GridLineX.visible = true		
-	if has_node("GridLineY"): $GridLineY.visible = true
+	if has_node("GridLineX"): $GridLineX.visible = false	
+	if has_node("GridLineY"): $GridLineY.visible = false
 
 func _setup_layer():
 	if has_node("TileMapLayer"):
@@ -175,7 +176,7 @@ func _generate_from_pattern() -> void:
 		pattern = base_pattern.duplicate()
 	
 	# --- NEIGHBOR TILECHECK (Dynamic Sealing) ---
-	if WorldManager:
+	if WorldManager and not ignore_neighbor_seals:
 		# North Edge (y=0)
 		if WorldManager.active_chunks.has(grid_pos + Vector2i(0, -1)):
 			var n = WorldManager.active_chunks[grid_pos + Vector2i(0, -1)]

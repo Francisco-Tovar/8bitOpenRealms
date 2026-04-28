@@ -61,6 +61,10 @@ text = "Spawn Boss NOW"
 layout_mode = 2
 text = "Full Light: OFF"
 
+[node name="GridLinesBtn" type="Button" parent="Control/Panel/VBoxContainer"]
+layout_mode = 2
+text = "Grid Lines: OFF"
+
 [node name="HSeparator2" type="HSeparator" parent="Control/Panel/VBoxContainer"]
 layout_mode = 2
 
@@ -71,4 +75,5 @@ text = "Close (F12)"
 [connection signal="pressed" from="Control/Panel/VBoxContainer/GodModeBtn" to="." method="_on_god_mode_btn_pressed"]
 [connection signal="pressed" from="Control/Panel/VBoxContainer/SpawnBossBtn" to="." method="_on_spawn_boss_btn_pressed"]
 [connection signal="pressed" from="Control/Panel/VBoxContainer/LightModeBtn" to="." method="_on_light_mode_btn_pressed"]
+[connection signal="pressed" from="Control/Panel/VBoxContainer/GridLinesBtn" to="." method="_on_grid_lines_btn_pressed"]
 [connection signal="pressed" from="Control/Panel/VBoxContainer/CloseBtn" to="." method="_on_close_btn_pressed"]
