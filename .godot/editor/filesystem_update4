@@ -12,3 +12,7 @@ res://src/World/Torch.tscn
 res://src/World/Torch.gd
 res://src/Autoloads/AudioManager.gd
 res://src/UI/DebugMenu.gd
+res://src/Enemies/EnemyBase.gd
+res://src/Bosses/Minotaur.gd
+res://src/Enemies/EliteCrab.gd
+res://src/Enemies/EliteScorpion.gd

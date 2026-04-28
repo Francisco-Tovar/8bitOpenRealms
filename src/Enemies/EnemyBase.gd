@@ -84,23 +84,41 @@ func _ready():
 		hp_bar.visibility_changed.connect(func(): lvl_label.visible = hp_bar.visible)
 
 func _update_hp_bar_visual():
-	if not has_node("HPBar"): return
+	if not has_node("HPBar") or not player_ref: return
 	
-	# Visual indicator for "Gray" enemies (low EXP reward)
-	var is_weak = player_ref and (player_ref.level - level) >= 5
-	if is_weak:
-		var style_gray = StyleBoxFlat.new()
-		style_gray.bg_color = Color(0.4, 0.4, 0.4) # Solid Gray
-		style_gray.set_border_width_all(1)
-		style_gray.border_color = Color.BLACK
-		$HPBar.add_theme_stylebox_override("fill", style_gray)
+	var lvl_diff = level - player_ref.level
+	var bar_color = Color.RED # Default
+	
+	if lvl_diff <= -3:
+		bar_color = Color.GRAY
+	elif lvl_diff <= -1:
+		bar_color = Color.AQUAMARINE
+	elif lvl_diff == 0:
+		bar_color = Color.WHITE
+	elif lvl_diff <= 2:
+		bar_color = Color.YELLOW
+	elif lvl_diff <= 4:
+		bar_color = Color.ORANGE
 	else:
-		# Reset to default Red style
-		var style_red = StyleBoxFlat.new()
-		style_red.bg_color = Color.RED
-		style_red.set_border_width_all(1)
-		style_red.border_color = Color.BLACK
-		$HPBar.add_theme_stylebox_override("fill", style_red)
+		bar_color = Color.PURPLE
+		
+	# Update Label if exists
+	if has_node("LevelLabel"):
+		$LevelLabel.text = "Lv%d" % level
+		$LevelLabel.add_theme_color_override("font_color", bar_color)
+		
+		# Set Font to Calibri
+		var font = SystemFont.new()
+		font.font_names = PackedStringArray(["Calibri", "Sans-Serif"])
+		$LevelLabel.add_theme_font_override("font", font)
+		$LevelLabel.add_theme_font_size_override("font_size", 10) # Slightly larger for readability
+
+	# Update Bar Style
+	var style = StyleBoxFlat.new()
+	style.bg_color = bar_color
+	style.set_border_width_all(1)
+	style.border_color = Color.BLACK
+	$HPBar.add_theme_stylebox_override("fill", style)
 
 func _physics_process(delta: float):
 	if player_ref:
@@ -139,8 +157,8 @@ func _physics_process(delta: float):
 		
 		move_and_slide()
 		
-		# Cleanup if way too far (Out of active 3x3 + buffer = ~800 pixels)
-		if can_despawn and dist > 800.0:
+		# Cleanup if way too far (Out of active 5x5 area)
+		if can_despawn and dist > 1200.0:
 			queue_free()
 			
 	# Fire pattern Logic
@@ -221,17 +239,61 @@ func _die():
 	
 	# Grant EXP to player
 	_grant_exp_to_player()
+	
+	# Death Explosion Effect (Gory red chunks)
+	_spawn_death_particles()
+	
 	queue_free()
+
+func _spawn_death_particles():
+	var parent = get_parent()
+	if not parent: return
+	
+	var chunks = CPUParticles2D.new()
+	chunks.emitting = false
+	chunks.one_shot = true
+	chunks.amount = 12
+	chunks.lifetime = 0.6
+	chunks.explosiveness = 1.0
+	chunks.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	chunks.emission_sphere_radius = 8.0
+	chunks.spread = 180.0
+	chunks.gravity = Vector2(0, 400)
+	chunks.initial_velocity_min = 80.0
+	chunks.initial_velocity_max = 160.0
+	chunks.scale_amount_min = 2.0
+	chunks.scale_amount_max = 5.0
+	chunks.color = Color("#9e0000") # Blood Red
+	
+	parent.add_child(chunks)
+	chunks.global_position = global_position
+	chunks.emitting = true
+	
+	# Cleanup
+	get_tree().create_timer(1.0).timeout.connect(chunks.queue_free)
+	
+	# Add Screenshake
+	if player_ref and player_ref.has_method("apply_screenshake"):
+		player_ref.apply_screenshake(2.0, 0.1)
 
 func _grant_exp_to_player():
 	if player_ref and player_ref.has_method("gain_exp"):
 		var final_exp = exp_reward
+		var lvl_diff = level - player_ref.level
 		
-		# Penalty for low level enemies: -20% per level difference
-		if player_ref.level > level:
-			var diff = player_ref.level - level
-			var penalty = clampf(diff * 0.20, 0.0, 0.95) # Max 95% reduction
-			final_exp *= (1.0 - penalty)
+		# Proportional Reward Multipliers
+		if lvl_diff <= -3: # Easy Prey
+			final_exp *= 0.1 # 90% reduction
+		elif lvl_diff <= -1: # Decent
+			final_exp *= 0.6 # 40% reduction
+		elif lvl_diff == 0: # Even Match
+			final_exp *= 1.0
+		elif lvl_diff <= 2: # Tough
+			final_exp *= 1.5 # 50% bonus
+		elif lvl_diff <= 4: # Very Tough
+			final_exp *= 2.5 # 150% bonus
+		else: # Impossible
+			final_exp *= 5.0 # 400% bonus
 			
 		player_ref.gain_exp(final_exp)
 

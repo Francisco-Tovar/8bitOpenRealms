@@ -18,8 +18,8 @@ class_name PlayerBase
 @export var exp_required: float = 100.0
 
 # --- COMBAT STATS (Scalable) ---
-@export var base_melee_damage: float = 60.0
-@export var base_ranged_damage: float = 25.0
+@export var base_melee_damage: float = 35.0
+@export var base_ranged_damage: float = 20.0
 
 # --- ABILITY CONFIG (DASH/DODGE) ---
 @export var has_dodge_ability: bool = true # Knight/Warrior have it, others might not
@@ -135,13 +135,13 @@ func gain_exp(amount: float):
 func level_up():
 	level += 1
 	# Curve: exp_required increases exponentially
-	exp_required = floor(100.0 * pow(level, 1.4))
+	exp_required = floor(100.0 * pow(level, 1.35)) # Slightly smoother curve (was 1.4)
 	
 	# Basic level-up rewards (Can be expanded)
-	max_hp += 10.0
+	max_hp += 20.0
 	hp = max_hp
-	base_melee_damage += 5.0
-	base_ranged_damage += 2.0
+	base_melee_damage += 15.0
+	base_ranged_damage += 5.0
 	
 	StatBus.hp_changed.emit(hp, max_hp)
 	StatBus.leveled_up.emit(level)

@@ -100,4 +100,38 @@ func _die():
 	
 	# Signal Victory (Counters reset in WorldManager via mark_elite_as_defeated)
 	_grant_exp_to_player()
+	
+	# Elite Death Explosion
+	_spawn_death_particles()
+	
 	queue_free()
+
+# Override for more gore than normal enemies
+func _spawn_death_particles():
+	var parent = get_parent()
+	if not parent: return
+	
+	var chunks = CPUParticles2D.new()
+	chunks.emitting = false
+	chunks.one_shot = true
+	chunks.amount = 25 # More than normal enemies (12)
+	chunks.lifetime = 0.8
+	chunks.explosiveness = 1.0
+	chunks.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	chunks.emission_sphere_radius = 12.0
+	chunks.spread = 180.0
+	chunks.gravity = Vector2(0, 450)
+	chunks.initial_velocity_min = 100.0
+	chunks.initial_velocity_max = 200.0
+	chunks.scale_amount_min = 3.0
+	chunks.scale_amount_max = 6.0
+	chunks.color = Color("#a10000")
+	
+	parent.add_child(chunks)
+	chunks.global_position = global_position
+	chunks.emitting = true
+	get_tree().create_timer(1.2).timeout.connect(chunks.queue_free)
+	
+	# Elite Screenshake
+	if player_ref and player_ref.has_method("apply_screenshake"):
+		player_ref.apply_screenshake(4.0, 0.15)

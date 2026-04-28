@@ -107,4 +107,39 @@ func _die():
 	if StatBus:
 		StatBus.spawn_text.emit(global_position, "BOSS SLAIN!", Color.GOLD, true)
 		
+	# Massive Gory Explosion
+	_spawn_death_particles()
+	
 	queue_free()
+
+# Override for a bigger explosion
+func _spawn_death_particles():
+	var parent = get_parent()
+	if not parent: return
+	
+	var chunks = CPUParticles2D.new()
+	chunks.emitting = false
+	chunks.one_shot = true
+	chunks.amount = 40 # Much more gore for a boss
+	chunks.lifetime = 1.0
+	chunks.explosiveness = 1.0
+	chunks.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	chunks.emission_sphere_radius = 20.0
+	chunks.spread = 180.0
+	chunks.gravity = Vector2(0, 500)
+	chunks.initial_velocity_min = 120.0
+	chunks.initial_velocity_max = 250.0
+	chunks.scale_amount_min = 4.0
+	chunks.scale_amount_max = 8.0
+	chunks.color = Color("#7a0000") # Darker, more visceral red
+	
+	parent.add_child(chunks)
+	chunks.global_position = global_position
+	chunks.emitting = true
+	
+	# Cleanup
+	get_tree().create_timer(1.5).timeout.connect(chunks.queue_free)
+	
+	# BOSS Screenshake (Massive)
+	if player_ref and player_ref.has_method("apply_screenshake"):
+		player_ref.apply_screenshake(8.0, 0.4)

@@ -91,9 +91,9 @@ func _recalculate_active_chunks() -> void:
 		
 	var required_chunks = []
 	
-	# 3x3 required chunks
-	for x in range(-1, 2):
-		for y in range(-1, 2):
+	# 5x5 required chunks (Radius 2)
+	for x in range(-2, 3):
+		for y in range(-2, 3):
 			required_chunks.append(current_grid_pos + Vector2i(x, y))
 			
 	# Unload chunks that are not in the 3x3
@@ -135,13 +135,13 @@ func _recalculate_active_chunks() -> void:
 				print("WorldManager: ELITE ARENA DESIGNATED! (Legacy Support) | Pos: ", pos)
 			
 			world_root.add_child(chunk)
-			chunk.initialize(pos)
-			
 			active_chunks[pos] = chunk
 			
-			# PERSISTENCE: Apply state if it exists
+			# PERSISTENCE: Apply state BEFORE initialization
 			if chunk_memory.has(pos):
 				chunk.set_state(chunk_memory[pos])
+				
+			chunk.initialize(pos)
 			
 			# TILING REFRESH: Notify neighbors to update their visuals now that I exist
 			_refresh_neighbor_tiling(pos)

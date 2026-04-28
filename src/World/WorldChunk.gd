@@ -32,7 +32,11 @@ var ignore_neighbor_seals: bool = false
 
 # Logical Buffer
 var logical_grid: Array = []
-var internal_state: Dictionary = { "opened_chests": [] }
+var internal_state: Dictionary = { 
+	"opened_chests": [], 
+	"broken_decorations": [],
+	"enemies_spawned": false
+}
 
 func get_state() -> Dictionary:
 	internal_state["is_elite_room"] = is_elite_room
@@ -40,12 +44,19 @@ func get_state() -> Dictionary:
 	return internal_state
 
 func set_state(state: Dictionary) -> void:
+	_setup_layer()
+	_setup_physics()
+	
 	if state.has("opened_chests"):
 		internal_state["opened_chests"] = state["opened_chests"]
 	if state.has("is_elite_room"):
 		is_elite_room = state["is_elite_room"]
 	if state.has("elite_defeated_in_chunk"):
 		elite_defeated_in_chunk = state["elite_defeated_in_chunk"]
+	if state.has("broken_decorations"):
+		internal_state["broken_decorations"] = state["broken_decorations"]
+	if state.has("enemies_spawned"):
+		internal_state["enemies_spawned"] = state["enemies_spawned"]
 	if state.has("saved_pattern"):
 		internal_state["saved_pattern"] = state["saved_pattern"]
 		_generate_from_pattern() # Refresh visuals with saved pattern
@@ -127,15 +138,31 @@ func _spawn_decorations() -> void:
 	for y in range(1, CHUNK_SIZE - 1):
 		for x in range(1, CHUNK_SIZE - 1):
 			if logical_grid[y][x] == TileType.FLOOR:
-				if rng.randf() < 0.01:
-					var obj = breakable_scene.instantiate()
-					obj.position = Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
-					add_child(obj)
+				var deco_id = "deco_%d_%d" % [x, y]
+				if not internal_state["broken_decorations"].has(deco_id):
+					if rng.randf() < 0.01:
+						var obj = breakable_scene.instantiate()
+						obj.position = Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
+						add_child(obj)
+						# Connect to know when it's broken
+						if obj.has_signal("broken"):
+							obj.broken.connect(func(): _on_decoration_broken(deco_id))
+						elif obj.has_signal("tree_exited"):
+							obj.tree_exited.connect(func(): _on_decoration_broken(deco_id))
 					
 	# Spawn torches on walls and facades (approx 5-10% chance)
+	var torch_positions = []
 	for y in range(1, CHUNK_SIZE - 1):
 		for x in range(1, CHUNK_SIZE - 1):
 			var tile = logical_grid[y][x]
+			var can_place_torch = true
+			for t_pos in torch_positions:
+				if t_pos.y == y and abs(t_pos.x - x) < 3:
+					can_place_torch = false
+					break
+			
+			if not can_place_torch: continue
+
 			if tile == TileType.WALL:
 				# Check if there is floor below (north wall)
 				if y + 1 < CHUNK_SIZE and logical_grid[y+1][x] == TileType.FLOOR:
@@ -143,13 +170,18 @@ func _spawn_decorations() -> void:
 						var torch = torch_scene.instantiate()
 						torch.position = Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
 						add_child(torch)
+						torch_positions.append(Vector2i(x, y))
 			elif tile == TileType.FACADE:
 				# Spawn on facades with 10% chance
 				if rng.randf() < 0.10:
 					var torch = torch_scene.instantiate()
-					# On facades, maybe position them slightly higher?
 					torch.position = Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
 					add_child(torch)
+					torch_positions.append(Vector2i(x, y))
+
+func _on_decoration_broken(id: String):
+	if not internal_state["broken_decorations"].has(id):
+		internal_state["broken_decorations"].append(id)
 
 func _generate_from_pattern() -> void:
 	if biome and biome.tileset:
@@ -250,8 +282,8 @@ func _generate_from_pattern() -> void:
 			logical_grid[y].append(TileType.ROOF)
 	
 	# USE STABLE RNG for visual variations so they don't change on refresh
+	var base_seed = hash(grid_pos)
 	var rng = RandomNumberGenerator.new()
-	rng.seed = hash(grid_pos)
 	
 	# Parse ASCII and Set Cells Directly
 	for y in range(CHUNK_SIZE):
@@ -259,6 +291,10 @@ func _generate_from_pattern() -> void:
 		for x in range(CHUNK_SIZE):
 			var tile_char = row_str[x]
 			var cell_pos = Vector2i(x, y)
+			
+			# SEED RNG specifically for this tile to prevent sequence shifting
+			rng.seed = base_seed + (y * CHUNK_SIZE + x)
+			
 			var atlas_coords = biome.get_tile_for_character(self, pattern, logical_grid, x, y, tile_char, rng)
 			map_layer.set_cell(cell_pos, source_id, atlas_coords)
 
@@ -501,6 +537,9 @@ func find_closest_floor_pos(target_global: Vector2) -> Vector2:
 					#wr.add_child(e)
 func _spawn_enemies():
 	if not crab_scene or grid_pos == Vector2i.ZERO: return
+	if internal_state.get("enemies_spawned", false): return
+	
+	internal_state["enemies_spawned"] = true
 	
 	var wr = get_parent()
 	var pattern = internal_state.get("saved_pattern", [])
@@ -517,15 +556,15 @@ func _spawn_enemies():
 					var e
 					
 					if roll < 0.12: # 12% Elite (Roaming only, no lockdown)
-						e = _create_elite_instance()
+						e = Instantiate.EliteScorpion() if randf() < 0.5 else Instantiate.EliteCrab()
 					else: # 88% Crab (Melee) - Replaces normal enemy
-						e = crab_scene.instantiate()
-						e.died.connect(_on_enemy_died)
+						e = Instantiate.Crab()
+					
+					e.died.connect(_on_enemy_died)
 
 					e.entity_id = enemy_id
 					
 					# Level calculation based on distance from 0,0
-					# Level 1 + 1 level per 5 chunks of distance
 					var dist_from_origin = grid_pos.length()
 					e.level = 1 + int(floor(dist_from_origin / 5.0))
 					
@@ -534,11 +573,7 @@ func _spawn_enemies():
 					e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8) + spawn_offset
 					wr.add_child(e)
 
-func _create_elite_instance() -> Node:
-	var chosen = elite_scorpion_scene if randf() < 0.5 else elite_crab_scene
-	var e = chosen.instantiate()
-	e.died.connect(_on_elite_died)
-	return e
+# func _create_elite_instance() no longer needed, replaced by Instantiate singleton
 
 func _on_enemy_died(id: String):
 	if WorldManager:
@@ -601,7 +636,7 @@ func _spawn_boss():
 	var wr = get_parent()
 	if not wr: return
 	
-	var boss = minotaur_scene.instantiate()
+	var boss = Instantiate.Minotaur(10)
 	# Spawn in the center of the 2x2 arena (boundary of the 4 chunks)
 	boss.global_position = global_position + Vector2(256, 256) 
 	boss.died.connect(_on_boss_died)
