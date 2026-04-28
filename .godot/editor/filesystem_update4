@@ -11,3 +11,4 @@ res://src/World/BreakableObject.tscn
 res://src/World/Torch.tscn
 res://src/World/Torch.gd
 res://src/Autoloads/AudioManager.gd
+res://src/UI/DebugMenu.gd

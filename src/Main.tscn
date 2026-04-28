@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://chaslayout1" path="res://src/UI/ChassisLayout.tscn" id="3_ch"]
 [ext_resource type="Script" uid="uid://dhdyj5dxprcfa" path="res://src/World/BulletRenderer.gd" id="4_br"]
 [ext_resource type="PackedScene" uid="uid://bw8joq2wfucyw" path="res://src/UI/WarriorManual.tscn" id="5_wm"]
+[ext_resource type="PackedScene" uid="uid://debugmenu123" path="res://src/UI/DebugMenu.tscn" id="6_dm"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("1_crt")
@@ -26,6 +27,9 @@ color = Color(0, 0, 0, 1)
 layer = 2
 
 [node name="ChassisLayout" parent="UILayer" unique_id=1549521683 instance=ExtResource("3_ch")]
+
+[node name="DebugMenu" parent="UILayer" instance=ExtResource("6_dm")]
+visible = false
 
 [node name="GameLayer" type="CanvasLayer" parent="." unique_id=1227956000]
 

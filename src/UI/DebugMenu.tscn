@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://debugmenu123"]
+
+[ext_resource type="Script" path="res://src/UI/DebugMenu.gd" id="1_script"]
+
+[node name="DebugMenu" type="CanvasLayer"]
+layer = 100
+script = ExtResource("1_script")
+
+[node name="Control" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="Panel" parent="Control"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = -120.0
+offset_right = 100.0
+offset_bottom = 120.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Control/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Control/Panel/VBoxContainer"]
+layout_mode = 2
+text = "DEBUG MENU"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="Control/Panel/VBoxContainer"]
+layout_mode = 2
+
+[node name="GodModeBtn" type="Button" parent="Control/Panel/VBoxContainer"]
+layout_mode = 2
+text = "God Mode: OFF"
+
+[node name="SpawnBossBtn" type="Button" parent="Control/Panel/VBoxContainer"]
+layout_mode = 2
+text = "Spawn Boss NOW"
+
+[node name="LightModeBtn" type="Button" parent="Control/Panel/VBoxContainer"]
+layout_mode = 2
+text = "Full Light: OFF"
+
+[node name="HSeparator2" type="HSeparator" parent="Control/Panel/VBoxContainer"]
+layout_mode = 2
+
+[node name="CloseBtn" type="Button" parent="Control/Panel/VBoxContainer"]
+layout_mode = 2
+text = "Close (F12)"
+
+[connection signal="pressed" from="Control/Panel/VBoxContainer/GodModeBtn" to="." method="_on_god_mode_btn_pressed"]
+[connection signal="pressed" from="Control/Panel/VBoxContainer/SpawnBossBtn" to="." method="_on_spawn_boss_btn_pressed"]
+[connection signal="pressed" from="Control/Panel/VBoxContainer/LightModeBtn" to="." method="_on_light_mode_btn_pressed"]
+[connection signal="pressed" from="Control/Panel/VBoxContainer/CloseBtn" to="." method="_on_close_btn_pressed"]

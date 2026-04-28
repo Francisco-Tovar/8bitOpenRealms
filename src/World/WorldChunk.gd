@@ -68,8 +68,8 @@ func _ready():
 	if not biome:
 		biome = Biome.new()
 		
-	if has_node("GridLineX"): $GridLineX.visible = false	
-	if has_node("GridLineY"): $GridLineY.visible = false
+	if has_node("GridLineX"): $GridLineX.visible = true		
+	if has_node("GridLineY"): $GridLineY.visible = true
 
 func _setup_layer():
 	if has_node("TileMapLayer"):
@@ -111,18 +111,12 @@ func initialize(pos: Vector2i) -> void:
 		print("WorldChunk: Boss Arena [%s] created at %s" % [internal_state.get("sub_type"), pos])
 		return 
 
-	if is_elite_room:
-		add_to_group("elite_rooms")
-		if not elite_defeated_in_chunk:
-			_spawn_elite()
-			return # Evitamos que spawneen enemigos normales encima del elite
-
 	_spawn_enemies()
 	_spawn_decorations()
 
 func _spawn_decorations() -> void:
-	# Ignore boss or elite rooms
-	if is_elite_room or internal_state.get("is_boss_arena", false): return
+	# Ignore boss rooms
+	if internal_state.get("is_boss_arena", false): return
 	
 	var rng = RandomNumberGenerator.new()
 	var chunk_seed = grid_pos.x * 374761393 + grid_pos.y * 668265263
@@ -169,23 +163,16 @@ func _generate_from_pattern() -> void:
 	var pattern: Array[String] = []
 	
 	if internal_state.get("saved_pattern", []).size() > 0:
-		pattern = internal_state["saved_pattern"]
+		pattern = internal_state["saved_pattern"].duplicate()
 	elif internal_state.get("is_boss_arena", false):
-		pattern = create_boss_wall_pattern(internal_state.get("sub_type", ""))
-		internal_state["saved_pattern"] = pattern
-	elif is_elite_room:
-		# Dynamic Elite Arena (Simple Large Box)
-		pattern = [
-			"OOOOO#++++#OOOOO", "O#####....#####O", "#..............#", "#..............#",
-			"#..............#", "#..............#", "+..............+", "+..............+",
-			"+..............+", "+..............+", "#..............#", "#..............#",
-			"#..............#", "#..............#", "O#####....#####O", "OOOOO#++++#OOOOO"
-		]
-		internal_state["saved_pattern"] = pattern
+		var base_pattern = create_boss_wall_pattern(internal_state.get("sub_type", ""))
+		internal_state["saved_pattern"] = base_pattern
+		pattern = base_pattern.duplicate()
 	else:
 		# Use Procedural Room Generator
-		pattern = RoomGenerator.generate_random_room()
-		internal_state["saved_pattern"] = pattern
+		var base_pattern = RoomGenerator.generate_random_room()
+		internal_state["saved_pattern"] = base_pattern
+		pattern = base_pattern.duplicate()
 	
 	# --- NEIGHBOR TILECHECK (Dynamic Sealing) ---
 	if WorldManager:
@@ -195,8 +182,8 @@ func _generate_from_pattern() -> void:
 			if n.logical_grid.size() > 15:
 				var need_seal = false
 				for check_x in range(6, 10):
-					if pattern[0][check_x] == "+" and n.logical_grid[15][check_x] == TileType.ROOF: need_seal = true
-					elif pattern[0][check_x] == "O" and (n.logical_grid[15][check_x] == TileType.FLOOR or n.logical_grid[15][check_x] == TileType.ENTRY): need_seal = true
+					if pattern[0][check_x] == "+" and (n.logical_grid[15][check_x] == TileType.ROOF or n.logical_grid[15][check_x] == TileType.WALL): need_seal = true
+					elif (pattern[0][check_x] == "O" or pattern[0][check_x] == "#") and (n.logical_grid[15][check_x] == TileType.FLOOR or n.logical_grid[15][check_x] == TileType.ENTRY): need_seal = true
 				if need_seal:
 					for seal_x in range(5, 11):
 						pattern[0] = pattern[0].substr(0, seal_x) + "#" + pattern[0].substr(seal_x + 1)
@@ -207,8 +194,8 @@ func _generate_from_pattern() -> void:
 			if n.logical_grid.size() > 0:
 				var need_seal = false
 				for check_x in range(6, 10):
-					if pattern[15][check_x] == "+" and n.logical_grid[0][check_x] == TileType.ROOF: need_seal = true
-					elif pattern[15][check_x] == "O" and (n.logical_grid[0][check_x] == TileType.FLOOR or n.logical_grid[0][check_x] == TileType.ENTRY): need_seal = true
+					if pattern[15][check_x] == "+" and (n.logical_grid[0][check_x] == TileType.ROOF or n.logical_grid[0][check_x] == TileType.WALL): need_seal = true
+					elif (pattern[15][check_x] == "O" or pattern[15][check_x] == "#") and (n.logical_grid[0][check_x] == TileType.FLOOR or n.logical_grid[0][check_x] == TileType.ENTRY): need_seal = true
 				if need_seal:
 					for seal_x in range(5, 11):
 						pattern[15] = pattern[15].substr(0, seal_x) + "#" + pattern[15].substr(seal_x + 1)
@@ -219,8 +206,8 @@ func _generate_from_pattern() -> void:
 			if n.logical_grid.size() > 10:
 				var need_seal = false
 				for check_y in range(6, 10):
-					if pattern[check_y][0] == "+" and n.logical_grid[check_y][15] == TileType.ROOF: need_seal = true
-					elif pattern[check_y][0] == "O" and (n.logical_grid[check_y][15] == TileType.FLOOR or n.logical_grid[check_y][15] == TileType.ENTRY): need_seal = true
+					if pattern[check_y][0] == "+" and (n.logical_grid[check_y][15] == TileType.ROOF or n.logical_grid[check_y][15] == TileType.WALL): need_seal = true
+					elif (pattern[check_y][0] == "O" or pattern[check_y][0] == "#") and (n.logical_grid[check_y][15] == TileType.FLOOR or n.logical_grid[check_y][15] == TileType.ENTRY): need_seal = true
 				if need_seal:
 					for seal_y in range(5, 11):
 						pattern[seal_y] = pattern[seal_y].substr(0, 0) + "#" + pattern[seal_y].substr(1)
@@ -231,11 +218,25 @@ func _generate_from_pattern() -> void:
 			if n.logical_grid.size() > 10:
 				var need_seal = false
 				for check_y in range(6, 10):
-					if pattern[check_y][15] == "+" and n.logical_grid[check_y][0] == TileType.ROOF: need_seal = true
-					elif pattern[check_y][15] == "O" and (n.logical_grid[check_y][0] == TileType.FLOOR or n.logical_grid[check_y][0] == TileType.ENTRY): need_seal = true
+					if pattern[check_y][15] == "+" and (n.logical_grid[check_y][0] == TileType.ROOF or n.logical_grid[check_y][0] == TileType.WALL): need_seal = true
+					elif (pattern[check_y][15] == "O" or pattern[check_y][15] == "#") and (n.logical_grid[check_y][0] == TileType.FLOOR or n.logical_grid[check_y][0] == TileType.ENTRY): need_seal = true
 				if need_seal:
 					for seal_y in range(5, 11):
 						pattern[seal_y] = pattern[seal_y].substr(0, 15) + "#" + pattern[seal_y].substr(16)
+						
+	# --- ELITE LOCKDOWN (Force Sealing) ---
+	if elite_active:
+		# Seal all 4 directions if they are exits
+		for seal_x in range(5, 11):
+			if pattern[0][seal_x] in ["+", "O"]: 
+				pattern[0] = pattern[0].substr(0, seal_x) + "#" + pattern[0].substr(seal_x + 1)
+			if pattern[15][seal_x] in ["+", "O"]: 
+				pattern[15] = pattern[15].substr(0, seal_x) + "#" + pattern[15].substr(seal_x + 1)
+		for seal_y in range(5, 11):
+			if pattern[seal_y][0] in ["+", "O"]: 
+				pattern[seal_y] = pattern[seal_y].substr(0, 0) + "#" + pattern[seal_y].substr(1)
+			if pattern[seal_y][15] in ["+", "O"]: 
+				pattern[seal_y] = pattern[seal_y].substr(0, 15) + "#" + pattern[seal_y].substr(16)
 	# --------------------------------------------
 	
 	# --------------------------------------------
@@ -333,20 +334,18 @@ func create_boss_wall_pattern(type: String) -> Array[String]:
 		var row = ""
 		for x in range(CHUNK_SIZE):
 			var tile = "."
-			
-			# Lógica de Muros Perimetrales: Coloca muros # con entradas +
 			var is_wall = false
 			if type.contains("T") and y == 0:
-				if x == 7 or x == 8: tile = "+"
+				if x >= 6 and x <= 9: tile = "+"
 				else: is_wall = true
 			if type.contains("B") and y == 15: 
-				if x == 7 or x == 8: tile = "+"
+				if x >= 6 and x <= 9: tile = "+"
 				else: is_wall = true
 			if type.contains("L") and x == 0:
-				if y == 7 or y == 8: tile = "+"
+				if y >= 6 and y <= 9: tile = "+"
 				else: is_wall = true
 			if type.contains("R") and x == 15:
-				if y == 7 or y == 8: tile = "+"
+				if y >= 6 and y <= 9: tile = "+"
 				else: is_wall = true
 			
 			if is_wall:
@@ -516,13 +515,9 @@ func _spawn_enemies():
 					var roll = randf()
 					var e
 					
-					if roll < 0.02: # 2% Elite con Arena (Lockdown)
-						is_elite_room = true						
+					if roll < 0.12: # 12% Elite (Roaming only, no lockdown)
 						e = _create_elite_instance()
-						#trigger_lockdown() # Cerramos puertas
-					elif roll < 0.05: # 3% Elite suelto (Sin lockdown)
-						e = _create_elite_instance()
-					else: # 85% Crab (Melee) - Replaces normal enemy
+					else: # 88% Crab (Melee) - Replaces normal enemy
 						e = crab_scene.instantiate()
 						e.died.connect(_on_enemy_died)
 
@@ -570,39 +565,31 @@ func trigger_lockdown(propagate: bool = true):
 
 	elite_active = true
 	can_despawn = false
-	print("WorldChunk: TRIGGERING ELITE LOCKDOWN in chunk ", grid_pos)
 	
 	_generate_from_pattern()
 	_generate_collisions()
 	
-	if is_elite_room:
-		# Note: Elite is already spawned in initialize()
-		print("WorldChunk: Elite Room sealed around existing enemy.")
-	elif internal_state.get("is_boss_arena", false):
+	# Force neighbor regeneration to seal their side of the doors
+	for dir in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+		if WorldManager.active_chunks.has(grid_pos + dir):
+			var n = WorldManager.active_chunks[grid_pos + dir]
+			if not n.internal_state.get("is_boss_arena", false):
+				n._generate_from_pattern()
+				n._generate_collisions()
+	
+	if internal_state.get("is_boss_arena", false):
 		print("WorldChunk: Boss Arena sealed. Ready for boss spawn logic.")
 		if internal_state.get("sub_type") == "TL":
 			_spawn_boss()
 
 
-func _spawn_elite():
-	var wr = get_parent()
-	if not wr: return
-	
-	# Randomly select between the two available elites
-	var chosen_scene = elite_scorpion_scene if randf() < 0.5 else elite_crab_scene
-	var elite = chosen_scene.instantiate()
-	
-	elite.global_position = global_position + Vector2(128, 128)
-	elite.died.connect(_on_elite_died)
-	wr.add_child(elite)
-	print("WorldChunk: ELITE LOCKDOWN ACTIVE (", elite.name, ") in chunk ", grid_pos)
+
+# Elite Spawning handled within _spawn_enemies()
 
 func _on_elite_died(_id):
-	print("WorldChunk: ELITE DEFEATED - Opening exits!")
 	if WorldManager:
 		WorldManager.mark_elite_as_defeated()
 	
-	elite_active = false
 	elite_defeated_in_chunk = true
 	can_despawn = true
 	
@@ -619,6 +606,32 @@ func _spawn_boss():
 	boss.died.connect(_on_boss_died)
 	wr.add_child(boss)
 	print("WorldChunk: BOSS SPAWNED: ", boss.name)
+	
+	# Add Arena Light
+	_add_boss_arena_light(wr, boss.global_position)
+
+func _add_boss_arena_light(wr: Node, center: Vector2):
+	var light = PointLight2D.new()
+	light.name = "BossArenaLight"
+	light.global_position = center
+	light.energy = 0.7
+	light.color = Color(1.0, 0.9, 0.7, 1.0) # Warm white
+	
+	var grad = Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.85])
+	grad.colors = PackedColorArray([Color(1, 1, 1, 1), Color(0, 0, 0, 0)])
+	
+	var tex = GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 512
+	tex.height = 512
+	
+	light.texture = tex
+	light.texture_scale = 1.1 # Slightly larger than the 512x512 arena to ensure coverage
+	wr.add_child(light)
 
 func _on_boss_died(_id):
 	print("WorldChunk: BOSS DEFEATED - Opening Mega-Arena!")

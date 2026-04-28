@@ -277,6 +277,14 @@ func clear_boss_arena_lockdown(arena_id: String):
 			chunk.can_despawn = true
 			chunk._generate_from_pattern()
 			chunk._generate_collisions()
+			
+			# Force neighbor regeneration to unseal their side of the doors
+			for dir in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+				if active_chunks.has(p + dir):
+					var n = active_chunks[p + dir]
+					if not n.internal_state.get("is_boss_arena", false):
+						n._generate_from_pattern()
+						n._generate_collisions()
 
 
 #func mark_elite_as_defeated():

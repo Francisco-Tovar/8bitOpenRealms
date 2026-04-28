@@ -55,12 +55,22 @@ func _physics_process(delta: float) -> void:
 			idx -= 1
 			continue
 			
-		# Collision vs Player
+		# Collision vs Player or Destructibles
 		if not b.is_player_bullet and player:
+			# Check vs Player
 			if b.pos.distance_squared_to(player_pos) < 64.0: # 8 pixel radius
 				if player.has_method("take_damage"):
 					player.take_damage(b.damage, b.pos, false)
 				b.lifespan = 0
+			else:
+				# Check vs Destructibles
+				var destructibles = get_tree().get_nodes_in_group("destructible")
+				for dest in destructibles:
+					if b.pos.distance_to(dest.global_position) < 12.0: # Standard radius
+						if dest.has_method("take_damage"):
+							dest.take_damage(b.damage)
+						b.lifespan = 0
+						break
 		
 		elif b.is_player_bullet:
 			# Player bullets check vs enemies and destructibles
