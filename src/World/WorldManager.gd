@@ -227,9 +227,11 @@ func _on_session_win():
 	get_tree().change_scene_to_file("res://src/UI/CharacterHub.tscn")
 
 func _on_session_fail():
-	print("WorldManager: Session Fail - Clearing state and Resetting.")
-	clear_session_state()
-	get_tree().change_scene_to_file("res://src/UI/CharacterHub.tscn")
+	print("WorldManager: Session Fail - Transitioning to Death Summary.")
+	if AudioManager:
+		AudioManager.stop_music()
+	# No limpiamos el estado inmediatamente para que la pantalla de muerte pueda leer las stats
+	get_tree().change_scene_to_file("res://src/UI/DeathScreen.tscn")
 
 func clear_session_state():
 	chunk_memory.clear()

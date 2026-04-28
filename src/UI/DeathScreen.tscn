@@ -1,0 +1,176 @@
+[gd_scene format=3 uid="uid://euaxpks0aqsg"]
+
+[ext_resource type="Script" uid="uid://ccovr77f5u6v6" path="res://src/UI/DeathScreen.gd" id="1_death"]
+[ext_resource type="Texture2D" uid="uid://2rniinyee406" path="res://src/Assets/Screens/diedBG.png" id="2_bg"]
+[ext_resource type="Texture2D" uid="uid://lfe85iei6dq7" path="res://src/Assets/Screens/diedTitle.png" id="3_title"]
+[ext_resource type="Texture2D" uid="uid://c6jcx00epiwtw" path="res://src/Assets/frame.png" id="4_frame"]
+[ext_resource type="Shader" uid="uid://dehhy5lrnyyus" path="res://src/Shaders/CRT.gdshader" id="5_crt"]
+
+[sub_resource type="Gradient" id="Gradient_band"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0.705882, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_band"]
+gradient = SubResource("Gradient_band")
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("5_crt")
+shader_parameter/scanline_count = 320.0
+shader_parameter/scanline_strength = 0.25
+shader_parameter/aberration_amount = 0.5
+
+[node name="DeathScreen" type="Control" unique_id=816142276]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_death")
+
+[node name="Background" type="TextureRect" parent="." unique_id=87890500]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Vignette" type="ColorRect" parent="." unique_id=636709377]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.470588)
+
+[node name="TitleBand" type="TextureRect" parent="." unique_id=1916086863]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -208.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture2D_band")
+
+[node name="Title" type="TextureRect" parent="." unique_id=442910554]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -295.0
+offset_top = -219.0
+offset_right = 305.0
+offset_bottom = -19.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_title")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleShadow" type="TextureRect" parent="Title" unique_id=1127205157]
+modulate = Color(0, 0, 0, 0.588235)
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 8.0
+offset_bottom = 8.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_title")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StatsContainer" type="GridContainer" parent="." unique_id=286026009]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = 40.0
+offset_right = 150.0
+offset_bottom = 140.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/h_separation = 20
+columns = 2
+
+[node name="EnemiesLabel" type="Label" parent="StatsContainer" unique_id=2136145293]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.784314, 0.784314, 0.784314, 1)
+text = "ENEMIES DEFEATED:"
+
+[node name="EnemiesValue" type="Label" parent="StatsContainer" unique_id=487505754]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.862745, 0.235294, 0.235294, 1)
+text = "0"
+
+[node name="RoomsLabel" type="Label" parent="StatsContainer" unique_id=1282074451]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.784314, 0.784314, 0.784314, 1)
+text = "ROOMS EXPLORED:"
+
+[node name="RoomsValue" type="Label" parent="StatsContainer" unique_id=1479070472]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.235294, 0.627451, 0.862745, 1)
+text = "0"
+
+[node name="ContinueButton" type="Button" parent="." unique_id=1370980964]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -100.0
+offset_top = -100.0
+offset_right = 100.0
+offset_bottom = -50.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_hover_color = Color(1, 0.8, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "CONTINUE TO HUB"
+flat = true
+
+[node name="Frame" type="TextureRect" parent="." unique_id=1030311744]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_frame")
+expand_mode = 1
+
+[node name="CRTOverlay" type="ColorRect" parent="." unique_id=1869853027]
+material = SubResource("ShaderMaterial_crt")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[connection signal="pressed" from="ContinueButton" to="." method="_on_continue_button_pressed"]
