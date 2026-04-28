@@ -216,10 +216,10 @@ func _generate_from_pattern() -> void:
 						pattern[0] = pattern[0].substr(0, open_x) + "+" + pattern[0].substr(open_x + 1)
 						pattern[1] = pattern[1].substr(0, open_x) + "." + pattern[1].substr(open_x + 1)
 						pattern[2] = pattern[2].substr(0, open_x) + "." + pattern[2].substr(open_x + 1)
-					# Wall flanks for the corridor
+					# Wall flanks for the corridor (only if there was no floor there)
 					for flank_y in range(0, 3):
-						pattern[flank_y] = pattern[flank_y].substr(0, 5) + "#" + pattern[flank_y].substr(6)
-						pattern[flank_y] = pattern[flank_y].substr(0, 10) + "#" + pattern[flank_y].substr(11)
+						if pattern[flank_y][5] == "O": pattern[flank_y] = pattern[flank_y].substr(0, 5) + "#" + pattern[flank_y].substr(6)
+						if pattern[flank_y][10] == "O": pattern[flank_y] = pattern[flank_y].substr(0, 10) + "#" + pattern[flank_y].substr(11)
 				else:
 					var need_seal = false
 					for check_x in range(6, 10):
@@ -240,8 +240,8 @@ func _generate_from_pattern() -> void:
 						pattern[14] = pattern[14].substr(0, open_x) + "." + pattern[14].substr(open_x + 1)
 						pattern[13] = pattern[13].substr(0, open_x) + "." + pattern[13].substr(open_x + 1)
 					for flank_y in range(13, 16):
-						pattern[flank_y] = pattern[flank_y].substr(0, 5) + "#" + pattern[flank_y].substr(6)
-						pattern[flank_y] = pattern[flank_y].substr(0, 10) + "#" + pattern[flank_y].substr(11)
+						if pattern[flank_y][5] == "O": pattern[flank_y] = pattern[flank_y].substr(0, 5) + "#" + pattern[flank_y].substr(6)
+						if pattern[flank_y][10] == "O": pattern[flank_y] = pattern[flank_y].substr(0, 10) + "#" + pattern[flank_y].substr(11)
 				else:
 					var need_seal = false
 					for check_x in range(6, 10):
@@ -263,8 +263,8 @@ func _generate_from_pattern() -> void:
 						pattern[open_y] = pattern[open_y].substr(0, 2) + "." + pattern[open_y].substr(3)
 					# Wall flanks for the corridor
 					for flank_x in range(0, 3):
-						pattern[5] = pattern[5].substr(0, flank_x) + "#" + pattern[5].substr(flank_x + 1)
-						pattern[10] = pattern[10].substr(0, flank_x) + "#" + pattern[10].substr(flank_x + 1)
+						if pattern[5][flank_x] == "O": pattern[5] = pattern[5].substr(0, flank_x) + "#" + pattern[5].substr(flank_x + 1)
+						if pattern[10][flank_x] == "O": pattern[10] = pattern[10].substr(0, flank_x) + "#" + pattern[10].substr(flank_x + 1)
 				else:
 					var need_seal = false
 					for check_y in range(6, 10):
@@ -285,8 +285,8 @@ func _generate_from_pattern() -> void:
 						pattern[open_y] = pattern[open_y].substr(0, 14) + "." + pattern[open_y].substr(15)
 						pattern[open_y] = pattern[open_y].substr(0, 13) + "." + pattern[open_y].substr(14)
 					for flank_x in range(13, 16):
-						pattern[5] = pattern[5].substr(0, flank_x) + "#" + pattern[5].substr(flank_x + 1)
-						pattern[10] = pattern[10].substr(0, flank_x) + "#" + pattern[10].substr(flank_x + 1)
+						if pattern[5][flank_x] == "O": pattern[5] = pattern[5].substr(0, flank_x) + "#" + pattern[5].substr(flank_x + 1)
+						if pattern[10][flank_x] == "O": pattern[10] = pattern[10].substr(0, flank_x) + "#" + pattern[10].substr(flank_x + 1)
 				else:
 					var need_seal = false
 					for check_y in range(6, 10):

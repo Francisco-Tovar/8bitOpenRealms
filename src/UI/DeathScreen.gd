@@ -5,7 +5,6 @@ extends Control
 @onready var title_band = $TitleBand
 @onready var stats_container = $StatsContainer
 @onready var continue_button = $ContinueButton
-@onready var anim_player = $AnimationPlayer
 
 func _ready():
 	# Inicialmente invisible para el fade-in

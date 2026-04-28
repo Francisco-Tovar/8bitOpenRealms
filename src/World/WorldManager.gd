@@ -25,6 +25,14 @@ const MAX_BLOOD_STAINS = 1000
 const ELITE_GOAL_KILLS = 5
 const ELITE_GOAL_ROOMS = 5
 
+# --- ASYNC CHUNK STREAMING ---
+const CHUNKS_PER_FRAME = 2          # Max chunks to load per _process frame
+const ACTIVE_RADIUS = 2             # 5x5 required grid (radius 2)
+const UNLOAD_RADIUS = 4             # Unload beyond this distance
+var _load_queue: Array[Vector2i] = []       # Chunks waiting to be loaded
+var _refresh_pending: bool = false          # Flag to batch refresh after queue drains
+var _newly_loaded_batch: Array[Vector2i] = [] # Track loaded chunks for refresh pass
+
 
 const BOSS_AREA_MAP = {
 	Vector2i(0, 0): "TL", Vector2i(1, 0): "TR",
@@ -64,6 +72,28 @@ func _ready():
 	if players.size() > 0:
 		update_grid(players[0].global_position)
 
+func _process(_delta):
+	# --- ASYNC CHUNK LOADER ---
+	if _load_queue.is_empty():
+		# Queue drained — run batched neighbor refresh if pending
+		if _refresh_pending and _newly_loaded_batch.size() > 0:
+			_batch_refresh_neighbors()
+			_refresh_pending = false
+		return
+	
+	if not is_instance_valid(world_root): return
+	
+	var loaded_this_frame = 0
+	while not _load_queue.is_empty() and loaded_this_frame < CHUNKS_PER_FRAME:
+		var pos = _load_queue.pop_front()
+		
+		# Skip if already loaded (could happen if queued twice)
+		if active_chunks.has(pos):
+			continue
+		
+		_load_single_chunk(pos)
+		loaded_this_frame += 1
+
 func update_grid(player_pos: Vector2) -> void:
 	# Garbage collect bugged portal
 	if portal_spawned and is_instance_valid(portal_instance):
@@ -88,24 +118,23 @@ func update_grid(player_pos: Vector2) -> void:
 func _recalculate_active_chunks() -> void:
 	if not is_instance_valid(world_root):
 		return
-		
-	var required_chunks = []
 	
-	# 5x5 required chunks (Radius 2)
-	for x in range(-2, 3):
-		for y in range(-2, 3):
+	# Build required set (5x5 active)
+	var required_chunks: Array[Vector2i] = []
+	for x in range(-ACTIVE_RADIUS, ACTIVE_RADIUS + 1):
+		for y in range(-ACTIVE_RADIUS, ACTIVE_RADIUS + 1):
 			required_chunks.append(current_grid_pos + Vector2i(x, y))
-			
-	# Unload chunks that are not in the 3x3
+	
+	# Unload chunks beyond UNLOAD_RADIUS
 	var chunks_to_remove = []
 	for pos in active_chunks.keys():
 		var chunk_node = active_chunks[pos]
+		var dist = max(abs(pos.x - current_grid_pos.x), abs(pos.y - current_grid_pos.y))
 		
 		# PERSISTENCE EXEMPTION: Never unload chunks that are ELITE arenas
-		if not required_chunks.has(pos) and chunk_node.can_despawn and not chunk_node.is_elite_room:
+		if dist > UNLOAD_RADIUS and chunk_node.can_despawn and not chunk_node.is_elite_room:
 			# PERSISTENCE: Save state before destruction
 			chunk_memory[pos] = chunk_node.get_state()
-			
 			chunk_node.queue_free()
 			chunks_to_remove.append(pos)
 		elif not chunk_node.can_despawn or chunk_node.is_elite_room:
@@ -114,57 +143,89 @@ func _recalculate_active_chunks() -> void:
 			
 	for pos in chunks_to_remove:
 		active_chunks.erase(pos)
-		
-	# Load required chunks
-	var newly_loaded: Array[Vector2i] = []
-	for pos in required_chunks:
-		if not active_chunks.has(pos):
-			var chunk = chunk_scene.instantiate()
-			
-			# Determine if it's an elite room
-			var was_existing_elite = false
-			if chunk_memory.has(pos):
-				was_existing_elite = chunk_memory[pos].get("is_elite_room", false)
-			
-			if was_existing_elite:
-				chunk.is_elite_room = true
-				# Write to chunk_memory immediately
-				if not chunk_memory.has(pos):
-					chunk_memory[pos] = {}
-				chunk_memory[pos]["is_elite_room"] = true
-				chunk_memory[pos]["elite_defeated_in_chunk"] = false
-				print("WorldManager: ELITE ARENA DESIGNATED! (Legacy Support) | Pos: ", pos)
-			
-			world_root.add_child(chunk)
-			active_chunks[pos] = chunk
-			
-			# PERSISTENCE: Apply state BEFORE initialization
-			if chunk_memory.has(pos):
-				chunk.set_state(chunk_memory[pos])
-				
-			chunk.initialize(pos)
-			newly_loaded.append(pos)
-			
-			# SAFE SPAWN: If this is the start chunk (0,0), find a valid floor for player
-			if pos == Vector2i.ZERO and not first_spawn_done:
-				first_spawn_done = true
-				_teleport_player_to_safe_zone(chunk)
 	
-	# BATCHED TILING REFRESH: Collect unique neighbors that need a redraw (once per chunk)
-	if newly_loaded.size() > 0:
-		var needs_refresh: Dictionary = {} # pos -> true (used as a set)
-		for pos in newly_loaded:
-			for dir in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-				var n_pos = pos + dir
-				# Only refresh chunks that already existed (not newly loaded ones - they're already fresh)
-				if active_chunks.has(n_pos) and not newly_loaded.has(n_pos):
-					needs_refresh[n_pos] = true
+	# FIRST SPAWN: Load spawn chunk + immediate neighbors synchronously
+	if not first_spawn_done:
+		for pos in required_chunks:
+			if not active_chunks.has(pos):
+				_load_single_chunk(pos)
+		_batch_refresh_neighbors()
 		
-		for n_pos in needs_refresh.keys():
+		if StatBus:
+			StatBus.map_updated.emit(active_chunks)
+		return
+	
+	# ASYNC: Queue chunks that need loading (sorted by distance to player for priority)
+	var to_queue: Array[Vector2i] = []
+	for pos in required_chunks:
+		if not active_chunks.has(pos) and not _load_queue.has(pos):
+			to_queue.append(pos)
+	
+	# Sort by distance to player (closest first)
+	to_queue.sort_custom(func(a, b):
+		var da = abs(a.x - current_grid_pos.x) + abs(a.y - current_grid_pos.y)
+		var db = abs(b.x - current_grid_pos.x) + abs(b.y - current_grid_pos.y)
+		return da < db
+	)
+	
+	_load_queue.append_array(to_queue)
+	
+	if to_queue.size() > 0:
+		_refresh_pending = true
+	
+	if StatBus:
+		StatBus.map_updated.emit(active_chunks)
+
+func _load_single_chunk(pos: Vector2i) -> void:
+	var chunk = chunk_scene.instantiate()
+	
+	# Determine if it's an elite room
+	var was_existing_elite = false
+	if chunk_memory.has(pos):
+		was_existing_elite = chunk_memory[pos].get("is_elite_room", false)
+	
+	if was_existing_elite:
+		chunk.is_elite_room = true
+		if not chunk_memory.has(pos):
+			chunk_memory[pos] = {}
+		chunk_memory[pos]["is_elite_room"] = true
+		chunk_memory[pos]["elite_defeated_in_chunk"] = false
+		print("WorldManager: ELITE ARENA DESIGNATED! (Legacy Support) | Pos: ", pos)
+	
+	world_root.add_child(chunk)
+	active_chunks[pos] = chunk
+	
+	# PERSISTENCE: Apply state BEFORE initialization
+	if chunk_memory.has(pos):
+		chunk.set_state(chunk_memory[pos])
+		
+	chunk.initialize(pos)
+	_newly_loaded_batch.append(pos)
+	
+	# SAFE SPAWN: If this is the start chunk (0,0), find a valid floor for player
+	if pos == Vector2i.ZERO and not first_spawn_done:
+		first_spawn_done = true
+		_teleport_player_to_safe_zone(chunk)
+
+func _batch_refresh_neighbors() -> void:
+	if _newly_loaded_batch.is_empty(): return
+	
+	var needs_refresh: Dictionary = {} # pos -> true (used as a set)
+	for pos in _newly_loaded_batch:
+		for dir in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n_pos = pos + dir
+			# Only refresh chunks that already existed (not newly loaded ones)
+			if active_chunks.has(n_pos) and not _newly_loaded_batch.has(n_pos):
+				needs_refresh[n_pos] = true
+	
+	for n_pos in needs_refresh.keys():
+		if active_chunks.has(n_pos):
 			var n_chunk = active_chunks[n_pos]
 			n_chunk._generate_from_pattern()
 			n_chunk._generate_collisions()
-
+	
+	_newly_loaded_batch.clear()
+	
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)
 
@@ -206,6 +267,9 @@ func _find_world_root():
 			print("WorldManager: Found NEW WorldRoot at ", world_root.get_path(), ". Resetting world state.")
 			active_chunks.clear()
 			first_spawn_done = false
+			_load_queue.clear()
+			_newly_loaded_batch.clear()
+			_refresh_pending = false
 			if AudioManager:
 				AudioManager.play_music()
 	else:
@@ -256,6 +320,9 @@ func clear_session_state():
 	is_elite_spawned = false
 	defeated_elites_count = 0
 	boss_arena_planned = false
+	_load_queue.clear()
+	_newly_loaded_batch.clear()
+	_refresh_pending = false
 	world_seed = randi()
 	print("WorldManager: Session state reset. NEW Seed: ", world_seed)
 	print("WorldManager: Session state cleared (Roguelite Reset).")
