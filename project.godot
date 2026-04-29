@@ -26,6 +26,7 @@ WorldManager="*res://src/World/WorldManager.gd"
 StatBus="*res://src/Autoloads/StatBus.gd"
 BulletManager="*res://src/Autoloads/BulletManager.gd"
 Instantiate="*res://src/Autoloads/Instantiate.gd"
+SaveManager="*res://src/Autoloads/SaveManager.gd"
 
 [display]
 

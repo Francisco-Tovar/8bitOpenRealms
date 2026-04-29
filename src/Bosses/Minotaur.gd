@@ -5,10 +5,10 @@ var boss_color: Color = Color(1.0, 0.1, 0.1) # Aggressive Red
 
 func _ready():
 	add_to_group("bosses")
-	speed = 45.0 # Faster than normal enemies
-	hp = 1500.0
-	max_hp = 1500.0
-	fire_rate = 1.2
+	speed = 26.0        # was 30.6 (-15%)
+	hp = 867.0          # was 1020 (-15%)
+	max_hp = 867.0
+	fire_rate = 0.694   # was 0.816 (-15%)
 	can_despawn = false
 	exp_reward = 1000.0
 	
@@ -67,21 +67,21 @@ func _fire_pattern():
 			# Phase 2: Rapid Spiral + Heavy Targeted
 			_pattern_nova(12, 160.0, true)
 			_pattern_targeted(5, 0.1)
-			speed = 60.0 # Enrage speed
+			speed = 34.7 # Enrage speed (was 40.8, -15%)
 
 func _pattern_nova(count: int, b_speed: float, should_rotate: bool = false):
 	if should_rotate: spiral_offset += 0.2
 	for i in range(count):
 		var angle = (i * TAU / count) + spiral_offset
 		var dir = Vector2.RIGHT.rotated(angle)
-		BulletManager.spawn_bullet(global_position, dir, b_speed, false, 4.0, 15.0 * damage_multiplier)
+		BulletManager.spawn_bullet(global_position, dir, b_speed, false, 4.0, 8.67 * damage_multiplier)
 
 func _pattern_targeted(count: int, spread: float):
 	var to_player = (player_ref.global_position - global_position).normalized()
 	var start_angle = -((count - 1) * spread) / 2.0
 	for i in range(count):
 		var dir = to_player.rotated(start_angle + i * spread)
-		BulletManager.spawn_bullet(global_position, dir, 180.0, false, 3.0, 20.0 * damage_multiplier)
+		BulletManager.spawn_bullet(global_position, dir, 180.0, false, 3.0, 11.56 * damage_multiplier)
 
 func _die():
 	print("BOSS DEFEATED: Minotaur has fallen!")

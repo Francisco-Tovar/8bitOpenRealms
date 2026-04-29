@@ -26,6 +26,10 @@ const MAX_BLOOD_STAINS = 1000
 const ELITE_GOAL_KILLS = 5
 const ELITE_GOAL_ROOMS = 5
 
+# Boss spawn thresholds
+const BOSS_MIN_LEVEL: int = 8      # Player must be at least this level
+const BOSS_MIN_ROOMS: int = 40     # Player must have explored this many rooms
+
 # --- ASYNC CHUNK STREAMING ---
 const CHUNKS_PER_FRAME = 2          # Max chunks to load per _process frame
 const ACTIVE_RADIUS = 2             # 5x5 required grid (radius 2)
@@ -113,6 +117,9 @@ func update_grid(player_pos: Vector2) -> void:
 		if not session_visited_rooms.has(current_grid_pos):
 			session_visited_rooms.append(current_grid_pos)
 			print("WorldManager: Room Discovered: ", current_grid_pos, " | Total Visited: ", session_visited_rooms.size())
+			# Check boss conditions every time a new room is found
+			if not boss_arena_planned:
+				_check_boss_arena_spawn()
 		_recalculate_active_chunks()
 
 
@@ -301,9 +308,13 @@ func _spawn_extraction_portal():
 		StatBus.map_updated.emit(active_chunks)
 
 func _on_session_win():
-	print("WorldManager: Session Win - Transitioning to Hub.")
+	print("WorldManager: Session Win - Saving progress and returning to Character Select.")
+	# Save the character's progress before leaving
+	var players = get_tree().get_nodes_in_group("player")
+	if players.size() > 0 and SaveManager and StatBus:
+		SaveManager.save_character(StatBus.selected_character, players[0])
 	clear_session_state()
-	get_tree().change_scene_to_file("res://src/UI/CharacterHub.tscn")
+	get_tree().change_scene_to_file("res://src/UI/CharacterSelect.tscn")
 
 func _on_session_fail():
 	print("WorldManager: Session Fail - Transitioning to Death Summary.")
@@ -334,13 +345,8 @@ func clear_session_state():
 
 func mark_elite_as_defeated():
 	defeated_elites_count += 1
-	is_elite_spawned = false # Ya no lo controlamos nosotros, pero sirve de flag
-	
-	print("WorldManager: Elite por azar derrotado. Total: ", defeated_elites_count)
-	
-	# El Boss sigue apareciendo tras derrotar 3 elites, sean cuales sean
-	if defeated_elites_count >= 3:
-		_check_boss_arena_spawn()
+	is_elite_spawned = false
+	print("WorldManager: Elite derrotado. Total: ", defeated_elites_count)
 
 func mark_boss_as_defeated():
 	boss_defeated = true
@@ -432,11 +438,21 @@ func trigger_megastructure_lockdown(arena_id: String):
 			chunk.trigger_lockdown(false) # Disable propagation to avoid infinite loops
 
 func _check_boss_arena_spawn():
-	if defeated_elites_count < 3 or boss_arena_planned:
+	if boss_arena_planned: return
+
+	# Condition: player must have explored enough AND be strong enough
+	var rooms_explored = session_visited_rooms.size()
+	var players = get_tree().get_nodes_in_group("player")
+	var player_level = 1
+	if players.size() > 0 and "level" in players[0]:
+		player_level = players[0].level
+
+	print("WorldManager: Boss check — Level: %d/%d | Rooms: %d/%d" % [player_level, BOSS_MIN_LEVEL, rooms_explored, BOSS_MIN_ROOMS])
+
+	if player_level < BOSS_MIN_LEVEL or rooms_explored < BOSS_MIN_ROOMS:
 		return
-		
-	print("WorldManager: ELITE GOAL MET (3/3). Planning BOSS ARENA Megastructure...")
-	
+
+	print("WorldManager: BOSS CONDITIONS MET (Lv%d, %d rooms). Planning Boss Arena..." % [player_level, rooms_explored])
 	var player_grid_pos = current_grid_pos
 	if player_grid_pos == Vector2i(-9999, -9999): player_grid_pos = Vector2i.ZERO
 	
@@ -467,7 +483,6 @@ func _check_boss_arena_spawn():
 		print("WorldManager: BOSS ARENA constructed at ", target_center)
 		
 		if StatBus:
-			var players = get_tree().get_nodes_in_group("player")
 			if players.size() > 0:
 				StatBus.spawn_text.emit(players[0].global_position, "BOSS ANOMALY DETECTED!", Color.GOLD, true)
 	else:

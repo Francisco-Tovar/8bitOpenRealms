@@ -5,17 +5,20 @@ func _ready():
 		WorldManager.enabled = true
 		
 	var world_root = $GameLayer/TubeContainer/GameViewport/WorldRoot
+	var char_name: String = StatBus.selected_character if StatBus else "Warrior"
 	var player_scene
-	
-	if StatBus and StatBus.selected_character == "Knight":
+
+	if char_name == "Knight":
 		player_scene = preload("res://src/Player/Knight.tscn")
 	else:
 		player_scene = preload("res://src/Player/Warrior.tscn")
-		
+
 	var player = player_scene.instantiate()
-	player.name = "Player" # Crucial for group/path expectations
+	player.name = "Player"
 	player.position = Vector2(240, 180)
-	
-	# Insert player at the right index (e.g., above background elements)
-	# Usually adding as child is fine since z_index handles sorting
+
 	world_root.add_child(player)
+
+	# Apply save AFTER _ready() runs (deferred) so class stat overrides in _ready() don't wipe saved data
+	if SaveManager:
+		SaveManager.apply_save.call_deferred(char_name, player)

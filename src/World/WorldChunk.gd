@@ -594,18 +594,19 @@ func _spawn_enemies():
 					var roll = randf()
 					var e
 					
-					if roll < 0.12: # 12% Elite (Roaming only, no lockdown)
+					var is_elite = roll < 0.12
+					if is_elite: # 12% Elite
 						e = Instantiate.EliteScorpion() if randf() < 0.5 else Instantiate.EliteCrab()
-					else: # 88% Crab (Melee) - Replaces normal enemy
+						e.died.connect(_on_elite_died)
+					else: # 88% Crab
 						e = Instantiate.Crab()
-					
-					e.died.connect(_on_enemy_died)
+						e.died.connect(_on_enemy_died)
 
 					e.entity_id = enemy_id
 					
-					# Level calculation based on distance from 0,0
+					# Level scales faster: +1 per 3 chunks from origin
 					var dist_from_origin = grid_pos.length()
-					e.level = 1 + int(floor(dist_from_origin / 5.0))
+					e.level = 1 + int(floor(dist_from_origin / 3.0))
 					
 					# Added small random jitter to prevent perfect stacking at spawn
 					var spawn_offset = Vector2(randf_range(-8, 8), randf_range(-8, 8))

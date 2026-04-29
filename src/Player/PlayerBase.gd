@@ -137,11 +137,11 @@ func level_up():
 	# Curve: exp_required increases exponentially
 	exp_required = floor(100.0 * pow(level, 1.35))
 	
-	# NEW AGGRESSIVE SCALING
-	max_hp += 40.0
+	# AGGRESSIVE PERCENTAGE SCALING (+20% HP, +25% Melee Dmg, +20% Ranged Dmg)
+	max_hp *= 1.20
 	hp = max_hp
-	base_melee_damage += 25.0
-	base_ranged_damage += 10.0
+	base_melee_damage *= 1.25
+	base_ranged_damage *= 1.20
 	
 	StatBus.hp_changed.emit(hp, max_hp)
 	StatBus.leveled_up.emit(level)

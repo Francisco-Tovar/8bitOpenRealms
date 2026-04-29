@@ -9,10 +9,10 @@ var main_scene = "res://src/Main.tscn"
 @onready var knight_pos = $KnightPos
 @onready var fireplace = $Fireplace
 
-@onready var warrior_btn = $SelectionLayer/WarriorBtn
-@onready var knight_btn = $SelectionLayer/KnightBtn
-@onready var warrior_label = $SelectionLayer/WarriorLabel
-@onready var knight_label = $SelectionLayer/KnightLabel
+@onready var warrior_btn = $WarriorPos/WarriorBtn
+@onready var knight_btn = $KnightPos/KnightBtn
+@onready var warrior_label = $WarriorPos/WarriorLabel
+@onready var knight_label = $KnightPos/KnightLabel
 @onready var warrior_sprite = $WarriorPos/AnimatedSprite2D
 @onready var knight_sprite = $KnightPos/AnimatedSprite2D
 @onready var fade_overlay = $CanvasLayer/UI/FadeOverlay
@@ -25,6 +25,7 @@ var current_instance: PlayerBase = null
 var current_selected = ""
 var current_focus = "Warrior"
 var is_mouse_over_button = false
+var _portal_body: PlayerBase = null  # the player instance that touched the portal
 
 func _ready():
 	# Enable Y-sorting
@@ -40,6 +41,9 @@ func _ready():
 	# Initial focus
 	current_focus = "Warrior"
 	_update_highlight()
+
+	# Show saved level on each character label
+	_refresh_character_labels()
 	
 	# Connect signals
 	warrior_btn.mouse_entered.connect(_on_btn_mouse_enter.bind("Warrior"))
@@ -65,24 +69,10 @@ func _ready():
 		no_btn.pressed.connect(_on_no_pressed)
 
 func _process(_delta):
-	# Camera follow logic
 	if is_instance_valid(current_instance):
 		camera.global_position = current_instance.global_position
 	else:
-		# Centered on fireplace by default
 		camera.global_position = fireplace.global_position
-	
-	# Manual UI positioning (World to Screen)
-	# This keeps the buttons 'attached' to the world characters while staying in a static CanvasLayer
-	if warrior_btn:
-		var warrior_screen_pos = get_viewport().get_screen_transform() * (get_canvas_transform() * warrior_pos.global_position)
-		warrior_btn.position = warrior_screen_pos + Vector2(-80, -150)
-		warrior_label.position = warrior_screen_pos + Vector2(-100, -180)
-		
-	if knight_btn:
-		var knight_screen_pos = get_viewport().get_screen_transform() * (get_canvas_transform() * knight_pos.global_position)
-		knight_btn.position = knight_screen_pos + Vector2(-70, -80)
-		knight_label.position = knight_screen_pos + Vector2(-100, -110)
 
 func _input(event):
 	if event.is_action("ui_accept"):
@@ -92,6 +82,19 @@ func _input(event):
 	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		current_focus = "Knight" if current_focus == "Warrior" else "Warrior"
 		_update_highlight()
+
+## Reads saved level for each character and updates their label text.
+func _refresh_character_labels() -> void:
+	var pairs = [
+		["Warrior", warrior_label],
+		["Knight",  knight_label],
+	]
+	for pair in pairs:
+		var char_name: String = pair[0]
+		var lbl: Label = pair[1]
+		var save = SaveManager.load_character(char_name)
+		var lvl: int = save.get("level", 1)
+		lbl.text = "Lv%d %s" % [lvl, char_name]
 
 func _update_highlight():
 	warrior_label.visible = (current_selected != "Warrior" and current_focus == "Warrior")
@@ -189,12 +192,14 @@ func _on_back_pressed():
 
 func _on_portal_entered(body):
 	if body.is_in_group("player"):
+		_portal_body = body as PlayerBase
 		confirmation_ui.visible = true
-		# Freeze player movement? 
-		if body.has_method("set_physics_process"):
-			body.set_physics_process(false)
+		body.set_physics_process(false)
 
 func _on_yes_pressed():
+	# Save current character progression before entering the dungeon
+	if SaveManager and is_instance_valid(_portal_body) and not current_selected.is_empty():
+		SaveManager.save_character(current_selected, _portal_body)
 	if fade_overlay:
 		fade_overlay.visible = true
 		fade_overlay.color.a = 0.0
@@ -206,7 +211,7 @@ func _on_yes_pressed():
 
 func _on_no_pressed():
 	confirmation_ui.visible = false
-	if is_instance_valid(current_instance):
-		current_instance.set_physics_process(true)
-		# Push player back a bit so they don't immediately re-trigger
-		current_instance.global_position.y += 50
+	if is_instance_valid(_portal_body):
+		_portal_body.set_physics_process(true)
+		_portal_body.global_position.y += 50
+	_portal_body = null

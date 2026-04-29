@@ -7,3 +7,8 @@ res://src/Player/PlayerBase.gd
 res://src/World/BulletRenderer.gd
 res://src/Main.gd
 res://src/Player/PlayerBase.tscn
+res://src/UI/DeathScreen.gd
+res://src/Bosses/Minotaur.gd
+res://src/World/WorldChunk.gd
+res://src/Autoloads/SaveManager.gd
+res://src/UI/StartScreen.gd

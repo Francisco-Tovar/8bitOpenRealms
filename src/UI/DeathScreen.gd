@@ -42,6 +42,9 @@ func _setup_stats():
 	# Aquí podríamos añadir más stats como oro recolectado si lo guardamos en el WorldManager
 
 func _on_continue_button_pressed():
+	# The character that died loses all progress — erase their save
+	if SaveManager and StatBus:
+		SaveManager.clear_character(StatBus.selected_character)
 	if WorldManager:
 		WorldManager.clear_session_state()
-	get_tree().change_scene_to_file("res://src/UI/CharacterHub.tscn")
+	get_tree().change_scene_to_file("res://src/UI/CharacterSelect.tscn")
