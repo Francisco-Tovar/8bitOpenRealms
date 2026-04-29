@@ -31,6 +31,9 @@ animations = [{
 "speed": 8.0
 }]
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_fire"]
+light_mode = 1
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bm5o3"]
 size = Vector2(110.08226, 42.38032)
 
@@ -47,6 +50,7 @@ texture = SubResource("GradientTexture2D_fire_glow")
 texture_scale = 10.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=93862506]
+material = SubResource("CanvasItemMaterial_fire")
 sprite_frames = SubResource("SpriteFrames_fire")
 autoplay = "default"
 frame_progress = 0.286361

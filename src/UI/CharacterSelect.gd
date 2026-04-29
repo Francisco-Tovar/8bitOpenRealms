@@ -9,13 +9,17 @@ var main_scene = "res://src/Main.tscn"
 @onready var knight_pos = $KnightPos
 @onready var fireplace = $Fireplace
 
-@onready var warrior_btn = $CanvasLayer/UI/WarriorBtn
-@onready var knight_btn = $CanvasLayer/UI/KnightBtn
-@onready var warrior_label = $CanvasLayer/UI/WarriorLabel
-@onready var knight_label = $CanvasLayer/UI/KnightLabel
+@onready var warrior_btn = $SelectionLayer/WarriorBtn
+@onready var knight_btn = $SelectionLayer/KnightBtn
+@onready var warrior_label = $SelectionLayer/WarriorLabel
+@onready var knight_label = $SelectionLayer/KnightLabel
 @onready var warrior_sprite = $WarriorPos/AnimatedSprite2D
 @onready var knight_sprite = $KnightPos/AnimatedSprite2D
 @onready var fade_overlay = $CanvasLayer/UI/FadeOverlay
+@onready var portal = $Portal
+@onready var confirmation_ui = $CanvasLayer/UI/ConfirmationUI
+@onready var yes_btn = $CanvasLayer/UI/ConfirmationUI/Panel/VBox/HBox/YesBtn
+@onready var no_btn = $CanvasLayer/UI/ConfirmationUI/Panel/VBox/HBox/NoBtn
 
 var current_instance: PlayerBase = null
 var current_selected = ""
@@ -49,6 +53,16 @@ func _ready():
 		var tween = create_tween()
 		tween.tween_property(fade_overlay, "color:a", 0.0, 0.5)
 		tween.finished.connect(func(): fade_overlay.visible = false)
+		
+	# Setup Portal
+	if portal:
+		portal.body_entered.connect(_on_portal_entered)
+	
+	# Setup Confirmation UI
+	if yes_btn:
+		yes_btn.pressed.connect(_on_yes_pressed)
+	if no_btn:
+		no_btn.pressed.connect(_on_no_pressed)
 
 func _process(_delta):
 	# Camera follow logic
@@ -57,6 +71,18 @@ func _process(_delta):
 	else:
 		# Centered on fireplace by default
 		camera.global_position = fireplace.global_position
+	
+	# Manual UI positioning (World to Screen)
+	# This keeps the buttons 'attached' to the world characters while staying in a static CanvasLayer
+	if warrior_btn:
+		var warrior_screen_pos = get_viewport().get_screen_transform() * (get_canvas_transform() * warrior_pos.global_position)
+		warrior_btn.position = warrior_screen_pos + Vector2(-80, -150)
+		warrior_label.position = warrior_screen_pos + Vector2(-100, -180)
+		
+	if knight_btn:
+		var knight_screen_pos = get_viewport().get_screen_transform() * (get_canvas_transform() * knight_pos.global_position)
+		knight_btn.position = knight_screen_pos + Vector2(-70, -80)
+		knight_label.position = knight_screen_pos + Vector2(-100, -110)
 
 func _input(event):
 	if event.is_action("ui_accept"):
@@ -160,3 +186,27 @@ func _on_back_pressed():
 		tween.finished.connect(func(): get_tree().change_scene_to_file("res://src/UI/StartScreen.tscn"))
 	else:
 		get_tree().change_scene_to_file("res://src/UI/StartScreen.tscn")
+
+func _on_portal_entered(body):
+	if body.is_in_group("player"):
+		confirmation_ui.visible = true
+		# Freeze player movement? 
+		if body.has_method("set_physics_process"):
+			body.set_physics_process(false)
+
+func _on_yes_pressed():
+	if fade_overlay:
+		fade_overlay.visible = true
+		fade_overlay.color.a = 0.0
+		var tween = create_tween()
+		tween.tween_property(fade_overlay, "color:a", 1.0, 0.5)
+		tween.finished.connect(func(): get_tree().change_scene_to_file(main_scene))
+	else:
+		get_tree().change_scene_to_file(main_scene)
+
+func _on_no_pressed():
+	confirmation_ui.visible = false
+	if is_instance_valid(current_instance):
+		current_instance.set_physics_process(true)
+		# Push player back a bit so they don't immediately re-trigger
+		current_instance.global_position.y += 50

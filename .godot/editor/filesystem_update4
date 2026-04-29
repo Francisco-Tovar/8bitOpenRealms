@@ -6,3 +6,4 @@ res://src/Autoloads/BulletManager.gd
 res://src/Player/PlayerBase.gd
 res://src/World/BulletRenderer.gd
 res://src/Main.gd
+res://src/Player/PlayerBase.tscn
