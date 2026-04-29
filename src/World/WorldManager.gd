@@ -8,6 +8,7 @@ var session_visited_rooms: Array[Vector2i] = [] # Rooms actually entered by play
 
 var chunk_scene: PackedScene = preload("res://src/World/WorldChunk.tscn")
 var world_root: Node = null
+var enabled: bool = true
 
 var current_grid_pos: Vector2i = Vector2i(-9999, -9999)
 var first_spawn_done: bool = false
@@ -56,11 +57,9 @@ func _ready():
 	var cursor_final = ImageTexture.create_from_image(cursor_img)
 	Input.set_custom_mouse_cursor(cursor_final, Input.CURSOR_ARROW, Vector2(16, 16))
 	
-	# Attempt to find world root on start
-	await get_tree().process_frame
-	if not world_root:
-		_find_world_root()
-		
+	# Wait for first update_grid or manual registration
+	# No longer searching in _ready() to avoid "CRITICAL" false positives in menus
+	
 	if StatBus:
 		StatBus.session_win.connect(_on_session_win)
 		StatBus.session_fail.connect(_on_session_fail)
@@ -101,6 +100,8 @@ func update_grid(player_pos: Vector2) -> void:
 			portal_instance.queue_free()
 			portal_instance = null
 			portal_spawned = false
+
+	if not enabled: return
 
 	var new_grid_pos = Vector2i(floor(player_pos.x / chunk_size), floor(player_pos.y / chunk_size))
 	
@@ -247,19 +248,19 @@ func _teleport_player_to_safe_zone(chunk: WorldChunk):
 	else:
 		print("WorldManager: ERROR - Player not found in 'player' group!")
 
-func _find_world_root():
+func _find_world_root(silent: bool = false):
 	var old_root = world_root
 	
-	# Try recursive search first
-	world_root = get_tree().get_root().find_child("WorldRoot", true, false)
+	# Priority 1: Check if the current scene IS the main game scene
+	if get_tree().current_scene and get_tree().current_scene.name == "Main":
+		world_root = get_tree().current_scene.get_node_or_null("GameLayer/TubeContainer/GameViewport/WorldRoot")
 	
+	# Priority 2: Recursive search (fallback)
 	if not world_root:
-		# Fallback: check current scene
-		if get_tree().current_scene:
-			world_root = get_tree().current_scene.find_child("WorldRoot", true, false)
+		world_root = get_tree().get_root().find_child("WorldRoot", true, false)
 	
+	# Priority 3: Hardcoded path (legacy fallback)
 	if not world_root:
-		# Fallback: look for generic Node2D at specific path
 		world_root = get_node_or_null("/root/Main/GameLayer/TubeContainer/GameViewport/WorldRoot")
 		
 	if world_root:
@@ -273,7 +274,9 @@ func _find_world_root():
 			if AudioManager:
 				AudioManager.play_music()
 	else:
-		print("WorldManager: CRITICAL - WorldRoot not found!")
+		if enabled and not silent:
+			# Only warn if we are actually enabled and expect a world to exist
+			printerr("WorldManager: WorldRoot not found in current tree. (Expected in 'Main' scene)")
 
 
 

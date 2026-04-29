@@ -1,10 +1,18 @@
-[gd_scene load_steps=10 format=3]
-
-[ext_resource type="Script" path="res://src/Effects/Fireplace.gd" id="1_script"]
+[gd_scene format=3 uid="uid://d0tqwq2kbplua"]
 
 [ext_resource type="Texture2D" uid="uid://c1b5t3yqv6qsc" path="res://src/Assets/screens/fireplaceA.png" id="1_f1"]
+[ext_resource type="Script" uid="uid://7aexngsi3wf4" path="res://src/Effects/Fireplace.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://byk0kbyrdbuip" path="res://src/Assets/screens/fireplaceB.png" id="2_f2"]
 [ext_resource type="Texture2D" uid="uid://d34862yatre23" path="res://src/Assets/screens/fireplaceC.png" id="3_f3"]
+
+[sub_resource type="Gradient" id="Gradient_fire_glow"]
+offsets = PackedFloat32Array(0, 0.7)
+colors = PackedColorArray(1, 0.45, 0.1, 1, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_fire_glow"]
+gradient = SubResource("Gradient_fire_glow")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_fire"]
 animations = [{
@@ -23,25 +31,33 @@ animations = [{
 "speed": 8.0
 }]
 
-[sub_resource type="Gradient" id="Gradient_fire_glow"]
-offsets = PackedFloat32Array(0, 0.7)
-colors = PackedColorArray(1, 0.45, 0.1, 1, 0, 0, 0, 0)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bm5o3"]
+size = Vector2(110.08226, 42.38032)
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_fire_glow"]
-gradient = SubResource("Gradient_fire_glow")
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-
-[node name="Fireplace" type="Node2D"]
+[node name="Fireplace" type="Node2D" unique_id=1081183803]
+y_sort_enabled = true
 script = ExtResource("1_script")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
-sprite_frames = SubResource("SpriteFrames_fire")
-autoplay = "default"
-frame_progress = 0.286361
-
-[node name="PointLight2D" type="PointLight2D" parent="."]
+[node name="PointLight2D" type="PointLight2D" parent="." unique_id=1451862756]
+show_behind_parent = true
+z_index = -1
 color = Color(1, 0.6, 0.2, 1)
 energy = 2.0
 texture = SubResource("GradientTexture2D_fire_glow")
 texture_scale = 10.0
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=93862506]
+sprite_frames = SubResource("SpriteFrames_fire")
+autoplay = "default"
+frame_progress = 0.286361
+offset = Vector2(0, -30)
+
+[node name="StaticBody2D" type="StaticBody2D" parent="." unique_id=740559652]
+position = Vector2(-1, -71)
+scale = Vector2(2.2074404, 1.6474407)
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StaticBody2D" unique_id=180351125]
+position = Vector2(0, 30.957108)
+scale = Vector2(1, 1.3399223)
+shape = SubResource("RectangleShape2D_bm5o3")

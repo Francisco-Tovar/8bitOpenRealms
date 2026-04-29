@@ -1,6 +1,9 @@
 extends Node
 
 func _ready():
+	if WorldManager:
+		WorldManager.enabled = true
+		
 	var world_root = $GameLayer/TubeContainer/GameViewport/WorldRoot
 	var player_scene
 	

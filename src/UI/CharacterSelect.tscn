@@ -10,7 +10,19 @@
 [ext_resource type="Texture2D" uid="uid://duaqrec67iaxs" path="res://src/Assets/Characters/WARRIOR/IDLE 4.png" id="8_w4"]
 [ext_resource type="Texture2D" uid="uid://bn8fqm5shseej" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087.png" id="9_k1"]
 [ext_resource type="Texture2D" uid="uid://dsvysawukoisg" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087c.png" id="10_k2"]
-[ext_resource type="PackedScene" path="res://src/Effects/Fireplace.tscn" id="11_fire"]
+[ext_resource type="PackedScene" uid="uid://d0tqwq2kbplua" path="res://src/Effects/Fireplace.tscn" id="11_fire"]
+[ext_resource type="Texture2D" uid="uid://clqvxvx3y6vui" path="res://src/Assets/screens/campsiteCleanOverlay.png" id="12_overlay"]
+[ext_resource type="PackedScene" path="res://src/Effects/MonolithGlow.tscn" id="13_glow"]
+
+[sub_resource type="Gradient" id="Gradient_stars"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="RectangleShape2D" id="WorldBorder_Horizontal"]
+size = Vector2(2000, 20)
+
+[sub_resource type="RectangleShape2D" id="WorldBorder_Vertical"]
+size = Vector2(18.55006, 1000)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_warrior"]
 animations = [{
@@ -52,54 +64,111 @@ shader_parameter/scanline_count = 320.0
 shader_parameter/scanline_strength = 0.25
 shader_parameter/aberration_amount = 0.5
 
-[node name="CharacterSelect" type="Control" unique_id=1527751895]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="CharacterSelect" type="Node2D" unique_id=1139666998]
+y_sort_enabled = true
 script = ExtResource("1_csel")
 
-[node name="Background" type="TextureRect" parent="." unique_id=1323934320]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="StarrySky" type="Node2D" parent="." unique_id=585290824]
+z_index = -150
+position = Vector2(864, 0)
+
+[node name="BlackBG" type="ColorRect" parent="StarrySky" unique_id=872855297]
+offset_left = -1381.0
+offset_top = -779.0
+offset_right = 2619.0
+offset_bottom = 2221.0
+scale = Vector2(0.66956806, 0.25215453)
+color = Color(0, 0, 0, 1)
+
+[node name="Stars" type="CPUParticles2D" parent="StarrySky" unique_id=1461393427]
+position = Vector2(-20.999998, -403)
+scale = Vector2(0.6972115, 0.37821245)
+amount = 150
+lifetime = 4.0
+preprocess = 4.0
+emission_shape = 3
+emission_rect_extents = Vector2(2000, 1000)
+gravity = Vector2(0, 0)
+scale_amount_max = 3.0
+color_ramp = SubResource("Gradient_stars")
+
+[node name="Background" type="Sprite2D" parent="." unique_id=1430488581]
+z_index = -100
+position = Vector2(864, 486)
 texture = ExtResource("2_bg")
-expand_mode = 1
-stretch_mode = 6
 
-[node name="Overlay" type="ColorRect" parent="." unique_id=468245838]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0, 0, 0, 0.156863)
+[node name="MonolithGlow" parent="." unique_id=1786188648 instance=ExtResource("13_glow")]
+z_index = -110
+position = Vector2(870, -107.999985)
+scale = Vector2(1.3200048, 1.1199996)
 
-[node name="Fireplace" parent="." unique_id=1982485131 instance=ExtResource("11_fire")]
+[node name="CampsiteBorders" type="StaticBody2D" parent="." unique_id=1003298575]
+collision_mask = 0
+
+[node name="Top" type="CollisionShape2D" parent="CampsiteBorders" unique_id=795595352]
+position = Vector2(855, 12)
+shape = SubResource("WorldBorder_Horizontal")
+
+[node name="Top5" type="CollisionShape2D" parent="CampsiteBorders" unique_id=910283794]
+position = Vector2(441, 29)
+rotation = 3.1415927
+scale = Vector2(0.15541594, -11.351296)
+shape = SubResource("WorldBorder_Horizontal")
+
+[node name="Top2" type="CollisionShape2D" parent="CampsiteBorders" unique_id=1384255713]
+position = Vector2(110.00001, 135.00002)
+scale = Vector2(0.2186174, 11.004306)
+shape = SubResource("WorldBorder_Horizontal")
+
+[node name="Top4" type="CollisionShape2D" parent="CampsiteBorders" unique_id=1211786253]
+position = Vector2(1512, 56.00003)
+scale = Vector2(0.2421056, 10.624598)
+shape = SubResource("WorldBorder_Horizontal")
+
+[node name="Top3" type="CollisionShape2D" parent="CampsiteBorders" unique_id=802958478]
+position = Vector2(1740, 164.99998)
+rotation = 3.1415927
+scale = Vector2(0.23974013, -12.31886)
+shape = SubResource("WorldBorder_Horizontal")
+
+[node name="Bottom2" type="CollisionShape2D" parent="CampsiteBorders" unique_id=1019612037]
+position = Vector2(575.00006, 1222.0001)
+scale = Vector2(0.17037582, -14.156246)
+shape = SubResource("WorldBorder_Horizontal")
+
+[node name="Bottom" type="CollisionShape2D" parent="CampsiteBorders" unique_id=1551566104]
+position = Vector2(873, 1161)
+shape = SubResource("WorldBorder_Horizontal")
+
+[node name="Left3" type="CollisionShape2D" parent="CampsiteBorders" unique_id=1847121919]
+position = Vector2(-9.000001, 363)
+scale = Vector2(14.153571, 0.25585186)
+shape = SubResource("WorldBorder_Vertical")
+
+[node name="Left2" type="CollisionShape2D" parent="CampsiteBorders" unique_id=2092096162]
+position = Vector2(7, 827)
+scale = Vector2(-14.605034, 0.12866056)
+shape = SubResource("WorldBorder_Vertical")
+
+[node name="Left" type="CollisionShape2D" parent="CampsiteBorders" unique_id=1974936532]
+position = Vector2(-49, 581)
+scale = Vector2(1, 1.2400012)
+shape = SubResource("WorldBorder_Vertical")
+
+[node name="Right" type="CollisionShape2D" parent="CampsiteBorders" unique_id=391759083]
+position = Vector2(1711, 750)
+scale = Vector2(1, 1.537603)
+shape = SubResource("WorldBorder_Vertical")
+
+[node name="Fireplace" parent="." unique_id=1848804858 instance=ExtResource("11_fire")]
 position = Vector2(867, 520)
-scale = Vector2(0.5999865, 0.5999865)
+scale = Vector2(0.6, 0.6)
 
-[node name="WarriorPos" type="Control" parent="." unique_id=1152991630]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -226.0
-offset_top = 80.0
-offset_right = -226.0
-offset_bottom = 80.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="WarriorPos" type="Node2D" parent="." unique_id=722901062]
+y_sort_enabled = true
+position = Vector2(638, 566)
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="WarriorPos" unique_id=1246115651]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="WarriorPos" unique_id=1348929905]
 texture_filter = 1
 scale = Vector2(0.5, 0.5)
 sprite_frames = SubResource("SpriteFrames_warrior")
@@ -107,55 +176,11 @@ animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -150)
 
-[node name="WarriorBtn" type="Button" parent="WarriorPos" unique_id=780980474]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -80.0
-offset_top = -150.0
-offset_right = 80.0
-offset_bottom = 20.0
-grow_horizontal = 2
-grow_vertical = 2
-focus_mode = 0
-flat = true
+[node name="KnightPos" type="Node2D" parent="." unique_id=1961190735]
+y_sort_enabled = true
+position = Vector2(1088, 566)
 
-[node name="Label" type="Label" parent="WarriorPos" unique_id=190217875]
-visible = false
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -100.0
-offset_top = -180.0
-offset_right = 100.0
-offset_bottom = -150.0
-grow_horizontal = 2
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 24
-text = "WARRIOR"
-horizontal_alignment = 1
-
-[node name="KnightPos" type="Control" parent="." unique_id=1922318587]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = 224.0
-offset_top = 80.0
-offset_right = 224.0
-offset_bottom = 80.0
-grow_horizontal = 2
-grow_vertical = 2
-scale = Vector2(1.28, 1.28)
-
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="KnightPos" unique_id=228574447]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="KnightPos" unique_id=429034838]
 texture_filter = 1
 scale = Vector2(5, 5)
 sprite_frames = SubResource("SpriteFrames_knight")
@@ -163,40 +188,113 @@ animation = &"idle"
 autoplay = "idle"
 offset = Vector2(0, -8)
 
-[node name="KnightBtn" type="Button" parent="KnightPos" unique_id=986742221]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=819567916]
+position = Vector2(864, 486)
+zoom = Vector2(1.2, 1.2)
+limit_left = -200
+limit_right = 1928
+limit_bottom = 1200
+position_smoothing_enabled = true
+
+[node name="CampsiteOverlay" type="Sprite2D" parent="." unique_id=1042850604]
+z_index = 5
+position = Vector2(864, 486)
+texture = ExtResource("12_overlay")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1112097554]
+
+[node name="UI" type="Control" parent="CanvasLayer" unique_id=569417197]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Overlay" type="ColorRect" parent="CanvasLayer/UI" unique_id=1424721577]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.156863)
+
+[node name="WarriorBtn" type="Button" parent="CanvasLayer/UI" unique_id=924687686]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -70.0
-offset_top = -120.0
-offset_right = 70.0
-offset_bottom = 20.0
+offset_left = -306.0
+offset_top = -70.0
+offset_right = -146.0
+offset_bottom = 100.0
 grow_horizontal = 2
 grow_vertical = 2
 focus_mode = 0
 flat = true
 
-[node name="Label" type="Label" parent="KnightPos" unique_id=28605296]
+[node name="WarriorLabel" type="Label" parent="CanvasLayer/UI" unique_id=590128136]
 visible = false
 layout_mode = 1
-anchors_preset = 5
+anchors_preset = 8
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
-offset_left = -100.0
-offset_top = -160.0
-offset_right = 100.0
-offset_bottom = -130.0
+anchor_bottom = 0.5
+offset_left = -326.0
+offset_top = -100.0
+offset_right = -126.0
+offset_bottom = -70.0
 grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "WARRIOR"
+horizontal_alignment = 1
+
+[node name="KnightBtn" type="Button" parent="CanvasLayer/UI" unique_id=907693815]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 154.0
+offset_top = -40.0
+offset_right = 294.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+flat = true
+
+[node name="KnightLabel" type="Label" parent="CanvasLayer/UI" unique_id=1470175796]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 124.0
+offset_top = -70.0
+offset_right = 324.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 24
 text = "KNIGHT"
 horizontal_alignment = 1
 
-[node name="BackBtn" type="Button" parent="." unique_id=1514840025]
+[node name="BackBtn" type="Button" parent="CanvasLayer/UI" unique_id=718111473]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
@@ -209,6 +307,7 @@ offset_right = 100.0
 offset_bottom = -30.0
 grow_horizontal = 2
 grow_vertical = 0
+focus_mode = 0
 theme_override_colors/font_focus_color = Color(1, 0.8, 0.2, 1)
 theme_override_colors/font_hover_color = Color(1, 0.8, 0.2, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -217,7 +316,7 @@ theme_override_font_sizes/font_size = 20
 text = "BACK"
 flat = true
 
-[node name="CRTLayer" type="ColorRect" parent="." unique_id=172947541]
+[node name="CRTLayer" type="ColorRect" parent="CanvasLayer/UI" unique_id=182734510]
 material = SubResource("ShaderMaterial_crt")
 layout_mode = 1
 anchors_preset = 15
@@ -227,7 +326,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Frame" type="TextureRect" parent="." unique_id=635515679]
+[node name="Frame" type="TextureRect" parent="CanvasLayer/UI" unique_id=999184846]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -238,7 +337,7 @@ mouse_filter = 2
 texture = ExtResource("4_frame")
 expand_mode = 1
 
-[node name="FadeOverlay" type="ColorRect" parent="." unique_id=1103285454]
+[node name="FadeOverlay" type="ColorRect" parent="CanvasLayer/UI" unique_id=867499623]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -249,6 +348,6 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
 
-[connection signal="pressed" from="WarriorPos/WarriorBtn" to="." method="_on_warrior_pressed"]
-[connection signal="pressed" from="KnightPos/KnightBtn" to="." method="_on_knight_pressed"]
-[connection signal="pressed" from="BackBtn" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="CanvasLayer/UI/WarriorBtn" to="." method="_on_warrior_pressed"]
+[connection signal="pressed" from="CanvasLayer/UI/KnightBtn" to="." method="_on_knight_pressed"]
+[connection signal="pressed" from="CanvasLayer/UI/BackBtn" to="." method="_on_back_pressed"]
