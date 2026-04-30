@@ -27,6 +27,13 @@ func _ready():
 		fire.finished.connect(func(): fire.play())
 		fire.play()
 
+	# Music
+	if has_node("MusicPlayer"):
+		var music = $MusicPlayer
+		music.finished.connect(func(): music.play())
+		if not music.playing:
+			music.play()
+
 	# Video background
 	if has_node("VideoBackground"):
 		var video = $VideoBackground

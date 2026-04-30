@@ -27,6 +27,9 @@ class_name PlayerBase
 @export var dodge_duration: float = 0.2
 @export var dodge_cost: float = 40.0
 
+@export var can_shoot: bool = true
+@export var can_melee: bool = true
+
 var is_dodging: bool = false
 var dodge_timer: float = 0.0
 var dodge_direction: Vector2 = Vector2.ZERO
@@ -198,9 +201,9 @@ func apply_screenshake(intensity: float, duration: float):
 var is_blocking: bool = false
 
 func _physics_process(delta: float) -> void:
-	if Input.is_action_just_pressed("shoot"):
+	if can_shoot and Input.is_action_just_pressed("shoot"):
 		_shoot()
-	if Input.is_action_just_pressed("shoot_secondary") and (stamina >= 30.0 or debug_invulnerable) and not is_swinging:
+	if can_melee and Input.is_action_just_pressed("shoot_secondary") and (stamina >= 30.0 or debug_invulnerable) and not is_swinging:
 		_swing_sword()
 		
 	if is_dodging:

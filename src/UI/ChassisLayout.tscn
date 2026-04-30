@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://don2s8pxqthpn" path="res://src/UI/ChassisLayout.gd" id="1_chgd"]
 [ext_resource type="PackedScene" uid="uid://vu123" path="res://src/UI/VUMeter.tscn" id="1_vu"]
-[ext_resource type="Texture2D" uid="uid://cmgf88jou1uuu" path="res://src/Assets/UI_Chasis.png" id="4_tex"]
+[ext_resource type="Texture2D" uid="uid://bunpqi6kqdpgs" path="res://src/Assets/UI_Chasis.png" id="4_tex"]
 [ext_resource type="PackedScene" uid="uid://osc1234" path="res://src/UI/Oscilloscope.tscn" id="5_osc"]
 [ext_resource type="FontFile" uid="uid://bpj2cqjb8fr77" path="res://src/Assets/Fonts/DSEG7-Classic/DSEG7Classic-Bold.ttf" id="6_dseg"]
 [ext_resource type="Texture2D" uid="uid://j8thrktm65l2" path="res://src/Assets/switchOFF.png" id="7_off"]
@@ -70,6 +70,22 @@ offset_right = -356.0
 offset_bottom = 282.0
 grow_horizontal = 0
 
+[node name="HP_Label" type="Label" parent="." unique_id=452600961]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -175.0
+offset_top = 162.0
+offset_right = -135.0
+offset_bottom = 188.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.21568628, 0.09019608, 0, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/font_size = 18
+text = "HP"
+horizontal_alignment = 1
+
 [node name="VUMeter_HP" parent="." unique_id=2097200711 instance=ExtResource("1_vu")]
 layout_mode = 1
 anchors_preset = 1
@@ -84,6 +100,22 @@ min_angle = -65.0
 max_angle = 50.0
 show_decoration = false
 needle_color = Color(1, 0, 0, 1)
+
+[node name="STAM_Label" type="Label" parent="." unique_id=1054236564]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -180.0
+offset_top = 355.0
+offset_right = -130.0
+offset_bottom = 381.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.21568628, 0.09019608, 0, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/font_size = 18
+text = "STAM"
+horizontal_alignment = 1
 
 [node name="VUMeter_Stamina" parent="." unique_id=1658917779 instance=ExtResource("1_vu")]
 layout_mode = 1

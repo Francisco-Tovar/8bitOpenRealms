@@ -1,14 +1,1 @@
-res://src/UI/CharacterSelect.tscn
-res://src/UI/CharacterSelect.gd
-res://src/Effects/Fireplace.tscn
-res://src/World/WorldManager.gd
-res://src/Autoloads/BulletManager.gd
-res://src/Player/PlayerBase.gd
-res://src/World/BulletRenderer.gd
-res://src/Main.gd
-res://src/Player/PlayerBase.tscn
-res://src/UI/DeathScreen.gd
-res://src/Bosses/Minotaur.gd
-res://src/World/WorldChunk.gd
-res://src/Autoloads/SaveManager.gd
-res://src/UI/StartScreen.gd
+res://src/UI/ChassisLayout.tscn

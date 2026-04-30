@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" uid="uid://clqvxvx3y6vui" path="res://src/Assets/screens/campsiteCleanOverlay.png" id="12_overlay"]
 [ext_resource type="PackedScene" path="res://src/Effects/MonolithGlow.tscn" id="13_glow"]
 [ext_resource type="Texture2D" uid="uid://c0o7ycfc401s1" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0009_exit.png" id="14_portal_sprite"]
+[ext_resource type="AudioStream" path="res://src/Assets/sound/fire_burning.mp3" id="15_fire_sfx"]
 
 [sub_resource type="Gradient" id="Gradient_stars"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -429,6 +430,11 @@ text = "YES"
 custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
 text = "NO"
+
+[node name="FireAmbience" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("15_fire_sfx")
+autoplay = true
+bus = &"SFX"
 
 [connection signal="pressed" from="WarriorPos/WarriorBtn" to="." method="_on_warrior_pressed"]
 [connection signal="pressed" from="KnightPos/KnightBtn" to="." method="_on_knight_pressed"]

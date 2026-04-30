@@ -57,6 +57,13 @@ func _ready():
 		var tween = create_tween()
 		tween.tween_property(fade_overlay, "color:a", 0.0, 0.5)
 		tween.finished.connect(func(): fade_overlay.visible = false)
+	
+	# Ambience Loop
+	if has_node("FireAmbience"):
+		var fire = $FireAmbience
+		fire.finished.connect(func(): fire.play())
+		if not fire.playing:
+			fire.play()
 		
 	# Setup Portal
 	if portal:
@@ -145,6 +152,10 @@ func _select_character(char_name: String):
 		inst.get_node("Camera2D").enabled = false
 	if inst.has_node("PointLight2D"):
 		inst.get_node("PointLight2D").enabled = false
+	
+	# Disable combat in selection screen
+	inst.can_shoot = false
+	inst.can_melee = false
 	
 	var target_pos = warrior_pos if char_name == "Warrior" else knight_pos
 	target_pos.add_child(inst)
