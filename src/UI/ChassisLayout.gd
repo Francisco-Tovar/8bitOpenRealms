@@ -14,6 +14,12 @@ var hp_label: Label = null
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	
+	# Enable mouse pass-through to let 2D world picking work!
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	if has_node("ChassisTexture"):
+		$ChassisTexture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		
 	if StatBus:
 		StatBus.hp_changed.connect(_on_hp_changed)
 		StatBus.mp_changed.connect(_on_mp_changed)
@@ -33,6 +39,12 @@ func _ready():
 	hp_label.add_theme_color_override("font_color", Color.RED)
 	hp_label.position = Vector2(hp_meter.position.x + 5, hp_meter.position.y + 40)
 	add_child(hp_label)
+
+	# Programmatically instance and add the TooltipUI overlay at the very end
+	var tooltip_scene = preload("res://src/UI/TooltipUI.tscn")
+	var tooltip_inst = tooltip_scene.instantiate()
+	add_child(tooltip_inst)
+	move_child(tooltip_inst, -1)
 
 func _unhandled_input(event):
 	if event is InputEventKey and not event.echo:
@@ -63,13 +75,20 @@ func _unhandled_input(event):
 					
 					# Only handle short press if it wasn't triggered as a long press yet
 					if hold_time < 3000:
+						# Save player progression and inventory before exiting
+						var players = get_tree().get_nodes_in_group("player")
+						var char_name = StatBus.selected_character if (StatBus and StatBus.selected_character != "") else "Knight"
+						if players.size() > 0 and SaveManager:
+							SaveManager.save_character(char_name, players[0])
+							
 						if WorldManager and WorldManager.has_method("clear_session_state"):
 							WorldManager.clear_session_state()
 						
 						get_tree().paused = false
 						get_viewport().set_input_as_handled()
-						# Short press: Restart Level
-						get_tree().change_scene_to_file("res://src/Main.tscn")
+						
+						# Change scene to Character Selection Screen
+						get_tree().change_scene_to_file("res://src/UI/CharacterSelect.tscn")
 						return
 				
 				# If we released after a trigger or normally, reset timer
@@ -204,3 +223,17 @@ func _on_perks_updated(perks: Array):
 			label.add_theme_color_override("font_color", Color.BLACK)
 		else:
 			label.add_theme_color_override("font_color", Color.WHITE)
+
+func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	return (data is Dictionary) and data.has("item")
+
+func _drop_data(_at_position: Vector2, data: Variant):
+	var players = get_tree().get_nodes_in_group("player")
+	if players.size() > 0:
+		var player = players[0]
+		var item = data["item"]
+		var is_equip = data["is_equip"]
+		var idx = data["idx"]
+		
+		if player.has_method("drop_item_on_floor"):
+			player.drop_item_on_floor(item, is_equip, idx)

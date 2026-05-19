@@ -2,20 +2,33 @@ extends CharacterBody2D
 class_name PlayerBase
 
 # --- BASE STATS (RotMG Style) ---
-@export var max_hp: float = 150.0
+@export var base_max_hp: float = 150.0
 @export var hp: float = 150.0
-@export var max_mp: float = 100.0
+@export var base_max_mp: float = 100.0
 @export var mp: float = 100.0
 
-@export var att: int = 10  # Attack (Damage multiplier)
-@export var def: int = 0   # Defense (Damage reduction)
-@export var spd: int = 10  # Speed (Movement speed multiplier)
-@export var dex: int = 10  # Dexterity (Attack speed multiplier)
-@export var vit: int = 10  # Vitality (HP regen)
-@export var wis: int = 10  # Wisdom (MP regen)
+@export var base_att: int = 10  # Attack (Damage multiplier)
+@export var base_def: int = 0   # Defense (Damage reduction)
+@export var base_spd: int = 10  # Speed (Movement speed multiplier)
+@export var base_dex: int = 10  # Dexterity (Attack speed multiplier)
+@export var base_vit: int = 10  # Vitality (HP regen)
+@export var base_wis: int = 10  # Wisdom (MP regen)
 
 @export var crit_chance: float = 0.10
 @export var crit_damage: float = 1.5 # 150% damage by default
+
+# --- TOTAL STATS (Calculated dynamically) ---
+var max_hp: float = 150.0
+var max_mp: float = 100.0
+var att: int = 10
+var def: int = 0
+var spd: int = 10
+var speed_scale: float = 1.0
+var dex: int = 10
+var vit: int = 10
+var wis: int = 10
+var base_melee_damage: float = 46.0
+var base_ranged_damage: float = 15.0
 
 # --- PROGRESSION STATS ---
 @export var level: int = 1
@@ -23,8 +36,8 @@ class_name PlayerBase
 @export var exp_required: float = 100.0
 
 # --- COMBAT STATS (Weapon Base) ---
-@export var base_melee_damage: float = 46.0
-@export var base_ranged_damage: float = 15.0
+@export var initial_base_melee_damage: float = 46.0
+@export var initial_base_ranged_damage: float = 15.0
 
 # --- ABILITY CONFIG (DASH/DODGE) ---
 @export var has_dodge_ability: bool = true
@@ -59,9 +72,16 @@ var last_chunk_pos: Vector2i = Vector2i(-999, -999)
 var is_swinging: bool = false
 var _swing_direction: int = 1 # 1 for CW, -1 for CCW
 
+
+
 var perks: Array[Dictionary] = []
 
+@onready var inventory: InventoryComponent = InventoryComponent.new()
+
 func _ready():
+	add_child(inventory)
+	inventory.inventory_changed.connect(recalculate_stats)
+	recalculate_stats()
 	add_to_group("player")
 	StatBus.hp_changed.emit(hp, max_hp)
 	StatBus.mp_changed.emit(mp, max_mp)
@@ -73,6 +93,8 @@ func _ready():
 	# Initial broadcast of perks (wait 1 frame for UI connection)
 	await get_tree().process_frame
 	StatBus.perks_updated.emit(perks)
+	
+
 
 func _process(delta: float) -> void:
 	# Regenerate MP (Wisdom)
@@ -94,6 +116,27 @@ func _process(delta: float) -> void:
 
 var healing_multiplier: float = 1.0
 var ranged_damage_multiplier: float = 1.0
+
+func recalculate_stats():
+	var eq_stats = inventory.get_equipment_stats()
+	max_hp = base_max_hp + eq_stats["max_hp"]
+	max_mp = base_max_mp + eq_stats["max_mp"]
+	att = base_att + eq_stats["att"]
+	def = base_def + eq_stats["def"]
+	spd = base_spd + eq_stats["spd"]
+	dex = base_dex + eq_stats["dex"]
+	vit = base_vit + eq_stats["vit"]
+	wis = base_wis + eq_stats["wis"]
+	base_melee_damage = initial_base_melee_damage + eq_stats["base_melee_damage"]
+	base_ranged_damage = initial_base_ranged_damage + eq_stats["base_ranged_damage"]
+	
+	hp = min(hp, max_hp)
+	mp = min(mp, max_mp)
+	
+	if StatBus:
+		StatBus.stats_updated.emit(att, def, spd, dex, vit, wis)
+		StatBus.hp_changed.emit(hp, max_hp)
+		StatBus.mp_changed.emit(mp, max_mp)
 
 func take_damage(amount: float, source_pos: Vector2 = Vector2.ZERO, should_knockback: bool = true):
 	if debug_invulnerable or iframe_timer > 0 or is_dodging: return
@@ -124,6 +167,8 @@ func take_damage(amount: float, source_pos: Vector2 = Vector2.ZERO, should_knock
 			BulletManager.bullets.clear()
 		if StatBus:
 			StatBus.session_fail.emit()
+		# Clear bag on death
+		inventory.clear_bag()
 
 func heal(amount: float):
 	var final_amount = amount * healing_multiplier
@@ -131,6 +176,12 @@ func heal(amount: float):
 	StatBus.hp_changed.emit(hp, max_hp)
 	if StatBus:
 		StatBus.spawn_text.emit(global_position, "+" + str(int(final_amount)), Color.GREEN, false)
+
+func restore_stamina(amount: float):
+	mp = min(max_mp, mp + amount)
+	StatBus.mp_changed.emit(mp, max_mp)
+	if StatBus:
+		StatBus.spawn_text.emit(global_position, "+" + str(int(amount)) + " STAM", Color.SKY_BLUE, false)
 
 func gain_exp(amount: float):
 	exp += amount
@@ -147,10 +198,20 @@ func level_up():
 	exp_required = floor(100.0 * pow(level, 1.35))
 	
 	# AGGRESSIVE PERCENTAGE SCALING (+20% HP, +25% Melee Dmg, +20% Ranged Dmg)
-	max_hp *= 1.20
+	base_max_hp *= 1.20
+	initial_base_melee_damage *= 1.25
+	initial_base_ranged_damage *= 1.20
+	
+	# Core attribute growth per level
+	base_att += 2
+	base_def += 1
+	base_spd += 1
+	base_dex += 1
+	base_vit += 2
+	base_wis += 1
+	
+	recalculate_stats()
 	hp = max_hp
-	base_melee_damage *= 1.25
-	base_ranged_damage *= 1.20
 	
 	StatBus.hp_changed.emit(hp, max_hp)
 	StatBus.leveled_up.emit(level)
@@ -163,10 +224,21 @@ func debug_change_level(delta: int):
 		if level <= 1: return
 		level -= 1
 		exp_required = floor(100.0 * pow(level, 1.4))
-		max_hp -= 10.0
+		
+		# Reverse scaling
+		base_max_hp = base_max_hp / 1.20
+		initial_base_melee_damage = initial_base_melee_damage / 1.25
+		initial_base_ranged_damage = initial_base_ranged_damage / 1.20
+		
+		base_att -= 2
+		base_def -= 1
+		base_spd -= 1
+		base_dex -= 1
+		base_vit -= 2
+		base_wis -= 1
+		
+		recalculate_stats()
 		hp = min(hp, max_hp)
-		base_melee_damage -= 5.0
-		base_ranged_damage -= 2.0
 		StatBus.hp_changed.emit(hp, max_hp)
 		StatBus.leveled_up.emit(level)
 		StatBus.exp_changed.emit(exp, exp_required)
@@ -219,8 +291,8 @@ func _physics_process(delta: float) -> void:
 	if can_melee and Input.is_action_just_pressed("shoot_secondary") and (mp >= 30.0 or debug_invulnerable) and not is_swinging:
 		_swing_sword()
 		
-	var current_move_speed = 50.0 + (spd * 5.0)
-	var current_dodge_speed = 150.0 + (spd * 15.0)
+	var current_move_speed = (50.0 + (spd * 5.0)) * speed_scale
+	var current_dodge_speed = (150.0 + (spd * 15.0)) * speed_scale
 
 	if is_dodging:
 		dodge_timer -= delta
@@ -306,6 +378,12 @@ func apply_knockback(dir: Vector2, force: float):
 
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
+		# Hotkeys for Quick-Use Potions (Q for Slot 0, E for Slot 4)
+		if event.keycode == KEY_Q:
+			inventory.use_item(0, self)
+		elif event.keycode == KEY_E:
+			inventory.use_item(4, self)
+			
 		if event.keycode == KEY_F1:
 			debug_invulnerable = !debug_invulnerable
 			var msg = "INVULNERABILITY: " + ("ON" if debug_invulnerable else "OFF")
@@ -418,3 +496,41 @@ func _shoot():
 		var dynamic_lifetime = max_range / bullet_speed
 		
 		BulletManager.spawn_bullet(global_position, dir, bullet_speed, true, dynamic_lifetime, final_damage, null, dmg_data.is_crit)
+
+func drop_item_on_floor(item: ItemData, is_equip: bool, idx: int):
+	var count = 1
+	if not is_equip:
+		count = int(inventory.bag[idx]["count"])
+		if count <= 0: count = 1
+		
+	var dropped_scene = preload("res://src/Items/DroppedItem.tscn")
+	var base_dir = (get_global_mouse_position() - global_position).normalized()
+	
+	# Empty slot from player inventory first
+	if is_equip:
+		inventory.equipment[idx] = null
+	else:
+		inventory.bag[idx] = {"item": null, "count": 0}
+		
+	inventory.inventory_changed.emit()
+	
+	# Launch each item in the stack individually in a beautiful spread pattern!
+	for i in range(count):
+		var dropped_inst = dropped_scene.instantiate()
+		dropped_inst.global_position = global_position
+		get_parent().add_child(dropped_inst)
+		dropped_inst.setup_item(item)
+		
+		# Organic dispersion: rotate the direction vector and randomize throw distance slightly
+		var angle_offset = randf_range(-0.35, 0.35) # Approx -20 to +20 degrees spread
+		var dist_offset = randf_range(-12.0, 12.0)
+		var throw_dir = base_dir.rotated(angle_offset)
+		var target_pos = global_position + throw_dir * (56.0 + dist_offset)
+		
+		dropped_inst.launch_item(global_position, target_pos)
+	
+	if StatBus:
+		var text = "Dropped " + item.name
+		if count > 1:
+			text += " x" + str(count)
+		StatBus.spawn_text.emit(global_position, text, Color.GOLDENROD, true)

@@ -44,8 +44,11 @@ func knockback(dir: Vector2, force: float):
 	pass
 
 const COIN_SCENE = preload("res://src/Items/GoldCoin.tscn")
-const POTION_SMALL = preload("res://src/Items/HealthPotion_Small.tscn")
-const POTION_LARGE = preload("res://src/Items/HealthPotion_Large.tscn")
+const SIMPLE_SWORD = preload("res://src/Items/weapons/SimpleSword.tscn")
+const POTION_SMALL = preload("res://src/Items/consumables/HealthPotion_Small.tscn")
+const POTION_LARGE = preload("res://src/Items/consumables/HealthPotion_Large.tscn")
+const STAM_POTION_SMALL = preload("res://src/Items/consumables/StaminaPotion_Small.tscn")
+const STAM_POTION_LARGE = preload("res://src/Items/consumables/StaminaPotion_Large.tscn")
 
 func break_object():
 	if is_broken: return
@@ -55,11 +58,13 @@ func break_object():
 	var roll = randf()
 	var drop_scene = null
 	
-	if roll < 0.01:
-		drop_scene = POTION_LARGE
-	elif roll < 0.03:
-		drop_scene = POTION_SMALL
-	elif roll < 0.28:
+	if roll < 0.002:
+		drop_scene = SIMPLE_SWORD
+	elif roll < 0.007:
+		drop_scene = POTION_LARGE if randf() < 0.5 else STAM_POTION_LARGE
+	elif roll < 0.017:
+		drop_scene = POTION_SMALL if randf() < 0.5 else STAM_POTION_SMALL
+	elif roll < 0.282:
 		drop_scene = COIN_SCENE
 		
 	if drop_scene:

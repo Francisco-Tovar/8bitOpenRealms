@@ -1,0 +1,128 @@
+[gd_scene format=3 uid="uid://clnbqyrkyp3ii"]
+
+[ext_resource type="Script" uid="uid://c13mu41kgoinu" path="res://src/UI/InventoryUI.gd" id="1_script"]
+
+[node name="InventoryUI" type="Control" unique_id=115671700]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -1509.0
+offset_bottom = -778.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Equipment" type="Control" parent="." unique_id=1253212572]
+layout_mode = 1
+anchors_preset = 0
+
+[node name="EqSlot0" type="ColorRect" parent="Equipment" unique_id=423825297]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 11.0
+offset_right = 49.0
+offset_bottom = 51.0
+color = Color(1, 1, 1, 0)
+
+[node name="EqSlot1" type="ColorRect" parent="Equipment" unique_id=1212085569]
+layout_mode = 0
+offset_left = 63.0
+offset_top = 11.0
+offset_right = 103.0
+offset_bottom = 51.0
+color = Color(1, 1, 1, 0)
+
+[node name="EqSlot2" type="ColorRect" parent="Equipment" unique_id=1828364194]
+layout_mode = 0
+offset_left = 114.0
+offset_top = 11.0
+offset_right = 154.0
+offset_bottom = 51.0
+color = Color(1, 1, 1, 0)
+
+[node name="EqSlot3" type="ColorRect" parent="Equipment" unique_id=581616694]
+layout_mode = 0
+offset_left = 169.0
+offset_top = 11.0
+offset_right = 209.0
+offset_bottom = 51.0
+color = Color(1, 1, 1, 0)
+
+[node name="EqSlot4" type="ColorRect" parent="Equipment" unique_id=999888777]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 280.0
+offset_right = 62.0
+offset_bottom = 325.0
+color = Color(1, 1, 1, 0)
+
+[node name="Bag" type="Control" parent="." unique_id=669603353]
+layout_mode = 1
+anchors_preset = 0
+offset_top = 60.0
+offset_bottom = 60.0
+
+[node name="BagSlot0" type="ColorRect" parent="Bag" unique_id=1885854550]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 22.0
+offset_right = 49.0
+offset_bottom = 62.0
+color = Color(1, 1, 1, 0)
+
+[node name="BagSlot1" type="ColorRect" parent="Bag" unique_id=154352378]
+layout_mode = 0
+offset_left = 63.0
+offset_top = 22.0
+offset_right = 103.0
+offset_bottom = 62.0
+color = Color(1, 1, 1, 0)
+
+[node name="BagSlot2" type="ColorRect" parent="Bag" unique_id=681188203]
+layout_mode = 0
+offset_left = 114.0
+offset_top = 22.0
+offset_right = 154.0
+offset_bottom = 62.0
+color = Color(1, 1, 1, 0)
+
+[node name="BagSlot3" type="ColorRect" parent="Bag" unique_id=1536274540]
+layout_mode = 0
+offset_left = 169.0
+offset_top = 22.0
+offset_right = 209.0
+offset_bottom = 62.0
+color = Color(1, 1, 1, 0)
+
+[node name="BagSlot4" type="ColorRect" parent="Bag" unique_id=215343636]
+layout_mode = 0
+offset_left = 9.0
+offset_top = 84.0
+offset_right = 49.0
+offset_bottom = 124.0
+color = Color(1, 1, 1, 0)
+
+[node name="BagSlot5" type="ColorRect" parent="Bag" unique_id=1650752381]
+layout_mode = 0
+offset_left = 63.0
+offset_top = 84.0
+offset_right = 103.0
+offset_bottom = 124.0
+color = Color(1, 1, 1, 0)
+
+[node name="BagSlot6" type="ColorRect" parent="Bag" unique_id=1571266910]
+layout_mode = 0
+offset_left = 114.0
+offset_top = 84.0
+offset_right = 154.0
+offset_bottom = 124.0
+color = Color(1, 1, 1, 0)
+
+[node name="BagSlot7" type="ColorRect" parent="Bag" unique_id=849439574]
+layout_mode = 0
+offset_left = 169.0
+offset_top = 84.0
+offset_right = 209.0
+offset_bottom = 124.0
+color = Color(1, 1, 1, 0)

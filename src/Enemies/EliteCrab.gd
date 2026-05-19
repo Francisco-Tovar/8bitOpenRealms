@@ -2,6 +2,7 @@ extends EnemyBase
 
 var spiral_offset = 0.0
 var elite_color: Color = Color(0, 0.4, 1.0) # Deep Blue
+var simple_sword_scene = preload("res://src/Items/weapons/SimpleSword.tscn")
 
 func _ready():
 	add_to_group("elites")
@@ -68,13 +69,20 @@ func _die():
 		coin.global_position = global_position + Vector2(randf_range(-20, 20), randf_range(-20, 20))
 		get_parent().add_child(coin)
 	
-	# Drop recovery potions (0-1)
-	for i in range(randi_range(0, 1)):
-		var pot_scene = potion_small if randf() < 0.7 else potion_large
-		var pot = pot_scene.instantiate()
-		pot.global_position = global_position + Vector2(randf_range(-25, 25), randf_range(-25, 25))
-		get_parent().add_child(pot)
+	# Drop recovery potions (50% drop rate of 0-1)
+	if randf() < 0.5:
+		for i in range(randi_range(0, 1)):
+			var pot_scene = potion_small if randf() < 0.7 else potion_large
+			var pot = pot_scene.instantiate()
+			pot.global_position = global_position + Vector2(randf_range(-25, 25), randf_range(-25, 25))
+			get_parent().add_child(pot)
 	
+	# Equipment Drop (3%)
+	if randf() < 0.03:
+		var sword = simple_sword_scene.instantiate()
+		sword.global_position = global_position + Vector2(randf_range(-15, 15), randf_range(-15, 15))
+		get_parent().add_child(sword)
+		
 	# Signal Victory (Counters reset in WorldManager via mark_elite_as_defeated)
 	_grant_exp_to_player()
 	

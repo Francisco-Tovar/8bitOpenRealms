@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://c5w23q0j1x8"]
+
+[ext_resource type="Script" path="res://src/Items/ItemData.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 7.png" id="2_tex"]
+
+[resource]
+script = ExtResource("1_script")
+id = "simple_sword"
+name = "Simple Sword"
+icon = ExtResource("2_tex")
+type = 0
+description = "A reliable steel sword. Essential for any adventurer."
+allowed_classes = ["WARRIOR", "KNIGHT"]
+max_stack = 1
+stats = {
+"att": 3,
+"def": 0,
+"dex": 0,
+"max_hp": 0.0,
+"max_mp": 0.0,
+"spd": 0,
+"vit": 0,
+"wis": 0
+}
+base_melee_damage = 3.0
+base_ranged_damage = 0.0
+rarity = 0
+visual_scale = 0.5

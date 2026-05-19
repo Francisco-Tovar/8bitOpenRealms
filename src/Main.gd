@@ -4,6 +4,12 @@ func _ready():
 	if WorldManager:
 		WorldManager.enabled = true
 		
+	# Enable viewport physics mouse picking for 2D floor hover signals!
+	var viewport = $GameLayer/TubeContainer/GameViewport
+	viewport.physics_object_picking = true
+	viewport.handle_input_locally = true
+	$GameLayer/TubeContainer.mouse_filter = Control.MOUSE_FILTER_PASS
+		
 	var world_root = $GameLayer/TubeContainer/GameViewport/WorldRoot
 	var char_name: String = StatBus.selected_character if StatBus else "Knight"
 	var player_scene = preload("res://src/Player/Knight.tscn")

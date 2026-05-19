@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3 uid="uid://stam_pot_sm"]
+
+[ext_resource type="Script" path="res://src/Items/ItemData.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0128.png" id="2_tex"]
+
+[resource]
+script = ExtResource("1_script")
+id = "stamina_potion_small"
+name = "Small Stamina Potion"
+icon = ExtResource("2_tex")
+type = 4
+description = "Restores 20 Stamina."
+allowed_classes = []
+max_stack = 4
+stats = {
+"max_hp": 0.0,
+"max_mp": 0.0,
+"att": 0,
+"def": 0,
+"spd": 0,
+"dex": 0,
+"vit": 0,
+"wis": 0
+}
+base_melee_damage = 0.0
+base_ranged_damage = 0.0

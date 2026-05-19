@@ -1,14 +1,17 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=3 format=3 uid="uid://c6f37s54p5u2v"]
 
-[ext_resource type="FontFile" uid="uid://bpj2cqjb8fr77" path="res://src/Assets/Fonts/DSEG7-Classic/DSEG7Classic-Bold.ttf" id="1_font"]
-[ext_resource type="Script" path="res://src/UI/FloatingText.gd" id="2_script"]
+[ext_resource type="Script" path="res://src/UI/FloatingText.gd" id="1_script"]
+
+[sub_resource type="SystemFont" id="SystemFont_calibri"]
+font_names = PackedStringArray("Calibri", "sans-serif")
+subpixel_positioning = 0
 
 [node name="FloatingText" type="Label"]
 offset_right = 40.0
 offset_bottom = 23.0
-theme_override_fonts/font = ExtResource("1_font")
-theme_override_font_sizes/font_size = 6
+theme_override_fonts/font = SubResource("SystemFont_calibri")
+theme_override_font_sizes/font_size = 12
 text = "99"
 horizontal_alignment = 1
 vertical_alignment = 1
-script = ExtResource("2_script")
+script = ExtResource("1_script")

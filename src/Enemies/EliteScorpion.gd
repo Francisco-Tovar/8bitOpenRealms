@@ -3,6 +3,7 @@ extends EnemyBase
 var burst_timer = 0.0
 var burst_count = 0
 var elite_color: Color = Color(0, 0.4, 1.0) # Deep Blue
+var simple_sword_scene = preload("res://src/Items/weapons/SimpleSword.tscn")
 
 func _ready():
 	add_to_group("elites")
@@ -88,16 +89,26 @@ func _die():
 		coin.global_position = spawn_pos
 		get_parent().add_child(coin)
 		
-	# Drop recovery potions (0-1)
-	for i in range(randi_range(0, 1)):
-		var pot_scene = potion_small if randf() < 0.6 else potion_large
-		var pot = pot_scene.instantiate()
-		var spawn_pos = global_position + Vector2(randf_range(-30, 30), randf_range(-30, 30))
+	# Drop recovery potions (50% drop rate of 0-1)
+	if randf() < 0.5:
+		for i in range(randi_range(0, 1)):
+			var pot_scene = potion_small if randf() < 0.6 else potion_large
+			var pot = pot_scene.instantiate()
+			var spawn_pos = global_position + Vector2(randf_range(-30, 30), randf_range(-30, 30))
+			if parent_chunk and parent_chunk.has_method("find_closest_floor_pos"):
+				spawn_pos = parent_chunk.find_closest_floor_pos(spawn_pos)
+			pot.global_position = spawn_pos
+			get_parent().add_child(pot)
+	
+	# Equipment Drop (3%)
+	if randf() < 0.03:
+		var sword = simple_sword_scene.instantiate()
+		var spawn_pos = global_position + Vector2(randf_range(-15, 15), randf_range(-15, 15))
 		if parent_chunk and parent_chunk.has_method("find_closest_floor_pos"):
 			spawn_pos = parent_chunk.find_closest_floor_pos(spawn_pos)
-		pot.global_position = spawn_pos
-		get_parent().add_child(pot)
-	
+		sword.global_position = spawn_pos
+		get_parent().add_child(sword)
+		
 	# Signal Victory (Counters reset in WorldManager via mark_elite_as_defeated)
 	_grant_exp_to_player()
 	

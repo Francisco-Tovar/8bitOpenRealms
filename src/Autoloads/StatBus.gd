@@ -15,3 +15,6 @@ signal spawn_blood(pos: Vector2, damage: int)
 signal perks_updated(perks: Array)
 signal exp_changed(current: float, required: float)
 signal leveled_up(new_level: int)
+
+signal show_tooltip(item: ItemData, global_pos: Vector2)
+signal hide_tooltip()

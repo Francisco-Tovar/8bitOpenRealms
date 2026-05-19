@@ -30,8 +30,10 @@ var fire_rate = 2.0
 var can_despawn = true # Elites will set this to false
 
 var player_ref: Node2D = null
-var potion_small = preload("res://src/Items/HealthPotion_Small.tscn")
-var potion_large = preload("res://src/Items/HealthPotion_Large.tscn")
+var potion_small = preload("res://src/Items/consumables/HealthPotion_Small.tscn")
+var potion_large = preload("res://src/Items/consumables/HealthPotion_Large.tscn")
+var stam_potion_small = preload("res://src/Items/consumables/StaminaPotion_Small.tscn")
+var stam_potion_large = preload("res://src/Items/consumables/StaminaPotion_Large.tscn")
 var gold_coin_scene = preload("res://src/Items/GoldCoin.tscn")
 
 var home_chunk: Vector2i
@@ -229,17 +231,25 @@ func knockback(dir: Vector2, force: float):
 func _die():
 	# Loot spawn logic: Safe positioning is now handled by the items internally via physics
 	# Health Potion Drop
-	if randf() < 0.15:
+	if randf() < 0.075:
 		var pot_scene = potion_small if randf() < 0.75 else potion_large
 		var pot = pot_scene.instantiate()
 		pot.global_position = global_position
 		get_parent().add_child(pot)
+		
+	# Stamina Potion Drop
+	if randf() < 0.075:
+		var stam_scene = stam_potion_small if randf() < 0.75 else stam_potion_large
+		var stam = stam_scene.instantiate()
+		stam.global_position = global_position
+		get_parent().add_child(stam)
 	
 	# Gold Coin Drop
 	if randf() < 0.40:
 		var coin = gold_coin_scene.instantiate()
 		coin.global_position = global_position
 		get_parent().add_child(coin)
+		
 	
 	# Grant EXP to player
 	_grant_exp_to_player()

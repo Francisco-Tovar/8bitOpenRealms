@@ -126,7 +126,13 @@ func _select_character(char_name: String):
 	
 	knight_pos.add_child(inst)
 	
-	if "spd" in inst:
+	# Load existing progress on this lobby character so it has the correct stats and items!
+	if SaveManager:
+		SaveManager.apply_save(char_name, inst)
+	
+	if "speed_scale" in inst:
+		inst.speed_scale = 4.0
+	elif "spd" in inst:
 		inst.spd *= 4
 	elif "move_speed" in inst:
 		inst.move_speed *= 4.0
