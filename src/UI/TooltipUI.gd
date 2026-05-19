@@ -13,7 +13,7 @@ func _ready():
 	visible = false
 	top_level = true # Draw completely on top of all UI controls inside the CanvasLayer!
 	z_index = 100 # Keep on top of all UI elements
-	custom_minimum_size = Vector2(200, 0)
+	custom_minimum_size = Vector2(280, 0)
 	
 	StatBus.show_tooltip.connect(_on_show_tooltip)
 	StatBus.hide_tooltip.connect(_on_hide_tooltip)
@@ -41,6 +41,11 @@ func _process(_delta):
 		# Follow mouse
 		var m_pos = get_global_mouse_position()
 		var offset = Vector2(16, 16)
+		
+		# Force immediate size updates for VBox and this container
+		$VBox.reset_size()
+		reset_size()
+		
 		var size_rect = get_rect().size
 		
 		# Screen boundaries clamp
@@ -52,6 +57,12 @@ func _process(_delta):
 		if target_pos.y + size_rect.y > screen_rect.size.y:
 			target_pos.y = m_pos.y - size_rect.y - 8
 			
+		# Clamp to screen viewport boundary so it never goes off-screen (e.g. left or top)
+		var max_x = max(0.0, screen_rect.size.x - size_rect.x)
+		var max_y = max(0.0, screen_rect.size.y - size_rect.y)
+		target_pos.x = clamp(target_pos.x, 0.0, max_x)
+		target_pos.y = clamp(target_pos.y, 0.0, max_y)
+		
 		global_position = target_pos
 		
 		# Detect CTRL key toggle dynamically
@@ -169,6 +180,10 @@ func _update_tooltip_content():
 		footer_label.visible = false
 		compare_label.text = ""
 		compare_label.visible = false
+		
+	# Force immediate size updates for VBox and this container
+	$VBox.reset_size()
+	reset_size()
 
 func _show_comparison():
 	var players = get_tree().get_nodes_in_group("player")
