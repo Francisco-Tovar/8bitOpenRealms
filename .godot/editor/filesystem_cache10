@@ -8,7 +8,7 @@ generate_town.gd::GDScript::5537441238506616576::1777329729::0::1::::<>SceneTree
 Icon.ico::OtherFile::-1::1777513056::0::1::::<><><>0<>0<><>::
 Main.gd::GDScript::2147859314782697771::1779150726::0::1::::<>Node<><>0<>0<><>::
 Main.tscn::PackedScene::842776023628497674::1779152035::0::1::::<><><>0<>0<><>::uid://dehhy5lrnyyus::::res://src/Shaders/CRT.gdshader<>res://src/Main.gd<>uid://qiw8nrwqbb06::::res://src/Player/Warrior.tscn<>uid://chaslayout1::::res://src/UI/ChassisLayout.tscn<>uid://dhdyj5dxprcfa::::res://src/World/BulletRenderer.gd<>uid://bw8joq2wfucyw::::res://src/UI/WarriorManual.tscn<>uid://debugmenu123::::res://src/UI/DebugMenu.tscn
-::res://src/Assets/::1779153686
+::res://src/Assets/::1779155209
 btnResetPressed.png::CompressedTexture2D::4702480343106446952::1776112081::1776112212::1::::<><><>0<>0<>1adfac68675e89e2485161e1b58e5778<>res://.godot/imported/btnResetPressed.png-6297cb17c45e2a327d712af2c1b5a8ac.ctex::
 bullet.png::CompressedTexture2D::3632759450727825866::1776054398::1776054505::1::::<><><>0<>0<>c033155e221ec2c681fad8decbb293d1<>res://.godot/imported/bullet.png-b7864809f555fdff78cd7388bd151cda.ctex::
 frame.png::CompressedTexture2D::6967438779103080804::1777426213::1777426223::1::::<><><>0<>0<>f6ab8326fe43dc4fa135c08900e641c8<>res://.godot/imported/frame.png-1fb9b7b4f7ce4e26e6828a5c2f871ccd.ctex::
@@ -17,7 +17,7 @@ powerOn.png::CompressedTexture2D::445638443222850250::1776111110::1776111540::1:
 relicpickup.wav::AudioStreamWAV::5309631149624292992::1776108138::1776108177::1::::<><><>0<>0<>63c6f33af473caa55994334b56d458c6<>res://.godot/imported/relicpickup.wav-b15e4400add7496eb17144fdc5f65616.sample::
 switchOFF.png::CompressedTexture2D::700991091271720353::1776107041::1776107052::1::::<><><>0<>0<>c46404847de59df0e7d060d461ce0532<>res://.godot/imported/switchOFF.png-934df9800c587615c962a09a8e0f0b87.ctex::
 switchON.png::CompressedTexture2D::6405957075419503552::1776106863::1776107052::1::::<><><>0<>0<>a28880f31f956f4fbb652ea6a56a92f5<>res://.godot/imported/switchON.png-78dc3511b986f9fb3e0011d006cc45fb.ctex::
-UI_Chasis.png::CompressedTexture2D::3817974263402110258::1779155191::1779155209::1::::<><><>0<>0<>1bdd8ed02192f63ccd74a6ca7428bfbe<>res://.godot/imported/UI_Chasis.png-597d8031dbb196b396adc4c10ed0e781.ctex::
+UI_Chasis.png::CompressedTexture2D::3817974263402110258::1779157457::1779157467::1::::<><><>0<>0<>1bdd8ed02192f63ccd74a6ca7428bfbe<>res://.godot/imported/UI_Chasis.png-597d8031dbb196b396adc4c10ed0e781.ctex::
 vfx_sword_slash.png::CompressedTexture2D::4848766408809054461::1657054866::1776118789::1::::<><><>0<>0<>9f3f7d92431b44495b7f207ad9e13990<>res://.godot/imported/vfx_sword_slash.png-bb274edd36aa1b69e3cb11dbef644b75.ctex::
 ::res://src/Assets/BGM/::1777508903
 bellow_the_iron_gate.mp3::AudioStreamMP3::1104238716703670719::1777508274::1777508903::1::::<><><>0<>0<>dd11694c5f8154c4b91287ce1dd08d09<>res://.godot/imported/bellow_the_iron_gate.mp3-efa11a4e5b2aa823de7a46453fd22fff.mp3str::
@@ -444,13 +444,13 @@ PlayerKnight.gd::GDScript::390459323235088181::1776146653::0::1::::<>PlayerBase<
 ::res://src/Shaders/::1777258957
 CRT.gdshader::Shader::7454937541397033098::1776037216::0::1::::<><><>0<>0<><>::
 Outline.gdshader::Shader::200155690577889299::1777261351::0::1::::<><><>0<>0<><>::
-::res://src/UI/::1779153764
+::res://src/UI/::1779155284
 CharacterHub.gd::GDScript::2825368891045240764::1777415172::0::1::::<>Control<><>0<>0<><>::
 CharacterHub.tscn::PackedScene::-1::1777415172::0::1::::<><><>0<>0<><>::res://src/UI/CharacterHub.gd
 CharacterSelect.gd::GDScript::5027341501056609873::1779150799::0::1::::<>Node2D<><>0<>0<><>::
 CharacterSelect.tscn::PackedScene::2218051198370802633::1777508931::0::1::::<><><>0<>0<><>::uid://cdvjtyrb01rgb::::res://src/UI/CharacterSelect.gd<>uid://b4eumnr5geaeb::::res://src/Assets/screens/campsiteClean.png<>uid://dehhy5lrnyyus::::res://src/Shaders/CRT.gdshader<>uid://c6jcx00epiwtw::::res://src/Assets/frame.png<>uid://dyijya2d8qe8n::::res://src/Assets/Characters/WARRIOR/IDLE 1.png<>uid://co4ryfsg77mtn::::res://src/Assets/Characters/WARRIOR/IDLE 2.png<>uid://btro1j1bmfg8f::::res://src/Assets/Characters/WARRIOR/IDLE 3.png<>uid://duaqrec67iaxs::::res://src/Assets/Characters/WARRIOR/IDLE 4.png<>uid://bn8fqm5shseej::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087.png<>uid://dsvysawukoisg::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087c.png<>uid://d0tqwq2kbplua::::res://src/Effects/Fireplace.tscn<>uid://clqvxvx3y6vui::::res://src/Assets/screens/campsiteCleanOverlay.png<>res://src/Effects/MonolithGlow.tscn<>uid://c0o7ycfc401s1::::res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0009_exit.png
 ChassisLayout.gd::GDScript::8170416033419288799::1779150572::0::1::::<>Control<><>0<>0<><>::
-ChassisLayout.tscn::PackedScene::4554736903282080::1779153764::0::1::::<><><>0<>0<><>::uid://don2s8pxqthpn::::res://src/UI/ChassisLayout.gd<>uid://vu123::::res://src/UI/VUMeter.tscn<>uid://bunpqi6kqdpgs::::res://src/Assets/UI_Chasis.png<>uid://osc1234::::res://src/UI/Oscilloscope.tscn<>uid://bpj2cqjb8fr77::::res://src/Assets/Fonts/DSEG7-Classic/DSEG7Classic-Bold.ttf<>uid://j8thrktm65l2::::res://src/Assets/switchOFF.png<>uid://gl4unwoe0ad3::::res://src/Assets/powerOn.png<>uid://buh7d65m4xty4::::res://src/Assets/powerOff.png<>uid://b786ft3dymwj5::::res://src/Assets/btnResetPressed.png
+ChassisLayout.tscn::PackedScene::4554736903282080::1779155284::0::1::::<><><>0<>0<><>::uid://don2s8pxqthpn::::res://src/UI/ChassisLayout.gd<>uid://vu123::::res://src/UI/VUMeter.tscn<>uid://bunpqi6kqdpgs::::res://src/Assets/UI_Chasis.png<>uid://osc1234::::res://src/UI/Oscilloscope.tscn<>uid://bpj2cqjb8fr77::::res://src/Assets/Fonts/DSEG7-Classic/DSEG7Classic-Bold.ttf<>uid://j8thrktm65l2::::res://src/Assets/switchOFF.png<>uid://gl4unwoe0ad3::::res://src/Assets/powerOn.png<>uid://buh7d65m4xty4::::res://src/Assets/powerOff.png<>uid://b786ft3dymwj5::::res://src/Assets/btnResetPressed.png
 DeathScreen.gd::GDScript::4943427489012618501::1777435029::0::1::::<>Control<><>0<>0<><>::
 DeathScreen.tscn::PackedScene::322084807042699130::1777408249::0::1::::<><><>0<>0<><>::uid://ccovr77f5u6v6::::res://src/UI/DeathScreen.gd<>uid://2rniinyee406::::res://src/Assets/Screens/diedBG.png<>uid://lfe85iei6dq7::::res://src/Assets/Screens/diedTitle.png<>uid://c6jcx00epiwtw::::res://src/Assets/frame.png<>uid://dehhy5lrnyyus::::res://src/Shaders/CRT.gdshader
 DebugMenu.gd::GDScript::3949979475420432065::1777340408::0::1::::<>CanvasLayer<><>0<>0<><>::

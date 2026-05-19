@@ -64,10 +64,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -555.0
-offset_top = 150.0
-offset_right = -356.0
-offset_bottom = 282.0
+offset_left = -554.0
+offset_top = 137.0
+offset_right = -355.0
+offset_bottom = 269.0
 grow_horizontal = 0
 
 [node name="HP_Label" type="Label" parent="." unique_id=452600961]
@@ -164,9 +164,9 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -198.99988
+offset_left = -141.99988
 offset_top = 676.00006
-offset_right = -114.99988
+offset_right = -57.999878
 offset_bottom = 826.00006
 grow_horizontal = 0
 scale = Vector2(1.3, 1.3)
