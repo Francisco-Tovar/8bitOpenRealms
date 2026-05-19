@@ -1,14 +1,19 @@
 extends CharacterBody2D
 class_name PlayerBase
 
-# --- BASE STATS (Scalable) ---
-@export var move_speed: float = 100.0
+# --- BASE STATS (RotMG Style) ---
 @export var max_hp: float = 150.0
 @export var hp: float = 150.0
-@export var max_stamina: float = 100.0
-@export var stamina: float = 100.0
-@export var max_ammo: float = 20.0
-@export var ammo: float = 20.0
+@export var max_mp: float = 100.0
+@export var mp: float = 100.0
+
+@export var att: int = 10  # Attack (Damage multiplier)
+@export var def: int = 0   # Defense (Damage reduction)
+@export var spd: int = 10  # Speed (Movement speed multiplier)
+@export var dex: int = 10  # Dexterity (Attack speed multiplier)
+@export var vit: int = 10  # Vitality (HP regen)
+@export var wis: int = 10  # Wisdom (MP regen)
+
 @export var crit_chance: float = 0.10
 @export var crit_damage: float = 1.5 # 150% damage by default
 
@@ -17,15 +22,14 @@ class_name PlayerBase
 @export var exp: float = 0.0
 @export var exp_required: float = 100.0
 
-# --- COMBAT STATS (Scalable) ---
-@export var base_melee_damage: float = 35.0
-@export var base_ranged_damage: float = 20.0
+# --- COMBAT STATS (Weapon Base) ---
+@export var base_melee_damage: float = 46.0
+@export var base_ranged_damage: float = 15.0
 
 # --- ABILITY CONFIG (DASH/DODGE) ---
-@export var has_dodge_ability: bool = true # Knight/Warrior have it, others might not
-@export var dodge_speed: float = 300.0
+@export var has_dodge_ability: bool = true
 @export var dodge_duration: float = 0.2
-@export var dodge_cost: float = 40.0
+@export var dodge_cost: float = 40.0 # MP cost
 
 @export var can_shoot: bool = true
 @export var can_melee: bool = true
@@ -33,9 +37,7 @@ class_name PlayerBase
 var is_dodging: bool = false
 var dodge_timer: float = 0.0
 var dodge_direction: Vector2 = Vector2.ZERO
-
-var stamina_regen: float = 30.0 # per second
-var ammo_regen_rate: float = 1.0 # 1 per second
+var shoot_cooldown_timer: float = 0.0
 var gold: int = 0
 var debug_invulnerable: bool = false
 var iframe_timer: float = 0.0
@@ -62,8 +64,9 @@ var perks: Array[Dictionary] = []
 func _ready():
 	add_to_group("player")
 	StatBus.hp_changed.emit(hp, max_hp)
+	StatBus.mp_changed.emit(mp, max_mp)
+	StatBus.stats_updated.emit(att, def, spd, dex, vit, wis)
 	StatBus.gold_changed.emit(gold)
-	StatBus.ammo_changed.emit(ammo, max_ammo)
 	if WorldManager:
 		WorldManager.update_grid.call_deferred(global_position)
 	
@@ -72,20 +75,22 @@ func _ready():
 	StatBus.perks_updated.emit(perks)
 
 func _process(delta: float) -> void:
-	# Regenerate Stamina (only if not blocking)
-	var old_stamina = stamina
+	# Regenerate MP (Wisdom)
+	var old_mp = mp
 	if not is_blocking:
-		stamina = min(max_stamina, stamina + stamina_regen * delta)
+		var mp_regen = wis * 0.5
+		mp = min(max_mp, mp + mp_regen * delta)
 	
-	if stamina != old_stamina:
-		StatBus.stamina_changed.emit(stamina, max_stamina)
+	if mp != old_mp:
+		StatBus.mp_changed.emit(mp, max_mp)
 	
-	# Regenerate Ammo
-	if ammo < max_ammo:
-		var old_ammo_floor = floor(ammo)
-		ammo = min(max_ammo, ammo + ammo_regen_rate * delta)
-		if floor(ammo) != old_ammo_floor:
-			StatBus.ammo_changed.emit(ammo, max_ammo)
+	# Regenerate HP (Vitality)
+	var old_hp = hp
+	if hp < max_hp and hp > 0:
+		var hp_regen = vit * 0.2
+		hp = min(max_hp, hp + hp_regen * delta)
+		if hp != old_hp:
+			StatBus.hp_changed.emit(hp, max_hp)
 
 var healing_multiplier: float = 1.0
 var ranged_damage_multiplier: float = 1.0
@@ -93,7 +98,8 @@ var ranged_damage_multiplier: float = 1.0
 func take_damage(amount: float, source_pos: Vector2 = Vector2.ZERO, should_knockback: bool = true):
 	if debug_invulnerable or iframe_timer > 0 or is_dodging: return
 	
-	hp -= amount
+	var final_damage = max(1.0, amount - def)
+	hp -= final_damage
 	iframe_timer = iframe_duration
 	
 	# Knockback when hit (if enabled)
@@ -174,7 +180,8 @@ func collect_gold(amount: int):
 
 # Unified Damage Helper
 func get_damage_data(base_val: float, variance: float = 0.1) -> Dictionary:
-	var base = base_val * randf_range(1.0 - variance, 1.0 + variance)
+	var scaled_base_val = base_val + (att * 0.5)
+	var base = scaled_base_val * randf_range(1.0 - variance, 1.0 + variance)
 	var is_crit = randf() < crit_chance
 	var final = base
 	if is_crit:
@@ -201,19 +208,28 @@ func apply_screenshake(intensity: float, duration: float):
 var is_blocking: bool = false
 
 func _physics_process(delta: float) -> void:
-	if can_shoot and Input.is_action_just_pressed("shoot"):
+	if shoot_cooldown_timer > 0:
+		shoot_cooldown_timer -= delta
+		
+	if can_shoot and Input.is_action_pressed("shoot") and shoot_cooldown_timer <= 0.0:
 		_shoot()
-	if can_melee and Input.is_action_just_pressed("shoot_secondary") and (stamina >= 30.0 or debug_invulnerable) and not is_swinging:
+		# Base 0.3s cooldown at 10 DEX
+		shoot_cooldown_timer = max(0.05, 0.3 * (10.0 / float(max(1, dex))))
+		
+	if can_melee and Input.is_action_just_pressed("shoot_secondary") and (mp >= 30.0 or debug_invulnerable) and not is_swinging:
 		_swing_sword()
 		
+	var current_move_speed = 50.0 + (spd * 5.0)
+	var current_dodge_speed = 150.0 + (spd * 15.0)
+
 	if is_dodging:
 		dodge_timer -= delta
-		velocity = dodge_direction * dodge_speed
+		velocity = dodge_direction * current_dodge_speed
 		if dodge_timer <= 0.0:
 			is_dodging = false
 	else:
 		var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		velocity = input_dir.normalized() * move_speed
+		velocity = input_dir.normalized() * current_move_speed
 		
 		# Update Animations
 		if not is_swinging and not is_dodging and not is_blocking:
@@ -229,7 +245,7 @@ func _physics_process(delta: float) -> void:
 			elif velocity.x < -0.1:
 				sprite.flip_h = true
 
-		if has_dodge_ability and Input.is_action_just_pressed("dodge") and input_dir != Vector2.ZERO and (stamina >= dodge_cost or debug_invulnerable):
+		if has_dodge_ability and Input.is_action_just_pressed("dodge") and input_dir != Vector2.ZERO and (mp >= dodge_cost or debug_invulnerable):
 			_perform_dodge(input_dir)
 			
 	# Apply Knockback if active
@@ -240,7 +256,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	
 	# CONTINUOUS WORLD LOADING: Update grid whenever we cross into a new chunk
-	var current_chunk = Vector2i(floor(global_position.x / 256.0), floor(global_position.y / 256.0))
+	var c_size = WorldManager.chunk_size if WorldManager else 256.0
+	var current_chunk = Vector2i(floor(global_position.x / c_size), floor(global_position.y / c_size))
 	if current_chunk != last_chunk_pos:
 		last_chunk_pos = current_chunk
 		if WorldManager and WorldManager.has_method("update_grid"):
@@ -256,7 +273,7 @@ func _physics_process(delta: float) -> void:
 
 func _perform_dodge(direction: Vector2):
 	if not debug_invulnerable:
-		stamina -= dodge_cost
+		mp -= dodge_cost
 	is_dodging = true
 	dodge_timer = dodge_duration
 	dodge_direction = direction.normalized()
@@ -307,8 +324,8 @@ func _unhandled_input(event):
 func _swing_sword():
 	is_swinging = true
 	if not debug_invulnerable:
-		stamina -= 30.0
-	StatBus.stamina_changed.emit(stamina, max_stamina)
+		mp -= 30.0
+	StatBus.mp_changed.emit(mp, max_mp)
 	
 	if AudioManager:
 		AudioManager.play_sword_swing()
@@ -381,8 +398,6 @@ func _swing_sword():
 	is_swinging = false
 
 func _shoot():
-	if ammo < 1.0: return
-	
 	var mouse_pos = get_global_mouse_position()
 	var dir = (mouse_pos - global_position).normalized()
 	
@@ -393,10 +408,13 @@ func _shoot():
 		sprite.flip_h = true
 
 	if BulletManager:
-		ammo -= 1.0
-		StatBus.ammo_changed.emit(ammo, max_ammo)
+		# Ammo is infinite
 		AudioManager.play_player_shoot()
 		
 		var dmg_data = get_damage_data(base_ranged_damage)
 		var final_damage = dmg_data.damage * ranged_damage_multiplier
-		BulletManager.spawn_bullet(global_position, dir, 200.0, true, 2.0, final_damage, null, dmg_data.is_crit)
+		var bullet_speed = 200.0
+		var max_range = 128.0
+		var dynamic_lifetime = max_range / bullet_speed
+		
+		BulletManager.spawn_bullet(global_position, dir, bullet_speed, true, dynamic_lifetime, final_damage, null, dmg_data.is_crit)

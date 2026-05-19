@@ -1,10 +1,10 @@
 extends Node
 
-var selected_character: String = "Warrior"
+var selected_character: String = "Knight"
 
 signal hp_changed(current: float, max_val: float)
-signal stamina_changed(current: float, max_val: float)
-signal ammo_changed(current: float, max_val: float)
+signal mp_changed(current: float, max_val: float)
+signal stats_updated(att: int, def: int, spd: int, dex: int, vit: int, wis: int)
 signal map_updated(active_chunks: Dictionary)
 signal artifact_equipped(is_active: bool)
 signal session_win

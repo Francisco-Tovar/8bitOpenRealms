@@ -16,22 +16,14 @@ func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if StatBus:
 		StatBus.hp_changed.connect(_on_hp_changed)
-		StatBus.stamina_changed.connect(_on_stamina_changed)
-		StatBus.ammo_changed.connect(_on_ammo_changed)
+		StatBus.mp_changed.connect(_on_mp_changed)
 		StatBus.gold_changed.connect(_on_gold_changed)
 		StatBus.artifact_equipped.connect(_on_artifact_equipped)
 		StatBus.session_fail.connect(func(): _on_artifact_equipped(false))
 		StatBus.map_updated.connect(_on_map_updated)
 		StatBus.perks_updated.connect(_on_perks_updated)
 	
-	# Initial setup for ammo pips (20)
-	for i in range(20):
-		var pip = TextureRect.new()
-		pip.texture = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0103.png")
-		pip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pip.custom_minimum_size = Vector2(24, 24)
-		ammo_container.add_child(pip)
+
 	
 	# Add numeric HP Label
 	hp_label = Label.new()
@@ -97,13 +89,8 @@ func _on_hp_changed(current: int, max_val: int):
 		get_node("HP_Calib_50").text = str(int(max_val * 0.50))
 		get_node("HP_Calib_25").text = str(int(max_val * 0.25))
 
-func _on_stamina_changed(current, max_val):
+func _on_mp_changed(current, max_val):
 	stamina_meter.set_value(current, max_val)
-
-func _on_ammo_changed(current, max_val):
-	var ammo_count = floor(current)
-	for i in range(ammo_container.get_child_count()):
-		ammo_container.get_child(i).visible = (i < ammo_count)
 
 func _on_artifact_equipped(is_equipped: bool):
 	if has_node("ArtifactSwitch"):
@@ -144,14 +131,13 @@ func _process(_delta):
 			if progression_label:
 				progression_label.text = "LVL: %d\nEXP: %d/%d" % [p.level, int(p.exp), int(p.exp_required)]
 			
-			# Update Stats Labels
 			var stats_text = [
-				"MAX HP: %d" % int(p.max_hp),
-				"SPEED: %d" % int(p.move_speed),
-				"STAMINA: %d" % int(p.max_stamina),
-				"MELEE DMG: %d" % int(p.base_melee_damage),
-				"RANGED DMG: %d" % int(p.base_ranged_damage),
-				"CRIT: %d%% / x%.1f" % [int(p.crit_chance * 100), p.crit_damage]
+				"ATT: %d" % p.att,
+				"DEF: %d" % p.def,
+				"SPD: %d" % p.spd,
+				"DEX: %d" % p.dex,
+				"VIT: %d" % p.vit,
+				"WIS: %d" % p.wis
 			]
 			
 			for i in range(min(stats_text.size(), 6)):

@@ -83,7 +83,7 @@ func _on_quit_pressed():
 func _any_save_exists() -> bool:
 	if not SaveManager: return false
 	# Check any of the known characters
-	for char_name in ["Warrior", "Knight"]:
+	for char_name in ["Knight"]:
 		var slot = SaveManager.load_character(char_name)
 		if not slot.is_empty():
 			return true
@@ -144,7 +144,7 @@ func _show_confirm_panel():
 func _on_confirm_yes():
 	# Wipe every character's save and start fresh
 	if SaveManager:
-		for char_name in ["Warrior", "Knight"]:
+		for char_name in ["Knight"]:
 			SaveManager.clear_character(char_name)
 	_go_to_char_select()
 

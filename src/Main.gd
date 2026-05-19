@@ -5,13 +5,8 @@ func _ready():
 		WorldManager.enabled = true
 		
 	var world_root = $GameLayer/TubeContainer/GameViewport/WorldRoot
-	var char_name: String = StatBus.selected_character if StatBus else "Warrior"
-	var player_scene
-
-	if char_name == "Knight":
-		player_scene = preload("res://src/Player/Knight.tscn")
-	else:
-		player_scene = preload("res://src/Player/Warrior.tscn")
+	var char_name: String = StatBus.selected_character if StatBus else "Knight"
+	var player_scene = preload("res://src/Player/Knight.tscn")
 
 	var player = player_scene.instantiate()
 	player.name = "Player"

@@ -388,16 +388,6 @@ func clear_boss_arena_lockdown(arena_id: String):
 		c._generate_collisions()
 
 
-#func mark_elite_as_defeated():
-	#is_elite_spawned = false
-	#defeated_elites_count += 1
-	#
-	## Reset counters for the NEXT elite cycle
-	#session_killed_enemies.clear() 
-	#session_visited_rooms.clear()
-	#print("WorldManager: Elite defeated (%d total) - Counters reset for next cycle." % defeated_elites_count)
-	#
-	#_check_boss_arena_spawn()
 
 func is_elite_room_tracked() -> bool:
 	# Check Active Chunks: If an elite is ALIVE, we don't spawn another one
@@ -513,19 +503,6 @@ func notify_enemy_death(id: String):
 			#print("WorldManager: Kill goal met! Force-refreshing world for Elite Designation...")
 			#_recalculate_active_chunks()
 
-#func _get_elite_spawn_reason() -> String:
-	#if is_elite_spawned: 
-		#return ""
-		#
-	#var kill_count = session_killed_enemies.size()
-	#var room_count = session_visited_rooms.size()
-	#
-	#if kill_count >= ELITE_GOAL_KILLS:
-		#return "KILL GOAL MET (%d/%d)" % [kill_count, ELITE_GOAL_KILLS]
-	#if room_count >= ELITE_GOAL_ROOMS:
-		#return "EXPLORATION GOAL MET (%d/%d)" % [room_count, ELITE_GOAL_ROOMS]
-		#
-	#return ""
 
 func _on_spawn_text(pos: Vector2, val: String, color: Color, is_crit: bool):
 	if not fct_scene or not world_root: return

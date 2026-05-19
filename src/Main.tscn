@@ -2,10 +2,8 @@
 
 [ext_resource type="Shader" uid="uid://dehhy5lrnyyus" path="res://src/Shaders/CRT.gdshader" id="1_crt"]
 [ext_resource type="Script" path="res://src/Main.gd" id="1_main"]
-[ext_resource type="PackedScene" uid="uid://qiw8nrwqbb06" path="res://src/Player/Warrior.tscn" id="2_pl"]
 [ext_resource type="PackedScene" uid="uid://chaslayout1" path="res://src/UI/ChassisLayout.tscn" id="3_ch"]
 [ext_resource type="Script" uid="uid://dhdyj5dxprcfa" path="res://src/World/BulletRenderer.gd" id="4_br"]
-[ext_resource type="PackedScene" uid="uid://bw8joq2wfucyw" path="res://src/UI/WarriorManual.tscn" id="5_wm"]
 [ext_resource type="PackedScene" uid="uid://debugmenu123" path="res://src/UI/DebugMenu.tscn" id="6_dm"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
@@ -66,7 +64,7 @@ script = ExtResource("4_br")
 
 
 [node name="CanvasModulate" type="CanvasModulate" parent="GameLayer/TubeContainer/GameViewport/WorldRoot" unique_id=987654321]
-color = Color(0.05, 0.05, 0.08, 1)
+color = Color(0.15, 0.15, 0.18, 1)
 
 [node name="CRTOverlay" type="ColorRect" parent="GameLayer" unique_id=117485536]
 material = SubResource("ShaderMaterial_crt")
@@ -83,5 +81,3 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="WarriorManual" parent="." unique_id=532486811 instance=ExtResource("5_wm")]
-visible = false

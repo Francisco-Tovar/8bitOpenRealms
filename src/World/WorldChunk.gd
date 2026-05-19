@@ -586,8 +586,8 @@ func _spawn_enemies():
 	for y in range(CHUNK_SIZE):
 		for x in range(CHUNK_SIZE):
 			if logical_grid[y][x] == TileType.FLOOR:
-				# Base group spawn probability
-				if randf() < 0.006: 
+				# Base group spawn probability (Increased to 2.0%)
+				if randf() < 0.02: 
 					var enemy_id = "e_%d_%d_%d_%d" % [grid_pos.x, grid_pos.y, x, y]
 					if WorldManager and WorldManager.session_killed_enemies.has(enemy_id): continue
 

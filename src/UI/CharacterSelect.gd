@@ -1,19 +1,14 @@
 extends Node2D
 
-var warrior_scene = preload("res://src/Player/Warrior.tscn")
 var knight_scene = preload("res://src/Player/Knight.tscn")
 var main_scene = "res://src/Main.tscn"
 
 @onready var camera = $Camera2D
-@onready var warrior_pos = $WarriorPos
 @onready var knight_pos = $KnightPos
 @onready var fireplace = $Fireplace
 
-@onready var warrior_btn = $WarriorPos/WarriorBtn
 @onready var knight_btn = $KnightPos/KnightBtn
-@onready var warrior_label = $WarriorPos/WarriorLabel
 @onready var knight_label = $KnightPos/KnightLabel
-@onready var warrior_sprite = $WarriorPos/AnimatedSprite2D
 @onready var knight_sprite = $KnightPos/AnimatedSprite2D
 @onready var fade_overlay = $CanvasLayer/UI/FadeOverlay
 @onready var portal = $Portal
@@ -23,57 +18,44 @@ var main_scene = "res://src/Main.tscn"
 
 var current_instance: PlayerBase = null
 var current_selected = ""
-var current_focus = "Warrior"
+var current_focus = "Knight"
 var is_mouse_over_button = false
-var _portal_body: PlayerBase = null  # the player instance that touched the portal
+var _portal_body: PlayerBase = null
 
 func _ready():
-	# Enable Y-sorting
 	y_sort_enabled = true
 	fireplace.y_sort_enabled = true
-	warrior_pos.y_sort_enabled = true
 	knight_pos.y_sort_enabled = true
 	
-	# Disable WorldManager
+	# Cleanup removed classes from UI
+	var warrior_pos = get_node_or_null("WarriorPos")
+	if warrior_pos:
+		warrior_pos.queue_free()
+	
 	if WorldManager:
 		WorldManager.enabled = false
 	
-	# Initial focus
-	current_focus = "Warrior"
+	current_focus = "Knight"
 	_update_highlight()
-
-	# Show saved level on each character label
 	_refresh_character_labels()
 	
-	# Connect signals
-	warrior_btn.mouse_entered.connect(_on_btn_mouse_enter.bind("Warrior"))
-	warrior_btn.mouse_exited.connect(_on_btn_mouse_exit.bind("Warrior"))
 	knight_btn.mouse_entered.connect(_on_btn_mouse_enter.bind("Knight"))
 	knight_btn.mouse_exited.connect(_on_btn_mouse_exit.bind("Knight"))
 	
-	# Fade in
 	if fade_overlay:
 		fade_overlay.visible = true
 		var tween = create_tween()
 		tween.tween_property(fade_overlay, "color:a", 0.0, 0.5)
 		tween.finished.connect(func(): fade_overlay.visible = false)
 	
-	# Ambience Loop
 	if has_node("FireAmbience"):
 		var fire = $FireAmbience
 		fire.finished.connect(func(): fire.play())
-		if not fire.playing:
-			fire.play()
+		if not fire.playing: fire.play()
 		
-	# Setup Portal
-	if portal:
-		portal.body_entered.connect(_on_portal_entered)
-	
-	# Setup Confirmation UI
-	if yes_btn:
-		yes_btn.pressed.connect(_on_yes_pressed)
-	if no_btn:
-		no_btn.pressed.connect(_on_no_pressed)
+	if portal: portal.body_entered.connect(_on_portal_entered)
+	if yes_btn: yes_btn.pressed.connect(_on_yes_pressed)
+	if no_btn: no_btn.pressed.connect(_on_no_pressed)
 
 func _process(_delta):
 	if is_instance_valid(current_instance):
@@ -82,32 +64,21 @@ func _process(_delta):
 		camera.global_position = fireplace.global_position
 
 func _input(event):
-	if event.is_action("ui_accept"):
-		return
-	if is_mouse_over_button:
-		return
+	if event.is_action("ui_accept"): return
+	if is_mouse_over_button: return
 	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
-		current_focus = "Knight" if current_focus == "Warrior" else "Warrior"
+		current_focus = "Knight"
 		_update_highlight()
 
-## Reads saved level for each character and updates their label text.
 func _refresh_character_labels() -> void:
-	var pairs = [
-		["Warrior", warrior_label],
-		["Knight",  knight_label],
-	]
-	for pair in pairs:
-		var char_name: String = pair[0]
-		var lbl: Label = pair[1]
-		var save = SaveManager.load_character(char_name)
+	if SaveManager and is_instance_valid(knight_label):
+		var save = SaveManager.load_character("Knight")
 		var lvl: int = save.get("level", 1)
-		lbl.text = "Lv%d %s" % [lvl, char_name]
+		knight_label.text = "Lv%d Knight" % lvl
 
 func _update_highlight():
-	warrior_label.visible = (current_selected != "Warrior" and current_focus == "Warrior")
+	if not is_instance_valid(knight_label): return
 	knight_label.visible = (current_selected != "Knight" and current_focus == "Knight")
-	
-	warrior_label.modulate.a = 1.0 if current_focus == "Warrior" else 0.5
 	knight_label.modulate.a = 1.0 if current_focus == "Knight" else 0.5
 
 func _on_btn_mouse_enter(char_name: String):
@@ -118,13 +89,12 @@ func _on_btn_mouse_enter(char_name: String):
 func _on_btn_mouse_exit(_char_name: String):
 	is_mouse_over_button = false
 
-func _on_warrior_pressed():
-	if Input.is_action_pressed("ui_accept"): return
-	_select_character("Warrior")
-
 func _on_knight_pressed():
 	if Input.is_action_pressed("ui_accept"): return
 	_select_character("Knight")
+
+func _on_warrior_pressed():
+	pass
 
 func _select_character(char_name: String):
 	if current_selected == char_name: return
@@ -133,15 +103,13 @@ func _select_character(char_name: String):
 		current_instance.queue_free()
 		current_instance = null
 	
-	warrior_btn.visible = true
-	warrior_sprite.visible = true
 	knight_btn.visible = true
 	knight_sprite.visible = true
 	
 	current_selected = char_name
 	StatBus.selected_character = char_name
 	
-	var scene = warrior_scene if char_name == "Warrior" else knight_scene
+	var scene = knight_scene
 	var inst = scene.instantiate()
 	current_instance = inst
 	
@@ -153,40 +121,24 @@ func _select_character(char_name: String):
 	if inst.has_node("PointLight2D"):
 		inst.get_node("PointLight2D").enabled = false
 	
-	# Disable combat in selection screen
 	inst.can_shoot = false
 	inst.can_melee = false
 	
-	var target_pos = warrior_pos if char_name == "Warrior" else knight_pos
-	target_pos.add_child(inst)
+	knight_pos.add_child(inst)
 	
-	# BOOST SPEED
-	inst.move_speed *= 4.0
-	if "dodge_speed" in inst:
-		inst.dodge_speed *= 4.0
+	if "spd" in inst:
+		inst.spd *= 4
+	elif "move_speed" in inst:
+		inst.move_speed *= 4.0
 	
-	if char_name == "Warrior":
-		warrior_btn.visible = false
-		warrior_sprite.visible = false
-		warrior_label.visible = false
-		current_focus = "Knight"
-	else:
-		knight_btn.visible = false
-		knight_sprite.visible = false
-		knight_label.visible = false
-		current_focus = "Warrior"
+	knight_btn.visible = false
+	knight_sprite.visible = false
+	knight_label.visible = false
+	current_focus = "Knight"
 	
-	var ref_sprite = warrior_sprite if char_name == "Warrior" else knight_sprite
-	if char_name == "Warrior":
-		inst.scale = ref_sprite.scale * 10.0
-	else:
-		inst.scale = ref_sprite.scale
-	
+	inst.scale = knight_sprite.scale
 	inst.position = Vector2.ZERO
-	if char_name == "Warrior":
-		inst.position.y = ref_sprite.offset.y * ref_sprite.scale.y
-	else:
-		inst.position.y = ref_sprite.offset.y * ref_sprite.scale.y
+	inst.position.y = knight_sprite.offset.y * knight_sprite.scale.y
 	
 	_update_highlight()
 
@@ -208,7 +160,6 @@ func _on_portal_entered(body):
 		body.set_physics_process(false)
 
 func _on_yes_pressed():
-	# Save current character progression before entering the dungeon
 	if SaveManager and is_instance_valid(_portal_body) and not current_selected.is_empty():
 		SaveManager.save_character(current_selected, _portal_body)
 	if fade_overlay:
