@@ -1,0 +1,599 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap');
+
+:root {
+  --bg-primary: #090d16;
+  --bg-secondary: #121829;
+  --bg-tertiary: #1b233d;
+  --accent-primary: #00f0ff;
+  --accent-secondary: #bd00ff;
+  --text-main: #f0f4fc;
+  --text-muted: #8b9bb4;
+  --border-color: #2e3b64;
+  --gold: #ffd700;
+  --elite: #ff3366;
+  --normal: #00ff66;
+  --glow-radius: 12px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Outfit', sans-serif;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+header {
+  background: linear-gradient(135deg, rgba(18, 24, 41, 0.95), rgba(9, 13, 22, 0.95));
+  border-bottom: 2px solid var(--border-color);
+  padding: 15px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+h1::before {
+  content: '⚔️';
+  filter: drop-shadow(0 0 8px var(--accent-primary));
+}
+
+/* View Selector Tab Controls */
+.view-selector {
+  display: flex;
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.view-tab {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s;
+}
+
+.view-tab:hover {
+  color: var(--text-main);
+}
+
+.view-tab.active {
+  background-color: var(--border-color);
+  color: var(--accent-primary);
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.15);
+}
+
+.save-btn {
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+  color: var(--bg-primary);
+  border: none;
+  padding: 12px 28px;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+  transition: all 0.3s ease;
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.save-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 25px rgba(189, 0, 255, 0.6);
+  color: #fff;
+}
+
+.save-btn:active {
+  transform: translateY(1px);
+}
+
+.stop-btn {
+  background: linear-gradient(90deg, #ff3366, #ff7b7b);
+  color: var(--bg-primary);
+  border: none;
+  padding: 12px 28px;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 0 15px rgba(255, 51, 102, 0.4);
+  transition: all 0.3s ease;
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.stop-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 25px rgba(255, 51, 102, 0.6);
+  color: #fff;
+}
+
+.stop-btn:active {
+  transform: translateY(1px);
+}
+
+main {
+  display: flex;
+  flex: 1;
+  padding: 30px;
+  gap: 30px;
+  max-width: 1600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.sidebar {
+  flex: 1;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+.editor-pane {
+  flex: 3;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+  position: relative;
+  overflow: hidden;
+}
+
+.editor-pane::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+}
+
+.card {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  transition: border-color 0.3s ease;
+}
+
+.card:hover {
+  border-color: rgba(0, 240, 255, 0.4);
+}
+
+.card-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--text-main);
+  border-left: 4px solid var(--accent-primary);
+  padding-left: 10px;
+}
+
+.dropdown-container select {
+  width: 100%;
+  padding: 12px;
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-main);
+  font-size: 16px;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.3s;
+}
+
+.dropdown-container select:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+}
+
+/* Enemy Table List Styles */
+.enemy-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.enemy-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: var(--bg-tertiary);
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.enemy-row select {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--text-main);
+  font-size: 15px;
+  outline: none;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.btn-remove {
+  background: none;
+  border: none;
+  color: #ff4a4a;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background 0.2s;
+  font-size: 16px;
+}
+
+.btn-remove:hover {
+  background-color: rgba(255, 74, 74, 0.1);
+}
+
+.btn-add {
+  background-color: transparent;
+  border: 1px dashed var(--accent-primary);
+  color: var(--accent-primary);
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.btn-add:hover {
+  background-color: rgba(0, 240, 255, 0.05);
+  transform: scale(1.02);
+}
+
+/* Tabs for Loot Table Rarity */
+.tabs {
+  display: flex;
+  border-bottom: 2px solid var(--border-color);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  padding: 12px 24px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  position: relative;
+  transition: color 0.3s;
+}
+
+.tab-btn:hover {
+  color: var(--text-main);
+}
+
+.tab-btn.active {
+  color: var(--accent-primary);
+}
+
+.tab-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background-color: var(--accent-primary);
+  box-shadow: 0 0 10px var(--accent-primary);
+}
+
+.loot-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 5px;
+}
+
+.loot-card {
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  transition: all 0.3s;
+  animation: fadeIn 0.3s ease;
+}
+
+.loot-card:hover {
+  transform: translateX(4px);
+  border-color: rgba(0, 240, 255, 0.2);
+}
+
+.loot-card.gold-card {
+  border-left: 4px solid var(--gold);
+}
+
+.loot-card.item-card {
+  border-left: 4px solid var(--accent-primary);
+}
+
+.loot-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.loot-input-group label {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.loot-input-group input, .loot-input-group select {
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.loot-input-group input:focus, .loot-input-group select:focus {
+  border-color: var(--accent-primary);
+}
+
+/* Custom Checkbox Toggle for Gold vs Item */
+.gold-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  font-weight: 600;
+}
+
+.gold-toggle input {
+  display: none;
+}
+
+.toggle-switch {
+  width: 50px;
+  height: 26px;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 13px;
+  position: relative;
+  transition: background-color 0.3s;
+}
+
+.toggle-switch::before {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--text-muted);
+  top: 2px;
+  left: 2px;
+  transition: all 0.3s;
+}
+
+.gold-toggle input:checked + .toggle-switch {
+  background-color: rgba(255, 215, 0, 0.2);
+  border-color: var(--gold);
+}
+
+.gold-toggle input:checked + .toggle-switch::before {
+  left: 26px;
+  background-color: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+}
+
+/* Tilemap Editor Specific Styles */
+.tile-instructions {
+  font-size: 13px;
+  color: var(--text-muted);
+  background-color: rgba(0, 240, 255, 0.05);
+  border: 1px dashed rgba(0, 240, 255, 0.3);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  line-height: 1.5;
+}
+
+.atlas-prop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  flex: 1;
+  padding-right: 5px;
+}
+
+.atlas-prop-row {
+  display: flex;
+  align-items: center;
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  user-select: none;
+}
+
+.atlas-prop-row:hover {
+  border-color: rgba(0, 240, 255, 0.3);
+  background-color: rgba(27, 35, 61, 0.8);
+}
+
+.atlas-prop-row.active {
+  border-color: var(--accent-primary);
+  background-color: rgba(0, 240, 255, 0.08);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.15);
+}
+
+.atlas-prop-row.active::before {
+  content: '🎯';
+  margin-right: 8px;
+  font-size: 14px;
+}
+
+.atlas-prop-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.atlas-prop-coords {
+  background-color: var(--bg-primary);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: 'Space Grotesk', monospace;
+  font-size: 13px;
+  color: var(--accent-primary);
+  border: 1px solid rgba(0, 240, 255, 0.2);
+}
+
+/* Interactive Tileset Viewer container */
+.tileset-wrapper {
+  position: relative;
+  display: inline-block;
+  border: 3px solid var(--border-color);
+  border-radius: 12px;
+  background-color: #040810;
+  overflow: hidden;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+  cursor: crosshair;
+}
+
+#tileset-img {
+  image-rendering: pixelated;
+  display: block;
+}
+
+/* Highlight marker for selected tile */
+.tile-selector-marker {
+  position: absolute;
+  width: 48px; /* 16px * 3 scale */
+  height: 48px;
+  border: 3px solid var(--accent-primary);
+  box-shadow: 0 0 12px var(--accent-primary), inset 0 0 8px var(--accent-primary);
+  background-color: rgba(0, 240, 255, 0.2);
+  pointer-events: none;
+  z-index: 10;
+  border-radius: 4px;
+  display: none;
+  transition: all 0.1s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* View panels visibility states */
+.view-panel {
+  display: none;
+  gap: 30px;
+  max-width: 1600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.view-panel.active {
+  display: flex !important;
+}
+
+/* Notification Popups */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--accent-primary);
+  padding: 16px 28px;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 240, 255, 0.15);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 1000;
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.toast.error {
+  border-color: #ff4a4a;
+  box-shadow: 0 10px 30px rgba(255, 74, 74, 0.15);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Custom Scrollbar for sleek dark look */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}

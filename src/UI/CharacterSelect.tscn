@@ -14,7 +14,7 @@
 [ext_resource type="Texture2D" uid="uid://clqvxvx3y6vui" path="res://src/Assets/screens/campsiteCleanOverlay.png" id="12_overlay"]
 [ext_resource type="PackedScene" path="res://src/Effects/MonolithGlow.tscn" id="13_glow"]
 [ext_resource type="Texture2D" uid="uid://c0o7ycfc401s1" path="res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0009_exit.png" id="14_portal_sprite"]
-[ext_resource type="AudioStream" path="res://src/Assets/sound/fire_burning.mp3" id="15_fire_sfx"]
+[ext_resource type="AudioStream" uid="uid://b3yd308ykgltu" path="res://src/Assets/sound/fire_burning.mp3" id="15_fire_sfx"]
 
 [sub_resource type="Gradient" id="Gradient_stars"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -310,28 +310,6 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 0.156863)
 
-[node name="BackBtn" type="Button" parent="CanvasLayer/UI" unique_id=718111473]
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -100.0
-offset_top = -80.0
-offset_right = 100.0
-offset_bottom = -30.0
-grow_horizontal = 2
-grow_vertical = 0
-focus_mode = 0
-theme_override_colors/font_focus_color = Color(1, 0.8, 0.2, 1)
-theme_override_colors/font_hover_color = Color(1, 0.8, 0.2, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 20
-text = "BACK"
-flat = true
-
 [node name="CRTLayer" type="ColorRect" parent="CanvasLayer/UI" unique_id=182734510]
 material = SubResource("ShaderMaterial_crt")
 layout_mode = 1
@@ -352,6 +330,23 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("4_frame")
 expand_mode = 1
+
+[node name="BackBtn" type="Button" parent="CanvasLayer/UI" unique_id=718111473]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -98.0
+offset_top = -136.0
+offset_right = 102.0
+offset_bottom = -86.0
+grow_horizontal = 2
+grow_vertical = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "BACK"
 
 [node name="FadeOverlay" type="ColorRect" parent="CanvasLayer/UI" unique_id=867499623]
 layout_mode = 1
@@ -412,6 +407,7 @@ theme_override_constants/separation = 20
 
 [node name="Label" type="Label" parent="CanvasLayer/UI/ConfirmationUI/Panel/VBox" unique_id=1063434248]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.24, 0.15, 0.08, 1)
 theme_override_font_sizes/font_size = 24
 text = "ENTER THE REALM?"
 horizontal_alignment = 1
@@ -431,10 +427,9 @@ custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
 text = "NO"
 
-[node name="FireAmbience" type="AudioStreamPlayer" parent="."]
+[node name="FireAmbience" type="AudioStreamPlayer" parent="." unique_id=852179882]
 stream = ExtResource("15_fire_sfx")
 autoplay = true
-bus = &"SFX"
 
 [connection signal="pressed" from="WarriorPos/WarriorBtn" to="." method="_on_warrior_pressed"]
 [connection signal="pressed" from="KnightPos/KnightBtn" to="." method="_on_knight_pressed"]

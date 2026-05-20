@@ -5,11 +5,11 @@ var attack_cooldown = 1.0
 var attack_timer = 0.0
 
 func _ready():
-	speed = 40.0 # Faster than base enemy
+	speed = 48.0 # 20% faster than base/original speed (40.0 * 1.2)
 	hp = 50.0
 	max_hp = 50.0
-	fire_rate = 0.5 # We use fire_rate as check frequency for melee
-	stopping_dist = 18.0 # Get closer for melee
+	fire_rate = 1.5 # Shoot or melee every 1.5 seconds
+	stopping_dist = 64.0 # Shoot from distance, melee if player gets too close
 	exp_reward = 10.0
 	
 	super._ready()
@@ -37,13 +37,22 @@ func _update_directional_animation():
 		$AnimatedSprite2D.play(anim)
 
 func _fire_pattern():
-	# Override fire pattern to perform melee attack instead of shooting
 	if not player_ref: return
-	if attack_timer > 0: return
 	
 	var dist = global_position.distance_to(player_ref.global_position)
 	if dist < 28.0: # Melee range
-		_perform_melee_attack()
+		if attack_timer <= 0:
+			_perform_melee_attack()
+	elif dist <= 250.0: # Ranged shooting range
+		_shoot_bullet()
+
+func _shoot_bullet():
+	var dir = (player_ref.global_position - global_position).normalized()
+	if BulletManager:
+		AudioManager.play_enemy_shoot()
+		# Basic ranged damage scaled with enemy level multiplier
+		var dmg = (12.0 + randf_range(-2, 2)) * damage_multiplier
+		BulletManager.spawn_bullet(global_position, dir, 120.0, false, 3.0, dmg)
 
 func _perform_melee_attack():
 	attack_timer = attack_cooldown

@@ -16,6 +16,9 @@ func _ready():
 	else:
 		item_resource = preload("res://src/Items/consumables/HealthPotion_Large.tres")
 		
+	# Scale up the sprite slightly to compensate for texture padding on the ground
+	$Sprite2D.scale = Vector2(2.0, 2.0)
+	
 	# Simple animation: hover up and down
 	var tween = create_tween().set_loops()
 	tween.tween_property($Sprite2D, "position:y", -2.0, 0.5).set_trans(Tween.TRANS_SINE)

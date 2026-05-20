@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dcq84mva5tco1"
+path="res://.godot/imported/Threshold_of_the_Fallen_Keep Short.mp3-9714b8bacf76e3e94674983356f9b50e.mp3str"
+
+[deps]
+
+source_file="res://src/Assets/BGM/Threshold_of_the_Fallen_Keep Short.mp3"
+dest_files=["res://.godot/imported/Threshold_of_the_Fallen_Keep Short.mp3-9714b8bacf76e3e94674983356f9b50e.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

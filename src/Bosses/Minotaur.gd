@@ -86,16 +86,7 @@ func _pattern_targeted(count: int, spread: float):
 func _die():
 	print("BOSS DEFEATED: Minotaur has fallen!")
 	
-	# Massive Loot Explosion
-	for i in range(15):
-		var coin = gold_coin_scene.instantiate()
-		coin.global_position = global_position + Vector2(randf_range(-50, 50), randf_range(-50, 50))
-		get_parent().add_child(coin)
-	
-	for i in range(3):
-		var pot = potion_large.instantiate()
-		pot.global_position = global_position + Vector2(randf_range(-40, 40), randf_range(-40, 40))
-		get_parent().add_child(pot)
+	drop_loot()
 	
 	_grant_exp_to_player()
 	

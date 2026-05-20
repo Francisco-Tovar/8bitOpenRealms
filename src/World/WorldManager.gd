@@ -9,6 +9,7 @@ var session_visited_rooms: Array[Vector2i] = [] # Rooms actually entered by play
 var chunk_scene: PackedScene = preload("res://src/World/WorldChunk.tscn")
 var world_root: Node = null
 var enabled: bool = true
+var current_biome: Biome = preload("res://src/World/Biomes/DungeonBiome.tres")
 
 var current_grid_pos: Vector2i = Vector2i(-9999, -9999)
 var first_spawn_done: bool = false
@@ -58,6 +59,14 @@ func _ready():
 	var cursor_tex = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0060.png")
 	var cursor_img = cursor_tex.get_image()
 	cursor_img.resize(32, 32, Image.INTERPOLATE_NEAREST)
+	
+	# Adjust opacity to 75%
+	for x in range(cursor_img.get_width()):
+		for y in range(cursor_img.get_height()):
+			var color = cursor_img.get_pixel(x, y)
+			color.a *= 0.75
+			cursor_img.set_pixel(x, y, color)
+			
 	var cursor_final = ImageTexture.create_from_image(cursor_img)
 	Input.set_custom_mouse_cursor(cursor_final, Input.CURSOR_ARROW, Vector2(16, 16))
 	
@@ -186,6 +195,7 @@ func _recalculate_active_chunks() -> void:
 
 func _load_single_chunk(pos: Vector2i) -> void:
 	var chunk = chunk_scene.instantiate()
+	chunk.biome = current_biome
 	
 	# Determine if it's an elite room
 	var was_existing_elite = false

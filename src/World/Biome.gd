@@ -54,6 +54,11 @@ class_name Biome
 @export var elite_enemy_scenes: Array[PackedScene] = []
 @export var boss_scene: PackedScene = null
 
+@export_category("Loot Tables")
+@export var normal_loot_table: Array[LootEntry] = []
+@export var elite_loot_table: Array[LootEntry] = []
+@export var boss_loot_table: Array[LootEntry] = []
+
 func get_tile_for_character(chunk: Node2D, pattern: Array[String], logical_grid: Array, x: int, y: int, tile_char: String, rng: RandomNumberGenerator) -> Vector2i:
 	var atlas_coords = atlas_roof
 	

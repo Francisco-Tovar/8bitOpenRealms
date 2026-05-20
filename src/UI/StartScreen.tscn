@@ -107,35 +107,24 @@ modulate = Color(0, 0, 0, 0.470588)
 
 [node name="NewGameBtn" type="Button" parent="VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_hover_color = Color(1, 0.8, 0.2, 1)
-theme_override_colors/font_focus_color = Color(1, 0.8, 0.2, 1)
 theme_override_font_sizes/font_size = 20
 text = "NEW GAME"
-flat = true
 
 [node name="LoadGameBtn" type="Button" parent="VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_hover_color = Color(1, 0.8, 0.2, 1)
-theme_override_colors/font_focus_color = Color(1, 0.8, 0.2, 1)
 theme_override_font_sizes/font_size = 20
 text = "LOAD GAME"
-flat = true
 
 [node name="OptionsBtn" type="Button" parent="VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_hover_color = Color(1, 0.8, 0.2, 1)
-theme_override_colors/font_focus_color = Color(1, 0.8, 0.2, 1)
 theme_override_font_sizes/font_size = 20
 text = "OPTIONS"
-flat = true
 
 [node name="QuitBtn" type="Button" parent="VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_hover_color = Color(1, 0.8, 0.2, 1)
-theme_override_colors/font_focus_color = Color(1, 0.8, 0.2, 1)
 theme_override_font_sizes/font_size = 20
 text = "QUIT"
-flat = true
+
 
 [node name="CRTLayer" type="ColorRect" parent="."]
 material = SubResource("ShaderMaterial_crt")

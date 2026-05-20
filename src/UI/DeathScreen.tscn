@@ -141,16 +141,15 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -100.0
+offset_left = -150.0
 offset_top = -100.0
-offset_right = 100.0
+offset_right = 150.0
 offset_bottom = -50.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_colors/font_hover_color = Color(1, 0.8, 0.2, 1)
 theme_override_font_sizes/font_size = 20
 text = "CONTINUE TO HUB"
-flat = true
+
 
 [node name="Frame" type="TextureRect" parent="." unique_id=1030311744]
 layout_mode = 1

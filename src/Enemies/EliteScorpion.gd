@@ -70,44 +70,7 @@ func _fire_pattern():
 
 func _die():
 	print("EliteScorpion: EXTERMINATED!")
-	# Drop lots of gold
-	# Find our parent chunk to get safe floor positions
-	var parent_chunk = null
-	for node in get_tree().get_nodes_in_group("chunks"):
-		var rect = Rect2(node.global_position, Vector2(256, 256))
-		if rect.has_point(global_position):
-			parent_chunk = node
-			break
-
-	for i in range(randi_range(2, 3)):
-		var coin = gold_coin_scene.instantiate()
-		var spawn_pos = global_position + Vector2(randf_range(-40, 40), randf_range(-40, 40))
-		
-		if parent_chunk and parent_chunk.has_method("find_closest_floor_pos"):
-			spawn_pos = parent_chunk.find_closest_floor_pos(spawn_pos)
-			
-		coin.global_position = spawn_pos
-		get_parent().add_child(coin)
-		
-	# Drop recovery potions (50% drop rate of 0-1)
-	if randf() < 0.5:
-		for i in range(randi_range(0, 1)):
-			var pot_scene = potion_small if randf() < 0.6 else potion_large
-			var pot = pot_scene.instantiate()
-			var spawn_pos = global_position + Vector2(randf_range(-30, 30), randf_range(-30, 30))
-			if parent_chunk and parent_chunk.has_method("find_closest_floor_pos"):
-				spawn_pos = parent_chunk.find_closest_floor_pos(spawn_pos)
-			pot.global_position = spawn_pos
-			get_parent().add_child(pot)
-	
-	# Equipment Drop (3%)
-	if randf() < 0.03:
-		var sword = simple_sword_scene.instantiate()
-		var spawn_pos = global_position + Vector2(randf_range(-15, 15), randf_range(-15, 15))
-		if parent_chunk and parent_chunk.has_method("find_closest_floor_pos"):
-			spawn_pos = parent_chunk.find_closest_floor_pos(spawn_pos)
-		sword.global_position = spawn_pos
-		get_parent().add_child(sword)
+	drop_loot()
 		
 	# Signal Victory (Counters reset in WorldManager via mark_elite_as_defeated)
 	_grant_exp_to_player()

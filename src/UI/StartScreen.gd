@@ -122,6 +122,7 @@ func _show_confirm_panel():
 	lbl.text = "Delete all saves and start over?"
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 20)
+	lbl.add_theme_color_override("font_color", Color(0.24, 0.15, 0.08, 1))
 	vbox.add_child(lbl)
 
 	var hbox = HBoxContainer.new()

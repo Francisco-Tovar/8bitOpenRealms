@@ -228,28 +228,103 @@ func knockback(dir: Vector2, force: float):
 	# Jitter a bit to show impact
 	global_position += dir.normalized() * 2.0
 		
+func drop_loot() -> void:
+	var used_biome_table = false
+	var loot_table: Array = []
+	# Access WorldManager autoload dynamically at runtime to prevent cyclic compile-time reference issues
+	var world_manager = get_node_or_null("/root/WorldManager")
+	if world_manager:
+		var biome = world_manager.get("current_biome")
+		if biome:
+			if is_in_group("bosses"):
+				loot_table = biome.get("boss_loot_table")
+			elif is_in_group("elites"):
+				loot_table = biome.get("elite_loot_table")
+			else:
+				loot_table = biome.get("normal_loot_table")
+			
+		if not loot_table.is_empty():
+			used_biome_table = true
+			var dropped_scene = preload("res://src/Items/DroppedItem.tscn")
+			for entry in loot_table:
+				if not entry: continue
+				
+				# Filter check
+				if not entry.enemy_name_filter.is_empty():
+					if not entry.enemy_name_filter.to_lower() in name.to_lower():
+						continue
+						
+				if randf() < entry.drop_chance:
+					var amount = randi_range(entry.min_amount, entry.max_amount)
+					for i in range(amount):
+						# Calculate target position for dispersion
+						var angle = randf() * TAU
+						var dist = randf_range(16.0, 48.0)
+						var target_pos = global_position + Vector2.RIGHT.rotated(angle) * dist
+						
+						if entry.is_gold:
+							var coin = gold_coin_scene.instantiate()
+							coin.global_position = target_pos
+							get_parent().add_child(coin)
+						elif entry.item:
+							var item_inst = dropped_scene.instantiate()
+							get_parent().add_child(item_inst)
+							item_inst.setup_item(entry.item)
+							item_inst.launch_item(global_position, target_pos)
+							
+	if not used_biome_table:
+		_drop_legacy_loot()
+
+func _drop_legacy_loot() -> void:
+	if is_in_group("bosses"):
+		for i in range(15):
+			var coin = gold_coin_scene.instantiate()
+			coin.global_position = global_position + Vector2(randf_range(-50, 50), randf_range(-50, 50))
+			get_parent().add_child(coin)
+		for i in range(3):
+			var pot = potion_large.instantiate()
+			pot.global_position = global_position + Vector2(randf_range(-40, 40), randf_range(-40, 40))
+			get_parent().add_child(pot)
+	elif is_in_group("elites"):
+		for i in range(randi_range(2, 3)):
+			var coin = gold_coin_scene.instantiate()
+			coin.global_position = global_position + Vector2(randf_range(-20, 20), randf_range(-20, 20))
+			get_parent().add_child(coin)
+		if randf() < 0.5:
+			for i in range(randi_range(0, 1)):
+				var pot_scene = potion_small if randf() < 0.75 else potion_large
+				var pot = pot_scene.instantiate()
+				pot.global_position = global_position + Vector2(randf_range(-25, 25), randf_range(-25, 25))
+				get_parent().add_child(pot)
+		if randf() < 0.03:
+			var sword_scene = load("res://src/Items/weapons/SimpleSword.tscn")
+			if sword_scene:
+				var sword = sword_scene.instantiate()
+				sword.global_position = global_position + Vector2(randf_range(-15, 15), randf_range(-15, 15))
+				get_parent().add_child(sword)
+	else:
+		# Health Potion Drop
+		if randf() < 0.075:
+			var pot_scene = potion_small if randf() < 0.75 else potion_large
+			var pot = pot_scene.instantiate()
+			pot.global_position = global_position
+			get_parent().add_child(pot)
+			
+		# Stamina Potion Drop
+		if randf() < 0.075:
+			var stam_scene = stam_potion_small if randf() < 0.75 else stam_potion_large
+			var stam = stam_scene.instantiate()
+			stam.global_position = global_position
+			get_parent().add_child(stam)
+		
+		# Gold Coin Drop
+		if randf() < 0.40:
+			var coin = gold_coin_scene.instantiate()
+			coin.global_position = global_position
+			get_parent().add_child(coin)
+
 func _die():
-	# Loot spawn logic: Safe positioning is now handled by the items internally via physics
-	# Health Potion Drop
-	if randf() < 0.075:
-		var pot_scene = potion_small if randf() < 0.75 else potion_large
-		var pot = pot_scene.instantiate()
-		pot.global_position = global_position
-		get_parent().add_child(pot)
-		
-	# Stamina Potion Drop
-	if randf() < 0.075:
-		var stam_scene = stam_potion_small if randf() < 0.75 else stam_potion_large
-		var stam = stam_scene.instantiate()
-		stam.global_position = global_position
-		get_parent().add_child(stam)
-	
-	# Gold Coin Drop
-	if randf() < 0.40:
-		var coin = gold_coin_scene.instantiate()
-		coin.global_position = global_position
-		get_parent().add_child(coin)
-		
+	drop_loot()
 	
 	# Grant EXP to player
 	_grant_exp_to_player()

@@ -8,13 +8,28 @@ var is_mouse_hovering: bool = false
 var hover_time: float = 0.0
 
 func setup_item(item: ItemData):
-	item_resource = item
-	if has_node("Sprite2D") and item:
-		$Sprite2D.texture = item.icon
-		var v_scale = item.visual_scale if "visual_scale" in item else 1.0
+	if item:
+		if not item.has_rolled:
+			var base_path = item.resource_path
+			item_resource = item.duplicate(true)
+			item_resource.set_meta("base_path", base_path)
+			item_resource.roll_stats()
+		else:
+			item_resource = item
+			
+	if has_node("Sprite2D") and item_resource:
+		$Sprite2D.texture = item_resource.icon
+		var v_scale = item_resource.visual_scale if "visual_scale" in item_resource else 1.0
 		$Sprite2D.scale = Vector2(0.75, 0.75) * v_scale # Scale to fit retro style
 
 func _ready():
+	if item_resource:
+		if not item_resource.has_rolled:
+			var base_path = item_resource.resource_path
+			item_resource = item_resource.duplicate(true)
+			item_resource.set_meta("base_path", base_path)
+			item_resource.roll_stats()
+			
 	if item_resource and has_node("Sprite2D"):
 		$Sprite2D.texture = item_resource.icon
 		var v_scale = item_resource.visual_scale if "visual_scale" in item_resource else 1.0

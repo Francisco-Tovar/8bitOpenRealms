@@ -168,6 +168,10 @@ func _on_portal_entered(body):
 func _on_yes_pressed():
 	if SaveManager and is_instance_valid(_portal_body) and not current_selected.is_empty():
 		SaveManager.save_character(current_selected, _portal_body)
+	
+	if WorldManager:
+		WorldManager.current_biome = load("res://src/World/Biomes/DungeonBiome.tres")
+		
 	if fade_overlay:
 		fade_overlay.visible = true
 		fade_overlay.color.a = 0.0

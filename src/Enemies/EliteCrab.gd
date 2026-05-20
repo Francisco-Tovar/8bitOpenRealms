@@ -64,25 +64,8 @@ func _fire_pattern():
 
 func _die():
 	print("EliteCrab: DEFEATED!")
-	for i in range(randi_range(2, 3)):
-		var coin = gold_coin_scene.instantiate()
-		coin.global_position = global_position + Vector2(randf_range(-20, 20), randf_range(-20, 20))
-		get_parent().add_child(coin)
+	drop_loot()
 	
-	# Drop recovery potions (50% drop rate of 0-1)
-	if randf() < 0.5:
-		for i in range(randi_range(0, 1)):
-			var pot_scene = potion_small if randf() < 0.7 else potion_large
-			var pot = pot_scene.instantiate()
-			pot.global_position = global_position + Vector2(randf_range(-25, 25), randf_range(-25, 25))
-			get_parent().add_child(pot)
-	
-	# Equipment Drop (3%)
-	if randf() < 0.03:
-		var sword = simple_sword_scene.instantiate()
-		sword.global_position = global_position + Vector2(randf_range(-15, 15), randf_range(-15, 15))
-		get_parent().add_child(sword)
-		
 	# Signal Victory (Counters reset in WorldManager via mark_elite_as_defeated)
 	_grant_exp_to_player()
 	

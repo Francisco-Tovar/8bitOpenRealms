@@ -18,22 +18,17 @@ func _ready():
 	StatBus.show_tooltip.connect(_on_show_tooltip)
 	StatBus.hide_tooltip.connect(_on_hide_tooltip)
 	
-	# Default style override for retro terminal dark theme
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.05, 0.08, 0.95)
-	sb.border_width_left = 2
-	sb.border_width_top = 2
-	sb.border_width_right = 2
-	sb.border_width_bottom = 2
-	sb.border_color = Color(0.4, 0.4, 0.45, 0.8)
-	sb.corner_radius_top_left = 4
-	sb.corner_radius_top_right = 4
-	sb.corner_radius_bottom_left = 4
-	sb.corner_radius_bottom_right = 4
+	# Custom StyleBoxTexture using the premium slate-blue/grey metal tile (tile_0015)
+	var sb = StyleBoxTexture.new()
+	sb.texture = preload("res://src/Assets/uiPack/Tiles/Large tiles/Thick outline/tile_0015.png")
+	sb.texture_margin_left = 8.0
+	sb.texture_margin_top = 8.0
+	sb.texture_margin_right = 8.0
+	sb.texture_margin_bottom = 8.0
 	sb.content_margin_left = 10
-	sb.content_margin_top = 8
+	sb.content_margin_top = 10
 	sb.content_margin_right = 10
-	sb.content_margin_bottom = 8
+	sb.content_margin_bottom = 10
 	add_theme_stylebox_override("panel", sb)
 
 func _process(_delta):
@@ -142,16 +137,46 @@ func _update_tooltip_content():
 			stats_text += "[Restore: +20 Stamina]\n"
 			
 	# Weapon Damage
-	if current_item.base_melee_damage > 0:
-		stats_text += "Base Melee Damage: +%d\n" % current_item.base_melee_damage
-	if current_item.base_ranged_damage > 0:
-		stats_text += "Base Ranged Damage: +%d\n" % current_item.base_ranged_damage
+	if current_item.base_melee_damage > 0 or ("base_melee_damage_range" in current_item and current_item.base_melee_damage_range != Vector2.ZERO):
+		var range_str = ""
+		if "base_melee_damage_range" in current_item and current_item.base_melee_damage_range != Vector2.ZERO:
+			range_str = " (%d-%d)" % [current_item.base_melee_damage_range.x, current_item.base_melee_damage_range.y]
+		stats_text += "Base Melee Damage: +%d%s\n" % [current_item.base_melee_damage, range_str]
+		
+	if current_item.base_ranged_damage > 0 or ("base_ranged_damage_range" in current_item and current_item.base_ranged_damage_range != Vector2.ZERO):
+		var range_str = ""
+		if "base_ranged_damage_range" in current_item and current_item.base_ranged_damage_range != Vector2.ZERO:
+			range_str = " (%d-%d)" % [current_item.base_ranged_damage_range.x, current_item.base_ranged_damage_range.y]
+		stats_text += "Base Ranged Damage: +%d%s\n" % [current_item.base_ranged_damage, range_str]
 		
 	# Equipment Stats
 	for stat_name in current_item.stats.keys():
 		var val = current_item.stats[stat_name]
-		if val != 0:
-			stats_text += "%s: +%d\n" % [stat_name.to_upper(), val]
+		var range_str = ""
+		var has_range = "stat_ranges" in current_item and current_item.stat_ranges.has(stat_name)
+		if has_range:
+			var r_val = current_item.stat_ranges[stat_name]
+			var min_r = 0
+			var max_r = 0
+			if r_val is Vector2 or r_val is Vector2i:
+				min_r = int(r_val.x)
+				max_r = int(r_val.y)
+			elif r_val is Array and r_val.size() >= 2:
+				min_r = int(r_val[0])
+				max_r = int(r_val[1])
+			range_str = " (%d-%d)" % [min_r, max_r]
+			
+		# Display stat if currently non-zero OR if it is a rolled stat that could be non-zero
+		var has_potential = false
+		if has_range:
+			var r_val = current_item.stat_ranges[stat_name]
+			if r_val is Vector2 or r_val is Vector2i:
+				has_potential = int(r_val.y) > 0
+			elif r_val is Array and r_val.size() >= 2:
+				has_potential = int(r_val[1]) > 0
+				
+		if val != 0 or has_potential:
+			stats_text += "%s: +%d%s\n" % [stat_name.to_upper(), val, range_str]
 			
 	# Class restrictions
 	if not current_item.allowed_classes.is_empty():

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biome & Tilemap Atlas Editor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>Biome & Tilemap Editor</h1>
+    <div style="display: flex; align-items: center; gap: 25px;">
+      <div class="view-selector">
+        <button class="view-tab active" id="tab-loot">⚔️ Enemies & Loot</button>
+        <button class="view-tab" id="tab-tilemap">🗺️ Tilemap Editor</button>
+      </div>
+      <div class="dropdown-container" style="min-width: 220px;">
+        <select id="biome-select">
+          <option value="" disabled selected>Loading Biomes...</option>
+        </select>
+      </div>
+      <button class="save-btn" id="save-btn">Save Changes</button>
+      <button class="stop-btn" id="stop-btn">Stop Server</button>
+    </div>
+  </header>
+
+  <!-- View 1: Enemies & Loot Editor -->
+  <main id="loot-view" class="view-panel active">
+    <!-- Left Sidebar: Enemy Tables -->
+    <div class="sidebar">
+      
+      <div class="card">
+        <div class="card-title">Basic Enemies</div>
+        <div class="enemy-list-section" id="basic-enemies-list">
+          <!-- Rows dynamically added -->
+        </div>
+        <button class="btn-add" style="margin-top: 15px; width: 100%;" id="add-basic-btn">+ Add Basic Enemy</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Elite Enemies</div>
+        <div class="enemy-list-section" id="elite-enemies-list">
+          <!-- Rows dynamically added -->
+        </div>
+        <button class="btn-add" style="margin-top: 15px; width: 100%;" id="add-elite-btn">+ Add Elite Enemy</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Boss Monster</div>
+        <div class="dropdown-container" id="boss-select-container">
+          <select id="boss-select">
+            <option value="">No Boss</option>
+          </select>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Pane: Loot Tables -->
+    <div class="editor-pane">
+      <div>
+        <div class="tabs">
+          <button class="tab-btn active" data-rarity="normal">Normal Loot Table</button>
+          <button class="tab-btn" data-rarity="elite">Elite Loot Table</button>
+          <button class="tab-btn" data-rarity="boss">Boss Loot Table</button>
+        </div>
+      </div>
+
+      <div class="loot-grid" id="loot-entries-grid">
+        <!-- Loot entry cards dynamically added -->
+      </div>
+
+      <button class="btn-add" style="align-self: flex-start; padding: 12px 24px;" id="add-loot-btn">+ Add Loot Entry</button>
+    </div>
+  </main>
+
+  <!-- View 2: Tilemap Editor -->
+  <main id="tilemap-view" class="view-panel" style="display: none;">
+    <!-- Left Panel: Atlas coordinates variables -->
+    <div class="sidebar" style="max-width: 480px; flex: 1;">
+      <div class="card" style="height: 100%; display: flex; flex-direction: column; overflow: hidden;">
+        <div class="card-title" style="margin-bottom: 10px;">Atlas Coordinates</div>
+        <div class="tile-instructions">
+          Select a property below, then click on the tileset texture on the right to map it.
+        </div>
+        <div class="atlas-prop-list" id="atlas-properties-list">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Interactive Image Canvas -->
+    <div class="editor-pane" style="flex: 2; align-items: flex-start; justify-content: flex-start; overflow: auto; padding: 20px;">
+      
+      <div class="dropdown-container" style="width: 100%; max-width: 500px; margin-bottom: 25px;">
+        <label style="font-size: 13px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; display: block;">Select Tileset Texture Source:</label>
+        <select id="tileset-texture-select">
+          <option value="" disabled selected>Loading textures...</option>
+        </select>
+      </div>
+
+      <div class="tileset-wrapper" id="tileset-container">
+        <img id="tileset-img" alt="Tileset Texture" style="image-rendering: pixelated; display: block; max-width: none;">
+        <div class="tileset-grid-overlay" id="tileset-grid"></div>
+        <div class="tile-selector-marker" id="tileset-marker"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="client.js"></script>
+</body>
+</html>

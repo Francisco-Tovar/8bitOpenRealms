@@ -203,15 +203,28 @@ func serialize_inventory() -> Dictionary:
 	
 	for eq in equipment:
 		if eq:
-			data["equipment"].append(eq.resource_path)
+			var path = eq.resource_path if eq.resource_path != "" else eq.get_meta("base_path", "")
+			data["equipment"].append({
+				"path": path,
+				"has_rolled": eq.has_rolled,
+				"stats": eq.stats,
+				"base_melee_damage": eq.base_melee_damage,
+				"base_ranged_damage": eq.base_ranged_damage
+			})
 		else:
-			data["equipment"].append("")
+			data["equipment"].append(null)
 			
 	for slot in bag:
 		if slot["item"]:
+			var item = slot["item"]
+			var path = item.resource_path if item.resource_path != "" else item.get_meta("base_path", "")
 			data["bag"].append({
-				"path": slot["item"].resource_path,
-				"count": slot["count"]
+				"path": path,
+				"count": slot["count"],
+				"has_rolled": item.has_rolled,
+				"stats": item.stats,
+				"base_melee_damage": item.base_melee_damage,
+				"base_ranged_damage": item.base_ranged_damage
 			})
 		else:
 			data["bag"].append({
@@ -226,11 +239,32 @@ func deserialize_inventory(data: Dictionary):
 	
 	# Load equipment
 	for i in range(min(5, data["equipment"].size())):
-		var path = data["equipment"][i]
-		if path != "":
-			var res = load(path)
-			if res is ItemData:
-				equipment[i] = res
+		var eq_data = data["equipment"][i]
+		if eq_data == null:
+			equipment[i] = null
+		elif eq_data is Dictionary:
+			var path = eq_data.get("path", "")
+			if path != "":
+				var res = load(path)
+				if res is ItemData:
+					var rolled = res.duplicate(true)
+					rolled.set_meta("base_path", path)
+					rolled.has_rolled = eq_data.get("has_rolled", false)
+					rolled.stats = eq_data.get("stats", rolled.stats.duplicate())
+					rolled.base_melee_damage = eq_data.get("base_melee_damage", rolled.base_melee_damage)
+					rolled.base_ranged_damage = eq_data.get("base_ranged_damage", rolled.base_ranged_damage)
+					equipment[i] = rolled
+				else:
+					equipment[i] = null
+			else:
+				equipment[i] = null
+		elif eq_data is String: # old format compatibility
+			if eq_data != "":
+				var res = load(eq_data)
+				if res is ItemData:
+					equipment[i] = res
+				else:
+					equipment[i] = null
 			else:
 				equipment[i] = null
 		else:
@@ -239,12 +273,26 @@ func deserialize_inventory(data: Dictionary):
 	# Load bag
 	for i in range(min(8, data["bag"].size())):
 		var slot_data = data["bag"][i]
-		var path = slot_data["path"]
-		var count = int(slot_data["count"])
-		if path != "" and count > 0:
-			var res = load(path)
-			if res is ItemData:
-				bag[i] = {"item": res, "count": count}
+		if slot_data is Dictionary:
+			var path = slot_data.get("path", "")
+			var count = int(slot_data.get("count", 0))
+			if path != "" and count > 0:
+				var res = load(path)
+				if res is ItemData:
+					# Check if it was rolled
+					if slot_data.has("has_rolled"):
+						var rolled = res.duplicate(true)
+						rolled.set_meta("base_path", path)
+						rolled.has_rolled = slot_data.get("has_rolled", false)
+						rolled.stats = slot_data.get("stats", rolled.stats.duplicate())
+						rolled.base_melee_damage = slot_data.get("base_melee_damage", rolled.base_melee_damage)
+						rolled.base_ranged_damage = slot_data.get("base_ranged_damage", rolled.base_ranged_damage)
+						bag[i] = {"item": rolled, "count": count}
+					else:
+						# Old format, just load directly
+						bag[i] = {"item": res, "count": count}
+				else:
+					bag[i] = {"item": null, "count": 0}
 			else:
 				bag[i] = {"item": null, "count": 0}
 		else:

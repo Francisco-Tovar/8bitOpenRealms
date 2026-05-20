@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://c5w23q0j1x8"]
 
-[ext_resource type="Script" path="res://src/Items/ItemData.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 7.png" id="2_tex"]
+[ext_resource type="Script" uid="uid://cgfrmpjfrvu21" path="res://src/Items/ItemData.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bh7ncyabbmqjd" path="res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 7.png" id="2_tex"]
 
 [resource]
 script = ExtResource("1_script")
@@ -10,8 +10,8 @@ name = "Simple Sword"
 icon = ExtResource("2_tex")
 type = 0
 description = "A reliable steel sword. Essential for any adventurer."
-allowed_classes = ["WARRIOR", "KNIGHT"]
-max_stack = 1
+allowed_classes = Array[String](["WARRIOR", "KNIGHT"])
+visual_scale = 0.5
 stats = {
 "att": 3,
 "def": 0,
@@ -22,7 +22,8 @@ stats = {
 "vit": 0,
 "wis": 0
 }
+stat_ranges = {
+"att": Vector2(1, 6)
+}
 base_melee_damage = 3.0
-base_ranged_damage = 0.0
-rarity = 0
-visual_scale = 0.5
+base_melee_damage_range = Vector2(1, 6)

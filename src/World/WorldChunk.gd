@@ -178,7 +178,7 @@ func _on_decoration_broken(id: String):
 		internal_state["broken_decorations"].append(id)
 
 func _generate_from_pattern() -> void:
-	if biome and biome.tileset:
+	if biome and biome.tileset and map_layer.tile_set != biome.tileset:
 		map_layer.tile_set = biome.tileset
 		
 	var ts = map_layer.tile_set
@@ -575,13 +575,12 @@ func find_closest_floor_pos(target_global: Vector2) -> Vector2:
 					#e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
 					#wr.add_child(e)
 func _spawn_enemies():
-	if not crab_scene or grid_pos == Vector2i.ZERO: return
+	if grid_pos == Vector2i.ZERO: return
 	if internal_state.get("enemies_spawned", false): return
 	
 	internal_state["enemies_spawned"] = true
 	
 	var wr = get_parent()
-	var pattern = internal_state.get("saved_pattern", [])
 	
 	for y in range(CHUNK_SIZE):
 		for x in range(CHUNK_SIZE):
@@ -592,14 +591,22 @@ func _spawn_enemies():
 					if WorldManager and WorldManager.session_killed_enemies.has(enemy_id): continue
 
 					var roll = randf()
-					var e
+					var e = null
 					
 					var is_elite = roll < 0.12
 					if is_elite: # 12% Elite
-						e = Instantiate.EliteScorpion() if randf() < 0.5 else Instantiate.EliteCrab()
+						if biome and biome.elite_enemy_scenes.size() > 0:
+							var scene = biome.elite_enemy_scenes[randi() % biome.elite_enemy_scenes.size()]
+							e = scene.instantiate()
+						else:
+							e = Instantiate.EliteScorpion() if randf() < 0.5 else Instantiate.EliteCrab()
 						e.died.connect(_on_elite_died)
-					else: # 88% Crab
-						e = Instantiate.Crab()
+					else: # 88% Basic
+						if biome and biome.basic_enemy_scenes.size() > 0:
+							var scene = biome.basic_enemy_scenes[randi() % biome.basic_enemy_scenes.size()]
+							e = scene.instantiate()
+						else:
+							e = Instantiate.Crab()
 						e.died.connect(_on_enemy_died)
 
 					e.entity_id = enemy_id
@@ -676,7 +683,13 @@ func _spawn_boss():
 	var wr = get_parent()
 	if not wr: return
 	
-	var boss = Instantiate.Minotaur(10)
+	var boss = null
+	if biome and biome.boss_scene:
+		boss = biome.boss_scene.instantiate()
+		boss.level = 10
+	else:
+		boss = Instantiate.Minotaur(10)
+		
 	# Spawn in the center of the 2x2 arena (boundary of the 4 chunks)
 	boss.global_position = global_position + Vector2(256, 256) 
 	boss.died.connect(_on_boss_died)

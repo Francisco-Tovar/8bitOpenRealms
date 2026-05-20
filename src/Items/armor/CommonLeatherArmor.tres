@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://d3u20q0j1ya"]
+
+[ext_resource type="Script" uid="uid://cgfrmpjfrvu21" path="res://src/Items/ItemData.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://n4d4lgaf5f7a" path="res://src/Assets/INVENTORY ICONS/ARMORS/ARMOR 5.png" id="2_tex"]
+
+[resource]
+script = ExtResource("1_script")
+id = "common_leather_armor"
+name = "Common Leather Armor"
+icon = ExtResource("2_tex")
+type = 1
+description = "A standard leather chestpiece providing basic protection."
+visual_scale = 0.5
+stats = {
+"att": 0,
+"def": 2,
+"dex": 0,
+"max_hp": 10.0,
+"max_mp": 0.0,
+"spd": 0,
+"vit": 5,
+"wis": 0
+}
+stat_ranges = {
+"def": Vector2(1, 3),
+"max_hp": Vector2(5, 15),
+"vit": Vector2(2, 8)
+}
