@@ -37,7 +37,7 @@ func _update_directional_animation():
 		$AnimatedSprite2D.play(anim)
 
 func _fire_pattern():
-	if not player_ref: return
+	if not is_instance_valid(player_ref): return
 	
 	var dist = global_position.distance_to(player_ref.global_position)
 	if dist < 28.0: # Melee range

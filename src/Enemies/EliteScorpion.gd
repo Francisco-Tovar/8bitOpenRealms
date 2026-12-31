@@ -52,7 +52,7 @@ func take_damage(amount: float):
 		$HPBar.show() # FORCE Elite HP bar visibility
 
 func _fire_pattern():
-	if not player_ref: return
+	if not is_instance_valid(player_ref): return
 	
 	var dist = global_position.distance_to(player_ref.global_position)
 	if dist > 350.0: return 
@@ -107,5 +107,5 @@ func _spawn_death_particles():
 	get_tree().create_timer(1.2).timeout.connect(chunks.queue_free)
 	
 	# Elite Screenshake
-	if player_ref and player_ref.has_method("apply_screenshake"):
+	if is_instance_valid(player_ref) and player_ref.has_method("apply_screenshake"):
 		player_ref.apply_screenshake(4.0, 0.15)

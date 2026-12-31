@@ -28,6 +28,7 @@ signal died(id)
 var fire_timer = 0.0
 var fire_rate = 2.0 
 var can_despawn = true # Elites will set this to false
+var is_dead: bool = false
 
 var player_ref: Node2D = null
 var potion_small = preload("res://src/Items/consumables/HealthPotion_Small.tscn")
@@ -90,7 +91,7 @@ func _ready():
 		hp_bar.visibility_changed.connect(func(): lvl_label.visible = hp_bar.visible)
 
 func _update_hp_bar_visual():
-	if not has_node("HPBar") or not player_ref: return
+	if not has_node("HPBar") or not is_instance_valid(player_ref): return
 	
 	var lvl_diff = level - player_ref.level
 	var bar_color = Color.RED # Default
@@ -127,54 +128,62 @@ func _update_hp_bar_visual():
 	$HPBar.add_theme_stylebox_override("fill", style)
 
 func _physics_process(delta: float):
-	if player_ref:
-		var to_player = player_ref.global_position - global_position
-		var dist = to_player.length()
-		
-		# Chunk proximity logic
-		var player_chunk = Vector2i(floor(player_ref.global_position.x / 256.0), floor(player_ref.global_position.y / 256.0))
-		var chunk_diff = (player_chunk - home_chunk).abs()
-		var is_player_nearby = chunk_diff.x <= 1 and chunk_diff.y <= 1
-		var is_player_too_far = chunk_diff.x >= 2 or chunk_diff.y >= 2
-		
-		var move_dir = Vector2.ZERO
-		
-		# Behavior State Machine
-		if is_player_nearby:
-			is_returning = false
-			if dist > stopping_dist:
-				move_dir = to_player.normalized()
-		elif is_player_too_far or is_returning:
-			is_returning = true
-			var to_home = spawn_pos - global_position
-			if to_home.length() > 15.0: # Return to home threshold
-				move_dir = to_home.normalized()
-			else:
-				is_returning = false # Arrived back at base
-		
-		if move_dir != Vector2.ZERO:
-			# Separation: Avoid clumping with other enemies
-			var separation = _get_separation_vector()
-			var final_dir = (move_dir + separation * separation_weight).normalized()
-			velocity = velocity.lerp(final_dir * speed, delta * 4.0)
+	if is_dead: return
+	if not is_instance_valid(player_ref):
+		player_ref = null
+		if is_inside_tree():
+			var players = get_tree().get_nodes_in_group("player")
+			if players.size() > 0:
+				player_ref = players[0]
+		if not is_instance_valid(player_ref):
+			return
+
+	var to_player = player_ref.global_position - global_position
+	var dist = to_player.length()
+	
+	# Chunk proximity logic
+	var player_chunk = Vector2i(floor(player_ref.global_position.x / 256.0), floor(player_ref.global_position.y / 256.0))
+	var chunk_diff = (player_chunk - home_chunk).abs()
+	var is_player_nearby = chunk_diff.x <= 1 and chunk_diff.y <= 1
+	var is_player_too_far = chunk_diff.x >= 2 or chunk_diff.y >= 2
+	
+	var move_dir = Vector2.ZERO
+	
+	# Behavior State Machine
+	if is_player_nearby:
+		is_returning = false
+		if dist > stopping_dist:
+			move_dir = to_player.normalized()
+	elif is_player_too_far or is_returning:
+		is_returning = true
+		var to_home = spawn_pos - global_position
+		if to_home.length() > 15.0: # Return to home threshold
+			move_dir = to_home.normalized()
 		else:
-			# Brake smoothly
-			velocity = velocity.lerp(Vector2.ZERO, delta * 6.0)
+			is_returning = false # Arrived back at base
+	
+	if move_dir != Vector2.ZERO:
+		# Separation: Avoid clumping with other enemies
+		var separation = _get_separation_vector()
+		var final_dir = (move_dir + separation * separation_weight).normalized()
+		velocity = velocity.lerp(final_dir * speed, delta * 4.0)
+	else:
+		# Brake smoothly
+		velocity = velocity.lerp(Vector2.ZERO, delta * 6.0)
+	
+	move_and_slide()
+	
+	# Cleanup if way too far (Out of active 5x5 area)
+	if can_despawn and dist > 1200.0:
+		queue_free()
+		return
 		
-		move_and_slide()
-		
-		# Cleanup if way too far (Out of active 5x5 area)
-		if can_despawn and dist > 1200.0:
-			queue_free()
-			
 	# Fire pattern Logic
 	fire_timer -= delta
 	if fire_timer <= 0:
 		fire_timer = fire_rate
 		# Only fire if player is nearby (within 1 chunk radius)
-		var player_chunk = Vector2i(floor(player_ref.global_position.x / 256.0), floor(player_ref.global_position.y / 256.0))
-		var chunk_diff = (player_chunk - home_chunk).abs()
-		if chunk_diff.x <= 1 and chunk_diff.y <= 1:
+		if is_player_nearby:
 			_fire_pattern()
 
 func _get_separation_vector() -> Vector2:
@@ -196,7 +205,7 @@ func _get_separation_vector() -> Vector2:
 	return separation
 
 func _fire_pattern():
-	if not player_ref: return
+	if not is_instance_valid(player_ref): return
 	
 	var dist = global_position.distance_to(player_ref.global_position)
 	if dist > 150.0: return 
@@ -208,6 +217,7 @@ func _fire_pattern():
 		BulletManager.spawn_bullet(global_position, dir, 100.0, false, 3.0, dmg)
 
 func take_damage(amount: float):
+	if is_dead: return
 	hp -= amount
 	print("Combat: ", name, " HIT for ", int(amount), " (HP: ", int(hp), "/", int(max_hp), ")")
 	if has_node("HPBar"):
@@ -220,6 +230,7 @@ func take_damage(amount: float):
 		AudioManager.play_hit()
 
 	if hp <= 0:
+		is_dead = true
 		died.emit(entity_id)
 		_die()
 		
@@ -362,11 +373,11 @@ func _spawn_death_particles():
 	get_tree().create_timer(1.0).timeout.connect(chunks.queue_free)
 	
 	# Add Screenshake
-	if player_ref and player_ref.has_method("apply_screenshake"):
+	if is_instance_valid(player_ref) and player_ref.has_method("apply_screenshake"):
 		player_ref.apply_screenshake(2.0, 0.1)
 
 func _grant_exp_to_player():
-	if player_ref and player_ref.has_method("gain_exp"):
+	if is_instance_valid(player_ref) and player_ref.has_method("gain_exp"):
 		var final_exp = exp_reward
 		var lvl_diff = level - player_ref.level
 		
