@@ -1,6 +1,24 @@
 extends CharacterBody2D
 class_name PlayerBase
 
+class GroundShadowDrawer extends Node2D:
+	var player_ref: PlayerBase = null
+	func _draw() -> void:
+		if not is_instance_valid(player_ref):
+			return
+		var sh_scale: float = 1.0
+		var sh_alpha: float = 0.42
+		if player_ref.is_dodging:
+			var t: float = clampf(1.0 - (player_ref.dodge_timer / maxf(0.01, player_ref.dodge_duration)), 0.0, 1.0)
+			var lift: float = sin(t * PI)
+			sh_scale = lerpf(1.0, 0.58, lift)
+			sh_alpha = lerpf(0.42, 0.22, lift)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.48) * sh_scale)
+		draw_circle(Vector2.ZERO, 7.5, Color(0.0, 0.0, 0.0, sh_alpha))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+var _shadow_node: GroundShadowDrawer = null
+
 # --- BASE STATS (RotMG / SOUL Hybrid Style) ---
 @export var base_max_hp: float = 160.0
 @export var hp: float = 160.0
@@ -110,6 +128,12 @@ var ranged_damage_multiplier: float = 1.0
 func _ready():
 	if avatar == null and has_node("WarriorAvatar"):
 		avatar = get_node("WarriorAvatar") as WarriorAvatar
+	_shadow_node = GroundShadowDrawer.new()
+	_shadow_node.name = "GroundShadow"
+	_shadow_node.player_ref = self
+	_shadow_node.z_index = -5
+	_shadow_node.position = Vector2(0.0, 9.0)
+	add_child(_shadow_node)
 	add_child(inventory)
 	add_child(talents)
 	inventory.inventory_changed.connect(recalculate_stats)
@@ -134,19 +158,7 @@ func _ready():
 		StatBus.perks_updated.emit(perks)
 
 func _draw():
-	# SOUL-style soft grounded contact shadow beneath character (shrinks while leaping!)
-	var sh_scale: float = 1.0
-	var sh_alpha: float = 0.42
-	if is_dodging:
-		var t: float = clampf(1.0 - (dodge_timer / maxf(0.01, dodge_duration)), 0.0, 1.0)
-		var lift: float = sin(t * PI)
-		sh_scale = lerpf(1.0, 0.58, lift)
-		sh_alpha = lerpf(0.42, 0.22, lift)
-	draw_set_transform(Vector2(0, 6), 0.0, Vector2(1.0, 0.48) * sh_scale)
-	draw_circle(Vector2.ZERO, 9.5, Color(0.0, 0.0, 0.0, sh_alpha))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-	# Golden Parry / Shield Ward Aura
+	# Golden Parry / Shield Ward Aura (ground shadow is drawn by _shadow_node at z_index = -5)
 	if is_blocking:
 		var ward_col = Color(1.0, 0.86, 0.32, 0.72) if parry_window_timer > 0.0 else Color(0.38, 0.68, 1.0, 0.42)
 		var r = 15.0 if parry_window_timer > 0.0 else 13.0
@@ -180,6 +192,8 @@ func _process(delta: float) -> void:
 		needs_redraw = true
 	if needs_redraw:
 		queue_redraw()
+		if _shadow_node:
+			_shadow_node.queue_redraw()
 
 	if parry_window_timer > 0.0:
 		parry_window_timer = max(0.0, parry_window_timer - delta)
@@ -239,7 +253,8 @@ func recalculate_stats():
 	block_mitigation = clampf(0.55 + float(eq_stats.get("block_bonus", 0.0)) + float(tal_mods.get("block_reduction", 0.0)), 0.35, 0.90)
 	block_cost_mult = float(tal_mods.get("block_cost_mult", 1.0))
 	slash_reach_mult = 1.0 + float(tal_mods.get("slash_reach_pct", 0.0))
-	atk_speed_mult = 1.0 + float(tal_mods.get("atk_speed_pct", 0.0))
+	var dex_bonus_pct: float = maxf(0.0, float(dex - 10) * 0.005)
+	atk_speed_mult = minf(1.50, 1.0 + dex_bonus_pct + float(tal_mods.get("atk_speed_pct", 0.0)))
 	healing_multiplier = float(tal_mods.get("potion_mult", 1.0))
 	mp_regen_mult = float(tal_mods.get("mp_regen_mult", 1.0))
 	effective_dodge_cost = max(10.0, dodge_cost - float(tal_mods.get("dodge_cost_reduction", 0.0)))
@@ -547,7 +562,7 @@ func _physics_process(delta: float) -> void:
 	if melee_primary:
 		if can_melee and Input.is_action_pressed("shoot") and not is_swinging and not is_whirlwinding and not is_blocking and melee_cooldown_timer <= 0.0:
 			_swing_sword(0.0) # Primary melee combo costs 0 Stamina!
-			melee_cooldown_timer = max(0.10, 0.26 / tempo_mult)
+			melee_cooldown_timer = maxf(0.24, 0.42 / tempo_mult)
 	else:
 		if can_shoot and Input.is_action_pressed("shoot") and shoot_cooldown_timer <= 0.0:
 			_shoot()
@@ -564,7 +579,7 @@ func _physics_process(delta: float) -> void:
 		if can_melee and Input.is_action_just_pressed("shoot_secondary") and (mp >= 25.0 or debug_invulnerable) and not is_swinging:
 			_swing_sword(25.0)
 		
-	var move_mult = speed_scale * (1.25 if bloodlust_timer > 0.0 else 1.0) * (0.52 if is_blocking else 1.0)
+	var move_mult = speed_scale * (1.25 if bloodlust_timer > 0.0 else 1.0)
 	var current_move_speed = (55.0 + (spd * 5.0)) * move_mult
 	var current_dodge_speed = (165.0 + (spd * 14.0)) * speed_scale
 
@@ -576,22 +591,32 @@ func _physics_process(delta: float) -> void:
 			_on_dodge_landed()
 	else:
 		var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		velocity = input_dir.normalized() * current_move_speed
-		
-		_update_movement_animation()
+		if is_blocking or (melee_primary and is_swinging):
+			velocity = Vector2.ZERO
+			_update_movement_animation()
+			if not is_blocking and has_dodge_ability and Input.is_action_just_pressed("dodge") and (mp >= effective_dodge_cost or debug_invulnerable):
+				var cancel_dir = input_dir
+				if cancel_dir == Vector2.ZERO:
+					cancel_dir = (get_global_mouse_position() - global_position).normalized()
+				if cancel_dir != Vector2.ZERO:
+					_perform_dodge(cancel_dir)
+		else:
+			velocity = input_dir.normalized() * current_move_speed
 			
-		if not Input.is_action_pressed("shoot") and not Input.is_action_pressed("shoot_secondary"):
-			if velocity.x > 0.1:
-				_set_facing_left(false)
-			elif velocity.x < -0.1:
-				_set_facing_left(true)
+			_update_movement_animation()
+				
+			if not Input.is_action_pressed("shoot") and not Input.is_action_pressed("shoot_secondary"):
+				if velocity.x > 0.1:
+					_set_facing_left(false)
+				elif velocity.x < -0.1:
+					_set_facing_left(true)
 
-		if has_dodge_ability and Input.is_action_just_pressed("dodge") and (mp >= effective_dodge_cost or debug_invulnerable):
-			var dash_dir = input_dir
-			if dash_dir == Vector2.ZERO:
-				dash_dir = (get_global_mouse_position() - global_position).normalized()
-			if dash_dir != Vector2.ZERO:
-				_perform_dodge(dash_dir)
+			if has_dodge_ability and Input.is_action_just_pressed("dodge") and (mp >= effective_dodge_cost or debug_invulnerable):
+				var dash_dir = input_dir
+				if dash_dir == Vector2.ZERO:
+					dash_dir = (get_global_mouse_position() - global_position).normalized()
+				if dash_dir != Vector2.ZERO:
+					_perform_dodge(dash_dir)
 			
 	if knockback_timer > 0:
 		knockback_timer -= delta
@@ -799,7 +824,7 @@ func _swing_sword(stamina_cost: float = 0.0):
 	_play_melee_combo_sprite_anim(_combo_step)
 	
 	_swing_direction *= -1
-	var swing_dur: float = maxf(0.14, 0.24 / atk_speed_mult)
+	var swing_dur: float = maxf(0.19, 0.28 / atk_speed_mult)
 	if avatar:
 		var local_aim_angle: float = atan2(to_mouse.y, maxf(0.001, absf(to_mouse.x)))
 		avatar.play_swing(_combo_step, local_aim_angle, swing_dur)

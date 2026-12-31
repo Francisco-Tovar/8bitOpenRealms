@@ -186,6 +186,9 @@ func _generate_from_pattern() -> void:
 	var ts = map_layer.tile_set
 	var source_id = 0
 	if ts:
+		if ts.tile_size.x > 0:
+			var ts_scale: float = float(TILE_SIZE) / float(ts.tile_size.x)
+			map_layer.scale = Vector2(ts_scale, ts_scale)
 		source_id = ts.get_source_id(0)
 		if source_id == -1: source_id = 0
 		

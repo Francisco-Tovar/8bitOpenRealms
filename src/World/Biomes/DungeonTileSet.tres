@@ -1,9 +1,10 @@
 [gd_resource type="TileSet" format=3 uid="uid://ctsfewco24nv4"]
 
-[ext_resource type="Texture2D" path="res://src/Assets/World/soul_dungeon_tileset.png" id="1_tex"]
+[ext_resource type="Texture2D" path="res://src/Assets/World/soul_dungeon_tileset_32.png" id="1_tex"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_b4jfo"]
 texture = ExtResource("1_tex")
+texture_region_size = Vector2i(32, 32)
 0:0/0 = 0
 0:0/0/terrain_set = 0
 0:0/0/terrain = 0
@@ -355,6 +356,7 @@ texture = ExtResource("1_tex")
 11:10/0 = 0
 
 [resource]
+tile_size = Vector2i(32, 32)
 terrain_set_0/mode = 0
 terrain_set_0/terrain_0/name = "suelo oscuro/fondo"
 terrain_set_0/terrain_0/color = Color(0.350709, 0.124111, 0.02932, 1)

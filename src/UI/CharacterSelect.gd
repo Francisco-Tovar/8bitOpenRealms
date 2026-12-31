@@ -29,6 +29,7 @@ var _portal_body: PlayerBase = null
 
 var _camp_backdrop: ColorRect = null
 var _camp_equip_modal: EquipmentModal = null
+var _camp_talent_modal: TalentTreeModal = null
 var _camp_banner_lbl: Label = null
 
 func _ready() -> void:
@@ -84,9 +85,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_I, KEY_C, KEY_TAB, KEY_B:
 				_toggle_camp_equipment()
 				get_viewport().set_input_as_handled()
+			KEY_T:
+				_toggle_camp_talents()
+				get_viewport().set_input_as_handled()
 			KEY_ESCAPE:
-				if _camp_equip_modal and _camp_equip_modal.visible:
-					_close_camp_equipment()
+				if (_camp_equip_modal and _camp_equip_modal.visible) or (_camp_talent_modal and _camp_talent_modal.visible):
+					_close_camp_modals()
 					get_viewport().set_input_as_handled()
 
 func _embody_warrior_at_campfire() -> void:
@@ -138,6 +142,8 @@ func _embody_warrior_at_campfire() -> void:
 
 	if _camp_equip_modal:
 		_camp_equip_modal.bind_player(inst)
+	if _camp_talent_modal:
+		_camp_talent_modal.bind_player(inst)
 	_refresh_camp_banner()
 
 func _build_camp_equipment_ui() -> void:
@@ -161,24 +167,37 @@ func _build_camp_equipment_ui() -> void:
 	SoulTheme.style_label(_camp_banner_lbl, 15, SoulTheme.GOLD_BRIGHT, 2)
 	banner_panel.add_child(_camp_banner_lbl)
 
-	# Gear [I] button beside BackBtn
+	# Bottom buttons side-by-side: Back | Gear [I] | Talents [T]
 	if back_btn:
-		back_btn.offset_left = -215.0
-		back_btn.offset_right = -15.0
+		back_btn.offset_left = -320.0
+		back_btn.offset_right = -120.0
 		var gear_btn := Button.new()
 		gear_btn.name = "CampGearBtn"
 		gear_btn.text = "GEAR [I]"
 		gear_btn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-		gear_btn.offset_left = 15.0
+		gear_btn.offset_left = -100.0
 		gear_btn.offset_top = -136.0
-		gear_btn.offset_right = 215.0
+		gear_btn.offset_right = 100.0
 		gear_btn.offset_bottom = -86.0
 		gear_btn.focus_mode = Control.FOCUS_NONE
 		gear_btn.add_theme_font_size_override("font_size", 20)
 		gear_btn.pressed.connect(_toggle_camp_equipment)
 		ui_root.add_child(gear_btn)
 
-	# Modal backdrop & EquipmentModal for inspecting/swapping gear by the campfire!
+		var talent_btn := Button.new()
+		talent_btn.name = "CampTalentBtn"
+		talent_btn.text = "TALENTS [T]"
+		talent_btn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		talent_btn.offset_left = 120.0
+		talent_btn.offset_top = -136.0
+		talent_btn.offset_right = 320.0
+		talent_btn.offset_bottom = -86.0
+		talent_btn.focus_mode = Control.FOCUS_NONE
+		talent_btn.add_theme_font_size_override("font_size", 20)
+		talent_btn.pressed.connect(_toggle_camp_talents)
+		ui_root.add_child(talent_btn)
+
+	# Modal backdrop & Equipment / Talent modals for inspecting by the campfire!
 	_camp_backdrop = ColorRect.new()
 	_camp_backdrop.visible = false
 	_camp_backdrop.color = Color(0.01, 0.02, 0.05, 0.65)
@@ -192,8 +211,13 @@ func _build_camp_equipment_ui() -> void:
 
 	_camp_equip_modal = EquipmentModal.new()
 	_camp_equip_modal.visible = false
-	_camp_equip_modal.closed.connect(_close_camp_equipment)
+	_camp_equip_modal.closed.connect(_close_camp_modals)
 	center.add_child(_camp_equip_modal)
+
+	_camp_talent_modal = TalentTreeModal.new()
+	_camp_talent_modal.visible = false
+	_camp_talent_modal.closed.connect(_close_camp_modals)
+	center.add_child(_camp_talent_modal)
 
 	# Ensure ConfirmationUI & FadeOverlay remain on top in draw order
 	if confirmation_ui:
@@ -205,14 +229,22 @@ func _refresh_camp_banner() -> void:
 	if _camp_banner_lbl == null:
 		return
 	var lvl: int = current_instance.level if is_instance_valid(current_instance) else 1
-	_camp_banner_lbl.text = "Lv.%d Warrior  ·  WASD Walk to Portal  ·  [I] Inspect Equipment" % lvl
+	var pts: int = 0
+	if is_instance_valid(current_instance) and current_instance.talents:
+		pts = current_instance.talents.get_unspent_points()
+	if pts > 0:
+		_camp_banner_lbl.text = "Lv.%d Warrior  ·  WASD Walk to Portal  ·  [I] Gear  ·  [T] Talents (%d pts)" % [lvl, pts]
+	else:
+		_camp_banner_lbl.text = "Lv.%d Warrior  ·  WASD Walk to Portal  ·  [I] Gear  ·  [T] Talents" % lvl
 
 func _toggle_camp_equipment() -> void:
 	if _camp_equip_modal == null:
 		return
 	if _camp_equip_modal.visible:
-		_close_camp_equipment()
+		_close_camp_modals()
 	else:
+		if _camp_talent_modal:
+			_camp_talent_modal.visible = false
 		_camp_equip_modal.visible = true
 		if _camp_backdrop:
 			_camp_backdrop.visible = true
@@ -224,15 +256,36 @@ func _toggle_camp_equipment() -> void:
 			_camp_equip_modal.bind_player(current_instance)
 			_camp_equip_modal.refresh_all()
 
-func _close_camp_equipment() -> void:
+func _toggle_camp_talents() -> void:
+	if _camp_talent_modal == null:
+		return
+	if _camp_talent_modal.visible:
+		_close_camp_modals()
+	else:
+		if _camp_equip_modal:
+			_camp_equip_modal.visible = false
+		_camp_talent_modal.visible = true
+		if _camp_backdrop:
+			_camp_backdrop.visible = true
+		if is_instance_valid(current_instance):
+			current_instance.velocity = Vector2.ZERO
+			current_instance.set_physics_process(false)
+			if current_instance.avatar:
+				current_instance.avatar.set_anim_state("idle")
+			_camp_talent_modal.bind_player(current_instance)
+			_camp_talent_modal.refresh_all()
+
+func _close_camp_modals() -> void:
 	if _camp_equip_modal:
 		_camp_equip_modal.visible = false
+	if _camp_talent_modal:
+		_camp_talent_modal.visible = false
 	if _camp_backdrop:
 		_camp_backdrop.visible = false
 	if is_instance_valid(current_instance):
 		if not (confirmation_ui and confirmation_ui.visible):
 			current_instance.set_physics_process(true)
-		# Persist gear changes if an existing Warrior save is active
+		# Persist gear/talent changes if an existing Warrior save is active
 		if SaveManager and not SaveManager.load_character("Warrior").is_empty():
 			SaveManager.save_character("Warrior", current_instance)
 	_refresh_camp_banner()
@@ -247,8 +300,8 @@ func _on_warrior_pressed() -> void:
 func _on_back_pressed() -> void:
 	if Input.is_action_pressed("ui_accept"):
 		return
-	if _camp_equip_modal and _camp_equip_modal.visible:
-		_close_camp_equipment()
+	if (_camp_equip_modal and _camp_equip_modal.visible) or (_camp_talent_modal and _camp_talent_modal.visible):
+		_close_camp_modals()
 		return
 	if fade_overlay:
 		fade_overlay.visible = true
@@ -261,8 +314,8 @@ func _on_back_pressed() -> void:
 
 func _on_portal_entered(body: Node) -> void:
 	if body.is_in_group("player"):
-		if _camp_equip_modal and _camp_equip_modal.visible:
-			_close_camp_equipment()
+		if (_camp_equip_modal and _camp_equip_modal.visible) or (_camp_talent_modal and _camp_talent_modal.visible):
+			_close_camp_modals()
 		_portal_body = body as PlayerBase
 		confirmation_ui.visible = true
 		body.set_physics_process(false)

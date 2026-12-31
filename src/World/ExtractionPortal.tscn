@@ -1,7 +1,7 @@
 [gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/World/ExtractionPortal.gd" id="1_ptr"]
-[ext_resource type="Texture2D" path="res://src/Assets/World/portal_altar.png" id="2_door"]
+[ext_resource type="Texture2D" path="res://src/Assets/World/portal_altar_64.png" id="2_door"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_1"]
 radius = 16.0
@@ -30,6 +30,7 @@ shape = SubResource("CircleShape2D_1")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1
+scale = Vector2(0.5, 0.5)
 texture = ExtResource("2_door")
 
 [node name="PointLight2D" type="PointLight2D" parent="."]

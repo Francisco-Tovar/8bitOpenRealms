@@ -188,6 +188,28 @@ class WorldAfterimage extends Sprite2D:
 		var t: float = clampf(life / maxf(0.01, max_life), 0.0, 1.0)
 		modulate.a = t * 0.52
 
+const BODY_SCALE: float = 0.5
+
+const POSE_ANCHORS: Dictionary = {
+	"idle_0": {"head": Vector2(1.36, -10.85), "head_rot": 0.0, "torso": Vector2(0.22, 1.6), "torso_rot": 0.0, "r_hand": Vector2(6.0, 5.5), "l_hand": Vector2(-5.5, 4.5)},
+	"walk_0": {"head": Vector2(3.53, -7.78), "head_rot": 8.0, "torso": Vector2(-0.9, 2.71), "torso_rot": 12.0, "r_hand": Vector2(6.5, 1.5), "l_hand": Vector2(-5.5, 2.5)},
+	"idle_1": {"head": Vector2(1.62, -10.81), "head_rot": 0.0, "torso": Vector2(1.13, 1.44), "torso_rot": 0.0, "r_hand": Vector2(6.0, 5.5), "l_hand": Vector2(-5.5, 4.5)},
+	"walk_1": {"head": Vector2(2.79, -9.73), "head_rot": 8.0, "torso": Vector2(-0.97, 2.37), "torso_rot": 12.0, "r_hand": Vector2(5.5, 2.5), "l_hand": Vector2(-4.5, 3.0)},
+	"idle_2": {"head": Vector2(1.24, -11.83), "head_rot": 0.0, "torso": Vector2(0.58, 0.65), "torso_rot": 0.0, "r_hand": Vector2(6.0, 5.0), "l_hand": Vector2(-5.5, 4.0)},
+	"walk_2": {"head": Vector2(3.15, -8.11), "head_rot": 8.0, "torso": Vector2(-1.64, 2.88), "torso_rot": 12.0, "r_hand": Vector2(6.5, 1.5), "l_hand": Vector2(-5.5, 2.5)},
+	"idle_3": {"head": Vector2(1.43, -10.7), "head_rot": 0.0, "torso": Vector2(0.95, 1.44), "torso_rot": 0.0, "r_hand": Vector2(6.0, 5.5), "l_hand": Vector2(-5.5, 4.5)},
+	"walk_3": {"head": Vector2(2.63, -8.9), "head_rot": 8.0, "torso": Vector2(-0.89, 2.82), "torso_rot": 12.0, "r_hand": Vector2(5.5, 2.5), "l_hand": Vector2(-4.0, 3.5)},
+	"windup": {"head": Vector2(1.38, -8.94), "head_rot": -6.0, "torso": Vector2(0.04, 1.86), "torso_rot": -10.0, "r_hand": Vector2(-6.5, -1.5), "l_hand": Vector2(5.5, 2.0)},
+	"slash_1": {"head": Vector2(2.45, -8.66), "head_rot": 12.0, "torso": Vector2(-2.84, 2.34), "torso_rot": 16.0, "r_hand": Vector2(11.5, -1.0), "l_hand": Vector2(-4.0, 2.5)},
+	"slash_2": {"head": Vector2(5.59, -6.27), "head_rot": 18.0, "torso": Vector2(0.91, 3.82), "torso_rot": 24.0, "r_hand": Vector2(9.5, 6.5), "l_hand": Vector2(-6.0, 1.5)},
+	"slash_3": {"head": Vector2(5.59, -6.27), "head_rot": 18.0, "torso": Vector2(0.91, 3.82), "torso_rot": 24.0, "r_hand": Vector2(9.5, 6.5), "l_hand": Vector2(-6.0, 1.5)},
+	"block": {"head": Vector2(1.98, -7.57), "head_rot": 6.0, "torso": Vector2(-0.45, 3.42), "torso_rot": 10.0, "r_hand": Vector2(6.0, 1.0), "l_hand": Vector2(-3.0, 4.0)},
+	"leap_up": {"head": Vector2(2.49, -14.44), "head_rot": 8.0, "torso": Vector2(0.32, -1.54), "torso_rot": 10.0, "r_hand": Vector2(8.5, -6.0), "l_hand": Vector2(-6.0, -1.0)},
+	"leap_air": {"head": Vector2(2.54, -12.91), "head_rot": 8.0, "torso": Vector2(0.4, -1.62), "torso_rot": 10.0, "r_hand": Vector2(7.5, -1.5), "l_hand": Vector2(-6.5, -0.5)},
+	"leap_land": {"head": Vector2(2.94, -4.91), "head_rot": 12.0, "torso": Vector2(0.15, 5.4), "torso_rot": 18.0, "r_hand": Vector2(7.5, 7.5), "l_hand": Vector2(-6.5, 6.0)},
+	"spin_2": {"head": Vector2(-0.33, -11.35), "head_rot": 0.0, "torso": Vector2(-0.4, 1.39), "torso_rot": 0.0, "r_hand": Vector2(5.0, 5.0), "l_hand": Vector2(-5.0, 5.0)},
+}
+
 # Ground-anchored rig for feet-pivoted squash/stretch & lean
 var rig_root: Node2D
 var rig_content: Node2D
@@ -320,6 +342,32 @@ static func _load_tex(res_path: String) -> Texture2D:
 			return fallback_tex
 	return null
 
+static func _pixelate_equip_icon(tex: Texture2D, target_px: int, cache_key: String) -> Texture2D:
+	if tex == null:
+		return null
+	var full_key: String = "%s__%d" % [cache_key, target_px]
+	if _tex_cache.has(full_key):
+		return _tex_cache[full_key] as Texture2D
+	var img: Image = tex.get_image()
+	if img == null or img.is_empty():
+		return tex
+	img = img.duplicate()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	img.fix_alpha_edges()
+	img.resize(target_px, target_px, Image.INTERPOLATE_LANCZOS)
+	for y in range(target_px):
+		for x in range(target_px):
+			var c: Color = img.get_pixel(x, y)
+			if c.a >= 0.5:
+				img.set_pixel(x, y, Color(c.r, c.g, c.b, 1.0))
+			else:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+	var out_tex: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[full_key] = out_tex
+	return out_tex
+
 func _ensure_built() -> void:
 	if _nodes_built:
 		return
@@ -329,8 +377,10 @@ func _ensure_built() -> void:
 		_idle_frames.append(_load_tex(MODULAR_DIR + "body_idle_%d.png" % i))
 		_spin_frames.append(_load_tex(MODULAR_DIR + "body_spin_%d.png" % i))
 		_cape_frames.append(_load_tex(MODULAR_DIR + "cape_%d.png" % i))
-	for i in range(6):
-		_walk_frames.append(_load_tex(MODULAR_DIR + "body_walk_%d.png" % i))
+	for i in range(4):
+		var wf_tex: Texture2D = _load_tex(MODULAR_DIR + "body_walk_%d.png" % i)
+		if wf_tex != null:
+			_walk_frames.append(wf_tex)
 	_windup_tex = _load_tex(MODULAR_DIR + "body_windup.png")
 	_slash_tex = [
 		_load_tex(MODULAR_DIR + "body_slash_1.png"),
@@ -352,15 +402,15 @@ func _ensure_built() -> void:
 	fx_drawer.z_index = -3
 	add_child(fx_drawer)
 
-	# Ground-anchored rig pivoting cleanly at feet (y = 14)
+	# Ground-anchored rig pivoting cleanly at feet (y = 10 -> 20px in 2x viewport)
 	rig_root = Node2D.new()
 	rig_root.name = "RigRoot"
-	rig_root.position = Vector2(0.0, 14.0)
+	rig_root.position = Vector2(0.0, 10.0)
 	add_child(rig_root)
 
 	rig_content = Node2D.new()
 	rig_content.name = "RigContent"
-	rig_content.position = Vector2(0.0, -14.0)
+	rig_content.position = Vector2(0.0, -10.0)
 	rig_root.add_child(rig_content)
 
 	# 1. CapeSprite (z=-2, behind body)
@@ -380,10 +430,10 @@ func _ensure_built() -> void:
 	armor_sprite = _make_layer_sprite("ArmorSprite", 2)
 	armor_sprite.visible = false
 
-	# 5. HeadSprite (z=3, shows hair_default when no helmet is worn)
+	# 5. HeadSprite (z=3, hidden when no helmet is worn so baked animated hair shows)
 	head_sprite = _make_layer_sprite("HeadSprite", 3)
-	head_sprite.texture = _hair_tex
-	head_sprite.visible = true
+	head_sprite.texture = null
+	head_sprite.visible = false
 
 	# Slash smear drawer (z=4, behind weapon blade / above armor)
 	slash_drawer = SlashSmearDrawer.new()
@@ -395,14 +445,14 @@ func _ensure_built() -> void:
 	weapon_pivot = Node2D.new()
 	weapon_pivot.name = "WeaponPivot"
 	weapon_pivot.z_index = 4
-	weapon_pivot.position = Vector2(5.5, 2.5)
+	weapon_pivot.position = Vector2(6.5, 2.0)
 	weapon_pivot.visible = false
 	rig_content.add_child(weapon_pivot)
 
 	weapon_aura_sprite = Sprite2D.new()
 	weapon_aura_sprite.name = "WeaponAuraSprite"
 	weapon_aura_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	weapon_aura_sprite.offset = Vector2(13.0, -13.0)
+	weapon_aura_sprite.offset = Vector2(15.5, -15.5)
 	weapon_aura_sprite.rotation = PI * 0.25
 	weapon_aura_sprite.visible = false
 	var aura_mat := CanvasItemMaterial.new()
@@ -413,8 +463,8 @@ func _ensure_built() -> void:
 	weapon_sprite = Sprite2D.new()
 	weapon_sprite.name = "WeaponSprite"
 	weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	# Anchor grip (bottom-left of 48x48 icon) at (0,0) and align blade along +X!
-	weapon_sprite.offset = Vector2(13.0, -13.0)
+	# Anchor grip (bottom-left of 48x48 icon) directly in the hand at (0,0) and align blade along +X!
+	weapon_sprite.offset = Vector2(15.5, -15.5)
 	weapon_sprite.rotation = PI * 0.25
 	weapon_pivot.add_child(weapon_sprite)
 
@@ -422,7 +472,7 @@ func _ensure_built() -> void:
 	ring_spark_sprite.name = "RingSpark"
 	ring_spark_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ring_spark_sprite.texture = _orb_tex
-	ring_spark_sprite.scale = Vector2(0.42, 0.42)
+	ring_spark_sprite.scale = Vector2(0.24, 0.24)
 	ring_spark_sprite.visible = false
 	weapon_pivot.add_child(ring_spark_sprite)
 
@@ -431,7 +481,7 @@ func _ensure_built() -> void:
 	weapon_ghost_1.name = "WeaponGhost1"
 	weapon_ghost_1.z_index = 4
 	weapon_ghost_1.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	weapon_ghost_1.offset = Vector2(13.0, -13.0)
+	weapon_ghost_1.offset = Vector2(15.5, -15.5)
 	weapon_ghost_1.visible = false
 	rig_content.add_child(weapon_ghost_1)
 
@@ -439,7 +489,7 @@ func _ensure_built() -> void:
 	weapon_ghost_2.name = "WeaponGhost2"
 	weapon_ghost_2.z_index = 4
 	weapon_ghost_2.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	weapon_ghost_2.offset = Vector2(13.0, -13.0)
+	weapon_ghost_2.offset = Vector2(15.5, -15.5)
 	weapon_ghost_2.visible = false
 	rig_content.add_child(weapon_ghost_2)
 
@@ -455,7 +505,7 @@ func _ensure_built() -> void:
 	shield_pivot = Node2D.new()
 	shield_pivot.name = "ShieldPivot"
 	shield_pivot.z_index = 5
-	shield_pivot.position = Vector2(-4.5, 2.5)
+	shield_pivot.position = Vector2(-5.5, 2.0)
 	shield_pivot.visible = false
 	rig_content.add_child(shield_pivot)
 
@@ -478,11 +528,12 @@ func _make_layer_sprite(node_name: String, z_idx: int) -> Sprite2D:
 	var sp := Sprite2D.new()
 	sp.name = node_name
 	sp.z_index = z_idx
+	sp.scale = Vector2(BODY_SCALE, BODY_SCALE)
 	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	rig_content.add_child(sp)
 	return sp
 
-# ── Public Paperdoll API ─────────────────────────────────────────────────────
+# ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Public Paperdoll API ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
 
 func apply_equipment(inventory: InventoryComponent) -> void:
 	_ensure_built()
@@ -490,36 +541,41 @@ func apply_equipment(inventory: InventoryComponent) -> void:
 		return
 	inventory._ensure_initialized()
 
-	var weapon: ItemData = inventory.equipment[0]
-	var armor: ItemData = inventory.equipment[1]
-	var boots: ItemData = inventory.equipment[2]
-	var talisman: ItemData = inventory.equipment[3]
-	var trinket: ItemData = inventory.equipment[4]
-	var helmet: ItemData = inventory.equipment[5]
-	var shield: ItemData = inventory.equipment[6]
-	var ring: ItemData = inventory.equipment[7]
+	var weapon: ItemData = null if inventory.is_slot_hidden(0) else inventory.equipment[0]
+	var armor: ItemData = null if inventory.is_slot_hidden(1) else inventory.equipment[1]
+	var boots: ItemData = null if inventory.is_slot_hidden(2) else inventory.equipment[2]
+	var talisman: ItemData = null if inventory.is_slot_hidden(3) else inventory.equipment[3]
+	var trinket: ItemData = null if inventory.is_slot_hidden(4) else inventory.equipment[4]
+	var helmet: ItemData = null if inventory.is_slot_hidden(5) else inventory.equipment[5]
+	var shield: ItemData = null if inventory.is_slot_hidden(6) else inventory.equipment[6]
+	var ring: ItemData = null if inventory.is_slot_hidden(7) else inventory.equipment[7]
 
-	# [0] Weapon
+	# [0] Weapon (full native 48x48 icon crisp inside 32x32-tile 2x viewport!)
 	if weapon != null and (weapon.icon != null or weapon.icon_path != ""):
 		var w_tex: Texture2D = weapon.icon if weapon.icon != null else _load_tex(weapon.icon_path)
 		if w_tex != null:
+			var tex_w: float = float(max(1, w_tex.get_width()))
+			var w_sc: float = (16.5 / tex_w) * _resolve_weapon_scale(weapon)
+			var w_off := Vector2(tex_w * 0.32, -tex_w * 0.32)
 			weapon_pivot.visible = true
 			weapon_sprite.texture = w_tex
 			weapon_aura_sprite.texture = w_tex
 			weapon_ghost_1.texture = w_tex
 			weapon_ghost_2.texture = w_tex
-			var tex_w: float = float(max(1, w_tex.get_width()))
-			var vis_sc: float = max(0.5, weapon.visual_scale)
-			_weapon_base_scale = (18.0 / tex_w) * vis_sc
-			weapon_sprite.scale = Vector2(_weapon_base_scale, _weapon_base_scale)
-			weapon_ghost_1.scale = Vector2(_weapon_base_scale, _weapon_base_scale)
-			weapon_ghost_2.scale = Vector2(_weapon_base_scale, _weapon_base_scale)
+			weapon_sprite.offset = w_off
+			weapon_aura_sprite.offset = w_off
+			weapon_ghost_1.offset = w_off
+			weapon_ghost_2.offset = w_off
+			_weapon_base_scale = w_sc
+			weapon_sprite.scale = Vector2(w_sc, w_sc)
+			weapon_ghost_1.scale = Vector2(w_sc, w_sc)
+			weapon_ghost_2.scale = Vector2(w_sc, w_sc)
 			_weapon_rarity = int(weapon.rarity)
 			_weapon_rarity_col = ItemData.get_rarity_color(_weapon_rarity)
 			weapon_sprite.modulate = Color.WHITE.lerp(_weapon_rarity_col, 0.12 if _weapon_rarity >= ItemData.Rarity.RARE else 0.0)
 			weapon_aura_sprite.visible = (_weapon_rarity >= ItemData.Rarity.RARE)
-			weapon_aura_sprite.scale = Vector2(_weapon_base_scale * 1.18, _weapon_base_scale * 1.18)
-			weapon_aura_sprite.modulate = Color(_weapon_rarity_col.r, _weapon_rarity_col.g, _weapon_rarity_col.b, 0.42)
+			weapon_aura_sprite.scale = Vector2(w_sc * 1.06, w_sc * 1.06)
+			weapon_aura_sprite.modulate = Color(_weapon_rarity_col.r, _weapon_rarity_col.g, _weapon_rarity_col.b, 0.24)
 		else:
 			weapon_pivot.visible = false
 			weapon_aura_sprite.visible = false
@@ -529,17 +585,18 @@ func apply_equipment(inventory: InventoryComponent) -> void:
 		_weapon_rarity = 0
 		_weapon_rarity_col = Color(1.0, 0.90, 0.45, 1.0)
 
-	# [6] Shield / Offhand
+	# [6] Shield / Offhand (full native 48x48 icon crisp inside 32x32-tile 2x viewport!)
 	if shield != null and (shield.icon != null or shield.icon_path != ""):
 		var s_tex: Texture2D = shield.icon if shield.icon != null else _load_tex(shield.icon_path)
 		if s_tex != null:
+			var s_w: float = float(max(1, s_tex.get_width()))
+			var s_sc: float = (11.5 / s_w) * _resolve_shield_scale(shield)
 			shield_pivot.visible = true
 			shield_sprite.texture = s_tex
-			var s_w: float = float(max(1, s_tex.get_width()))
-			_shield_base_scale = (13.0 / s_w) * max(0.5, shield.visual_scale)
+			_shield_base_scale = s_sc
 			var s_rcol: Color = ItemData.get_rarity_color(int(shield.rarity))
 			_shield_base_tint = Color.WHITE.lerp(s_rcol, 0.14 if int(shield.rarity) >= ItemData.Rarity.RARE else 0.0)
-			shield_sprite.scale = Vector2(_shield_base_scale, _shield_base_scale)
+			shield_sprite.scale = Vector2(s_sc, s_sc)
 			shield_sprite.modulate = _shield_base_tint
 		else:
 			shield_pivot.visible = false
@@ -558,7 +615,7 @@ func apply_equipment(inventory: InventoryComponent) -> void:
 		_active_armor_tex = null
 		armor_sprite.visible = false
 
-	# [5] Helmet (or Default Golden Hair when unequipped)
+	# [5] Helmet (hidden when unequipped so baked animated golden hair shows cleanly)
 	if helmet != null:
 		var h_tier: String = _resolve_helmet_tier(helmet)
 		_active_helm_tex = _load_tex(MODULAR_DIR + "helm_%s.png" % h_tier)
@@ -567,9 +624,9 @@ func apply_equipment(inventory: InventoryComponent) -> void:
 		var h_rcol: Color = ItemData.get_rarity_color(int(helmet.rarity))
 		head_sprite.modulate = Color.WHITE.lerp(h_rcol, 0.18 if int(helmet.rarity) >= ItemData.Rarity.UNCOMMON else 0.0)
 	else:
-		_active_helm_tex = _hair_tex
-		head_sprite.texture = _hair_tex
-		head_sprite.visible = (_hair_tex != null)
+		_active_helm_tex = null
+		head_sprite.texture = null
+		head_sprite.visible = false
 		head_sprite.modulate = Color.WHITE
 
 	# [2] Boots
@@ -584,22 +641,9 @@ func apply_equipment(inventory: InventoryComponent) -> void:
 		_has_boots = false
 		boots_sprite.visible = false
 
-	# [3] Talisman / [4] Trinket / Rare+ [1] Chest Armor -> Flowing Back Cape!
-	var armor_grants_cape: bool = (armor != null and int(armor.rarity) >= ItemData.Rarity.RARE)
-	_has_cape = (talisman != null) or (trinket != null) or armor_grants_cape
-	if _has_cape:
-		var best_rarity: int = -1
-		if talisman != null:
-			best_rarity = max(best_rarity, int(talisman.rarity))
-		if trinket != null:
-			best_rarity = max(best_rarity, int(trinket.rarity))
-		if armor_grants_cape:
-			best_rarity = max(best_rarity, int(armor.rarity))
-		_cape_tint = _cape_color_for_rarity(best_rarity)
-		cape_sprite.modulate = _cape_tint
-		cape_sprite.visible = true
-	else:
-		cape_sprite.visible = false
+	# Cape slot is not equipped as a dedicated item ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â never show a phantom cape
+	_has_cape = false
+	cape_sprite.visible = false
 
 	# [4] Trinket/Artifact or [7] Rare+ Ring -> Orbiting Arcane Mote (plus gauntlet glint for any Ring!)
 	var rare_ring: bool = (ring != null and int(ring.rarity) >= ItemData.Rarity.RARE)
@@ -692,14 +736,14 @@ func _spawn_world_ghost(tint: Color, life: float) -> void:
 		g.texture = body_sprite.texture
 		g.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		g.global_position = body_sprite.global_position
-		g.scale = Vector2(-absf(scale.x) if _facing_left else absf(scale.x), absf(scale.y))
+		g.scale = Vector2((-absf(scale.x) if _facing_left else absf(scale.x)) * BODY_SCALE, absf(scale.y) * BODY_SCALE)
 		g.modulate = tint
 		g.life = life
 		g.max_life = life
 		g.z_index = 3
 		wp.add_child(g)
 	elif fx_drawer:
-		fx_drawer.add_ghost(Vector2(0.0, rig_root.position.y - 14.0), 8.5, life, tint)
+		fx_drawer.add_ghost(Vector2(0.0, rig_root.position.y - 10.0), 8.5, life, tint)
 
 func play_swing(combo_step: int, target_angle: float, duration: float) -> void:
 	_ensure_built()
@@ -736,7 +780,7 @@ func play_swing(combo_step: int, target_angle: float, duration: float) -> void:
 	slash_drawer.progress = 0.0
 	slash_drawer.smear_color = _weapon_rarity_col if _weapon_rarity >= ItemData.Rarity.UNCOMMON else Color(1.0, 0.90, 0.45, 0.85)
 	slash_drawer.queue_redraw()
-	_spawn_world_dust(Vector2(-3.0, 12.5), Vector2(-18.0, -4.0), 2.4, 0.24, Color(0.84, 0.76, 0.62, 0.85))
+	_spawn_world_dust(Vector2(-3.0, 9.5), Vector2(-18.0, -4.0), 2.4, 0.24, Color(0.84, 0.76, 0.62, 0.85))
 
 func play_leap(duration: float = 0.22) -> void:
 	_ensure_built()
@@ -746,7 +790,7 @@ func play_leap(duration: float = 0.22) -> void:
 	_leap_ghost_accum = 0.0
 	_anim_state = "leap"
 	for i in range(3):
-		_spawn_world_dust(Vector2(randf_range(-5.0, 5.0), 12.0), Vector2(randf_range(-18.0, 18.0), randf_range(-14.0, -4.0)), randf_range(2.2, 3.2), 0.28, Color(0.84, 0.76, 0.62, 0.85))
+		_spawn_world_dust(Vector2(randf_range(-5.0, 5.0), 9.5), Vector2(randf_range(-18.0, 18.0), randf_range(-14.0, -4.0)), randf_range(2.2, 3.2), 0.28, Color(0.84, 0.76, 0.62, 0.85))
 
 func play_parry_burst() -> void:
 	_ensure_built()
@@ -786,7 +830,7 @@ func play_whirlwind(duration: float) -> void:
 	slash_drawer.queue_redraw()
 	for i in range(4):
 		var ang: float = float(i) * (TAU / 4.0)
-		_spawn_world_dust(Vector2(cos(ang) * 8.0, 12.0), Vector2(cos(ang), sin(ang) * 0.4) * 28.0, 2.6, 0.30, Color(0.86, 0.78, 0.62, 0.85))
+		_spawn_world_dust(Vector2(cos(ang) * 8.0, 9.5), Vector2(cos(ang), sin(ang) * 0.4) * 28.0, 2.6, 0.30, Color(0.86, 0.78, 0.62, 0.85))
 
 func flash_hit() -> void:
 	if _hit_tween != null and _hit_tween.is_valid():
@@ -795,7 +839,7 @@ func flash_hit() -> void:
 	_hit_tween = create_tween()
 	_hit_tween.tween_property(self, "modulate", Color.WHITE, 0.09)
 
-# ── Per-Frame Animation Update ───────────────────────────────────────────────
+# ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Per-Frame Animation Update ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
 
 func _process(delta: float) -> void:
 	if not _nodes_built:
@@ -816,8 +860,8 @@ func _process(delta: float) -> void:
 	var frame_count: int = 4
 	var fps: float = 5.5
 	if _anim_state == "walk":
-		frame_count = 6
-		fps = 12.0
+		frame_count = maxi(1, _walk_frames.size())
+		fps = 10.5
 		_walk_phase += delta * 14.0
 	elif _anim_state == "leap":
 		fps = 12.0
@@ -829,7 +873,7 @@ func _process(delta: float) -> void:
 		# Spawn world-space footstep dust puff on run contact frames 0 & 3!
 		if _anim_state == "walk" and (_anim_frame == 0 or _anim_frame == 3) and _anim_frame != _last_step_frame:
 			_last_step_frame = _anim_frame
-			_spawn_world_dust(Vector2(-3.0, 12.5), Vector2(randf_range(-16.0, -5.0), randf_range(-8.0, -2.0)), randf_range(1.6, 2.5), 0.26, Color(0.76, 0.68, 0.56, 0.80))
+			_spawn_world_dust(Vector2(-3.0, 9.5), Vector2(randf_range(-16.0, -5.0), randf_range(-8.0, -2.0)), randf_range(1.6, 2.5), 0.26, Color(0.76, 0.68, 0.56, 0.80))
 
 	if _anim_state != "walk":
 		_last_step_frame = -1
@@ -855,7 +899,7 @@ func _process(delta: float) -> void:
 			_land_squash_timer = 0.14
 			for i in range(6):
 				var dir_x: float = -1.0 if (i % 2 == 0) else 1.0
-				_spawn_world_dust(Vector2(dir_x * 3.0, 12.5), Vector2(dir_x * randf_range(14.0, 30.0), randf_range(-10.0, -2.0)), randf_range(2.2, 3.4), 0.32, Color(0.84, 0.76, 0.62, 0.90))
+				_spawn_world_dust(Vector2(dir_x * 3.0, 9.5), Vector2(dir_x * randf_range(14.0, 30.0), randf_range(-10.0, -2.0)), randf_range(2.2, 3.4), 0.32, Color(0.84, 0.76, 0.62, 0.90))
 
 	# Advance active melee swing or whirlwind
 	if _whirlwind_active:
@@ -890,76 +934,97 @@ func _update_frame_visuals() -> void:
 		return
 
 	var boot_pose: String = "idle"
+	var pose_key: String = "idle_0"
+	var mirror_ov: bool = false
 	_showing_back_frame = false
-	var head_dx: int = 0
-	var torso_dx: int = 0
 
 	if _whirlwind_active:
 		var wp_spin: float = clampf(_whirlwind_timer / maxf(0.01, _whirlwind_duration), 0.0, 1.0)
 		var spin_idx: int = int(floor(wp_spin * 8.0)) % 4
 		body_sprite.texture = _spin_frames[spin_idx]
 		_showing_back_frame = (spin_idx == 2)
-		_head_dy = 0
-		_torso_dy = 0
-		boot_pose = "idle"
+		if spin_idx == 0:
+			pose_key = "idle_0"
+			boot_pose = "idle"
+		elif spin_idx == 1:
+			pose_key = "walk_0"
+			boot_pose = "walk_0"
+		elif spin_idx == 2:
+			pose_key = "spin_2"
+			boot_pose = "spin_2"
+		else:
+			pose_key = "walk_0"
+			boot_pose = "walk_0"
+			mirror_ov = true
 	elif _attack_active:
 		var ap_pose: float = clampf(_attack_timer / maxf(0.01, _attack_duration), 0.0, 1.0)
 		if ap_pose < 0.20:
 			body_sprite.texture = _windup_tex
-			head_dx = -2
-			torso_dx = -1
-			_head_dy = 1
-			_torso_dy = 1
+			pose_key = "windup"
 		else:
 			body_sprite.texture = _slash_tex[_combo_step_active]
-			if _combo_step_active == 0:
-				head_dx = 2; torso_dx = 2; _head_dy = 1; _torso_dy = 1
-			elif _combo_step_active == 1:
-				head_dx = 1; torso_dx = 1; _head_dy = -1; _torso_dy = -1
-			else:
-				head_dx = 3; torso_dx = 2; _head_dy = 2; _torso_dy = 2
-		boot_pose = "idle"
+			pose_key = "slash_%d" % (_combo_step_active + 1)
+		boot_pose = pose_key
 	elif _leap_active:
 		var lt_p: float = clampf(_leap_timer / maxf(0.01, _leap_duration), 0.0, 1.0)
 		if lt_p < 0.30:
 			body_sprite.texture = _leap_up_tex
-			head_dx = 1; torso_dx = 1; _head_dy = -2; _torso_dy = -2
+			pose_key = "leap_up"
 		elif lt_p < 0.80:
 			body_sprite.texture = _leap_air_tex
-			head_dx = 2; torso_dx = 1; _head_dy = -1; _torso_dy = -1
+			pose_key = "leap_air"
 		else:
 			body_sprite.texture = _leap_land_tex
-			head_dx = 1; torso_dx = 1; _head_dy = 3; _torso_dy = 2
-		boot_pose = "leap"
+			pose_key = "leap_land"
+		boot_pose = pose_key
 	elif _is_blocking:
 		body_sprite.texture = _block_tex
-		_head_dy = 2
-		_torso_dy = 2
-		boot_pose = "idle"
+		pose_key = "block"
+		boot_pose = "block"
 	elif _anim_state == "walk":
-		var wf_idx: int = _anim_frame % 6
+		var wf_idx: int = _anim_frame % maxi(1, _walk_frames.size())
 		body_sprite.texture = _walk_frames[wf_idx]
-		head_dx = 1
-		torso_dx = 1
-		if wf_idx in [0, 3]:
-			_head_dy = -1; _torso_dy = -1
-		elif wf_idx in [2, 5]:
-			_head_dy = -2; _torso_dy = -2
-		else:
-			_head_dy = 0; _torso_dy = 0
-		boot_pose = "walk_%d" % wf_idx
+		pose_key = "walk_%d" % wf_idx
+		boot_pose = pose_key
 	else:
 		var f_idx: int = _anim_frame % 4
 		body_sprite.texture = _idle_frames[f_idx]
-		_head_dy = 1 if f_idx == 2 else 0
-		_torso_dy = 1 if f_idx == 2 else 0
+		pose_key = "idle_%d" % f_idx
 		boot_pose = "idle"
 
-	# Lock Armor & Head/Helmet pixel-for-pixel to body pose (and swap back-views on Whirlwind spin_2!)
+	# Lock Armor & Head/Helmet pixel-for-pixel to measured pose anchors (with lean rotation!)
+	var anch: Dictionary = POSE_ANCHORS.get(pose_key, POSE_ANCHORS["idle_0"])
+	var h_off: Vector2 = anch["head"]
+	var t_off: Vector2 = anch["torso"]
+	var r_hand_pos: Vector2 = (anch.get("r_hand", Vector2(5.0, 5.0)) as Vector2) * BODY_SCALE
+	var l_hand_pos: Vector2 = (anch.get("l_hand", Vector2(-4.5, 5.0)) as Vector2) * BODY_SCALE
+	var h_rot_deg: float = float(anch["head_rot"])
+	var t_rot_deg: float = float(anch["torso_rot"])
+	if mirror_ov:
+		h_off = Vector2(-h_off.x, h_off.y)
+		t_off = Vector2(-t_off.x, t_off.y)
+		r_hand_pos = Vector2(-r_hand_pos.x, r_hand_pos.y)
+		l_hand_pos = Vector2(-l_hand_pos.x, l_hand_pos.y)
+		h_rot_deg = -h_rot_deg
+		t_rot_deg = -t_rot_deg
+
+	# Swap to hair-free body sprite when a visible helmet is equipped so hair never pokes out!
+	var has_visible_helm: bool = (_active_helm_tex != null and head_sprite.visible)
+	if has_visible_helm:
+		var nh_key: String = pose_key
+		if _whirlwind_active and mirror_ov:
+			nh_key = "spin_3"
+		var nh_tex: Texture2D = _load_tex(MODULAR_DIR + "body_nohair_%s.png" % nh_key)
+		if nh_tex != null:
+			body_sprite.texture = nh_tex
+
+	_head_dy = int(round((h_off.y + 11.47) * BODY_SCALE))
+	_torso_dy = int(round((t_off.y - 1.7) * BODY_SCALE))
+
 	if _showing_back_frame:
 		if _active_armor_tex != null:
 			armor_sprite.texture = _armor_back_tex
-		if _active_helm_tex != null and _active_helm_tex != _hair_tex:
+		if _active_helm_tex != null:
 			head_sprite.texture = _helm_back_tex
 	else:
 		if _active_armor_tex != null:
@@ -967,38 +1032,43 @@ func _update_frame_visuals() -> void:
 		if _active_helm_tex != null:
 			head_sprite.texture = _active_helm_tex
 
-	armor_sprite.position = Vector2(float(torso_dx), float(_torso_dy))
-	head_sprite.position = Vector2(float(head_dx), float(_head_dy))
+	armor_sprite.flip_h = mirror_ov
+	head_sprite.flip_h = mirror_ov
+	armor_sprite.position = t_off * BODY_SCALE
+	armor_sprite.rotation = deg_to_rad(t_rot_deg)
+	head_sprite.position = h_off * BODY_SCALE
+	head_sprite.rotation = deg_to_rad(h_rot_deg)
 
-	# Sync Boots pose texture (6-frame run cycle boots!)
+	# Sync true per-pose animated Boots!
 	if _has_boots:
 		var b_tex: Texture2D = _load_tex(MODULAR_DIR + "boots_%s_%s.png" % [_boots_tier, boot_pose])
 		if b_tex == null:
 			b_tex = _load_tex(MODULAR_DIR + "boots_%s_idle.png" % _boots_tier)
 		boots_sprite.texture = b_tex
+		boots_sprite.flip_h = mirror_ov
 		boots_sprite.position = Vector2.ZERO
 
 	# Sync 4-frame flowing Cape
 	if _has_cape:
 		var cape_idx: int = int(floor(_time * (14.0 if _anim_state == "walk" or _whirlwind_active else 6.0))) % 4
 		cape_sprite.texture = _cape_frames[cape_idx]
-		cape_sprite.position = Vector2(float(torso_dx), float(_torso_dy))
+		cape_sprite.position = t_off * BODY_SCALE
 		cape_sprite.z_index = 4 if _showing_back_frame else -2
 
-	# Sync RigRoot squash-stretch, body lean, & airborne arc (pivoted at feet y=14)
+	# Sync RigRoot squash-stretch, body lean, & airborne arc (pivoted at feet y=10)
 	var rig_scale := Vector2.ONE
 	var rig_rot := 0.0
-	var rig_pos := Vector2(0.0, 14.0)
+	var rig_pos := Vector2(0.0, 10.0)
 
 	if _leap_active:
 		var lt: float = clampf(_leap_timer / maxf(0.01, _leap_duration), 0.0, 1.0)
 		var arc_h: float = sin(lt * PI) * 14.0
-		rig_pos.y = 14.0 - arc_h
+		rig_pos.y = 10.0 - arc_h
 		rig_scale = Vector2(0.85, 1.18).lerp(Vector2(1.06, 0.94), lt)
 		rig_rot = deg_to_rad(14.0) * sin(lt * PI)
 	elif _whirlwind_active:
 		var wp: float = clampf(_whirlwind_timer / maxf(0.01, _whirlwind_duration), 0.0, 1.0)
-		rig_pos.y = 14.0 - absf(sin(wp * TAU * 2.0)) * 2.5
+		rig_pos.y = 10.0 - absf(sin(wp * TAU * 2.0)) * 2.5
 		rig_scale = Vector2(1.08, 0.93)
 		rig_rot = sin(wp * TAU * 2.0) * deg_to_rad(10.0)
 	elif _attack_active:
@@ -1023,18 +1093,17 @@ func _update_frame_visuals() -> void:
 			rig_scale = Vector2(1.12, 0.91).lerp(Vector2.ONE, ft)
 			rig_pos.x = lerpf(_attack_lunge_px * 1.4, 0.0, ft)
 	elif _is_blocking:
-		rig_scale = Vector2(1.10, 0.90)
+		rig_scale = Vector2(1.03, 0.97)
 		rig_rot = deg_to_rad(-3.5) if _parry_burst_timer > 0.0 else deg_to_rad(3.0)
 		rig_pos.x = -1.8 if _parry_burst_timer > 0.0 else 0.0
 	elif _anim_state == "walk":
 		var hop: float = absf(sin(_walk_phase))
-		rig_pos.y = 14.0 - hop * 2.4
+		rig_pos.y = 10.0 - hop * 2.4
 		rig_rot = deg_to_rad(5.5)
 		rig_scale = Vector2(1.06, 0.94).lerp(Vector2(0.96, 1.05), hop)
 	else:
-		# Smooth alive sinusoidal idle breathing
-		var breath: float = sin(_time * 3.1)
-		rig_scale = Vector2(1.0 + breath * 0.015, 1.0 - breath * 0.015)
+		# Crisp native 1:1 idle (no fractional shimmer!)
+		rig_scale = Vector2.ONE
 
 	# Overlay juicy landing squash!
 	if _land_squash_timer > 0.0:
@@ -1050,9 +1119,16 @@ func _update_frame_visuals() -> void:
 	rig_root.rotation = rig_rot
 	rig_root.scale = rig_scale
 
+	# Counter-scale weapon & shield so they never squash/deform during block, bounce, or impacts
+	var inv_rig := Vector2(1.0 / maxf(0.25, rig_scale.x), 1.0 / maxf(0.25, rig_scale.y))
+	if shield_pivot:
+		shield_pivot.scale = inv_rig
+	if weapon_pivot:
+		weapon_pivot.scale = inv_rig
+
 	# Sync Weapon hand anchor, angle & aura pulse
 	if weapon_pivot.visible:
-		var hand_base := Vector2(5.5, 2.5 + float(_torso_dy))
+		var hand_base: Vector2 = r_hand_pos
 		if _whirlwind_active:
 			var ww_prog: float = clampf(_whirlwind_timer / maxf(0.01, _whirlwind_duration), 0.0, 1.0)
 			var spin_ang: float = ww_prog * TAU * 2.2
@@ -1073,26 +1149,26 @@ func _update_frame_visuals() -> void:
 			else:
 				var ft: float = (p - 0.66) / 0.34
 				weapon_pivot.position = hand_base
-				weapon_pivot.rotation = lerpf(_attack_to_angle, deg_to_rad(-42.0), ft)
+				weapon_pivot.rotation = lerpf(_attack_to_angle, deg_to_rad(-25.0), ft)
 		elif _is_blocking:
-			weapon_pivot.position = Vector2(2.5, 1.5 + float(_torso_dy))
-			weapon_pivot.rotation = deg_to_rad(-76.0)
+			weapon_pivot.position = hand_base
+			weapon_pivot.rotation = deg_to_rad(-70.0)
 		elif _anim_state == "leap":
-			weapon_pivot.position = hand_base + Vector2(1.0, -1.5)
+			weapon_pivot.position = hand_base
 			weapon_pivot.rotation = deg_to_rad(-72.0)
 		elif _anim_state == "walk":
-			var swing_offset: float = sin(_walk_phase) * 0.36
-			weapon_pivot.position = hand_base + Vector2(sin(_walk_phase) * 1.1, 0.0)
-			weapon_pivot.rotation = deg_to_rad(-34.0) + swing_offset
+			var swing_offset: float = sin(_walk_phase) * 0.28
+			weapon_pivot.position = hand_base
+			weapon_pivot.rotation = deg_to_rad(-20.0) + swing_offset
 		else:
 			weapon_pivot.position = hand_base
-			weapon_pivot.rotation = deg_to_rad(-42.0) + sin(_time * 2.8) * 0.06
+			weapon_pivot.rotation = deg_to_rad(-25.0) + sin(_time * 2.8) * 0.05
 
 		if weapon_aura_sprite.visible:
 			var pulse: float = 0.5 + 0.5 * sin(_time * 5.2)
-			var a_sc: float = _weapon_base_scale * (1.14 + 0.08 * pulse)
+			var a_sc: float = _weapon_base_scale * (1.04 + 0.04 * pulse)
 			weapon_aura_sprite.scale = Vector2(a_sc, a_sc)
-			weapon_aura_sprite.modulate.a = 0.30 + 0.20 * pulse
+			weapon_aura_sprite.modulate.a = 0.18 + 0.10 * pulse
 
 		# Update Weapon Motion-Blur Ghost Trail during active swings / Whirlwind
 		var trail_on: bool = _attack_active or _whirlwind_active
@@ -1117,8 +1193,8 @@ func _update_frame_visuals() -> void:
 
 	# Sync Shield off-hand / damped spring guard snap
 	if shield_pivot.visible:
-		var rest_pos := Vector2(-4.5, 2.5 + float(_torso_dy) + (-sin(_walk_phase) * 0.9 if _anim_state == "walk" else 0.0))
-		var guard_pos := Vector2(5.8, 0.8 + float(_torso_dy))
+		var rest_pos: Vector2 = l_hand_pos
+		var guard_pos := Vector2(5.2, 1.5)
 		shield_pivot.position = rest_pos.lerp(guard_pos, clampf(_shield_snap, 0.0, 1.35))
 		var guard_sc: float = _shield_base_scale * lerpf(1.0, 1.16, clampf(_shield_snap, 0.0, 1.25))
 		shield_sprite.scale = Vector2(guard_sc, guard_sc)
@@ -1134,10 +1210,38 @@ func _update_frame_visuals() -> void:
 		var orb_ang: float = _time * 2.6
 		trinket_orb.position = Vector2(cos(orb_ang) * 10.5, -2.5 + sin(orb_ang) * 4.2 + sin(_time * 4.4) * 0.8)
 		trinket_orb.z_index = 6 if sin(orb_ang) >= 0.0 else -1
-		var orb_pulse: float = 0.68 + 0.14 * sin(_time * 5.0)
+		var orb_pulse: float = 0.62 + 0.12 * sin(_time * 5.0)
 		trinket_orb.scale = Vector2(orb_pulse, orb_pulse)
 
-# ── Tier & Color Helpers ─────────────────────────────────────────────────────
+# ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Tier & Color Helpers ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬
+
+static func _resolve_weapon_scale(item: ItemData) -> float:
+	if item == null:
+		return 1.0
+	if absf(item.visual_scale - 1.0) > 0.01:
+		return clampf(item.visual_scale, 0.55, 1.60)
+	var nm: String = item.name.to_lower()
+	var ic: String = item.icon_path.to_lower()
+	if "dagger" in nm or "dirk" in nm or "knife" in nm or "shiv" in nm or "shortsword" in nm or "daggers/" in ic:
+		return 0.72
+	if "greatsword" in nm or "greataxe" in nm or "warhammer" in nm or "maul" in nm or "claymore" in nm or "halberd" in nm or "siege" in nm or "executioner" in nm or "colossal" in nm or "hammers/" in ic:
+		return 1.30
+	if "longsword" in nm or "battleaxe" in nm or "cleaver" in nm or "flail" in nm:
+		return 1.10
+	return 0.94
+
+static func _resolve_shield_scale(item: ItemData) -> float:
+	if item == null:
+		return 1.0
+	if absf(item.visual_scale - 1.0) > 0.01:
+		return clampf(item.visual_scale, 0.55, 1.60)
+	var nm: String = item.name.to_lower()
+	var ic: String = item.icon_path.to_lower()
+	if "buckler" in nm or "targe" in nm or "round" in nm or "shield 1" in ic or "shield 2" in ic:
+		return 0.72
+	if "tower" in nm or "bulwark" in nm or "greatshield" in nm or "aegis" in nm or "pavise" in nm or "shield 5" in ic:
+		return 1.34
+	return 1.00
 
 static func _resolve_armor_tier(item: ItemData) -> String:
 	var nm: String = item.name.to_lower()

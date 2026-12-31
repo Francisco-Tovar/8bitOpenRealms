@@ -14,6 +14,7 @@ const BASE_TEMPLATES := [
 
 	# SHIELDS / OFFHAND (Slot 6)
 	{"slot": ItemData.ItemType.OFFHAND, "name": "Oak Buckler", "icon": "res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 1.png", "stat": "def", "base_val": 2, "block": 0.08, "desc": "Light buckler ideal for swift sword parries."},
+	{"slot": ItemData.ItemType.OFFHAND, "name": "Iron Targe", "icon": "res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 2.png", "stat": "dex", "base_val": 2, "block": 0.10, "desc": "Compact strapped targe built for agile parrying."},
 	{"slot": ItemData.ItemType.OFFHAND, "name": "Ironbound Kite Shield", "icon": "res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 3.png", "stat": "def", "base_val": 4, "block": 0.14, "desc": "Reinforced kite shield that absorbs heavy blows."},
 	{"slot": ItemData.ItemType.OFFHAND, "name": "Bulwark Tower Shield", "icon": "res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 5.png", "stat": "def", "base_val": 6, "block": 0.20, "desc": "Fortress wall of tempered iron and brass."},
 

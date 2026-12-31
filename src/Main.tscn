@@ -44,13 +44,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 stretch = true
-stretch_shrink = 4
+stretch_shrink = 2
 
 [node name="GameViewport" type="SubViewport" parent="GameLayer/TubeContainer" unique_id=806987578]
 disable_3d = true
 transparent_bg = false
 handle_input_locally = false
-size = Vector2i(432, 243)
+size = Vector2i(864, 486)
 render_target_update_mode = 4
 
 [node name="WorldRoot" type="Node2D" parent="GameLayer/TubeContainer/GameViewport" unique_id=277955562]

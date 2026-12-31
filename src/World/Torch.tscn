@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://torch123"]
 
 [ext_resource type="Script" path="res://src/World/Torch.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://src/Assets/World/torch_f0.png" id="2_f0"]
-[ext_resource type="Texture2D" path="res://src/Assets/World/torch_f1.png" id="3_f1"]
-[ext_resource type="Texture2D" path="res://src/Assets/World/torch_f2.png" id="4_f2"]
+[ext_resource type="Texture2D" path="res://src/Assets/World/torch_32_f0.png" id="2_f0"]
+[ext_resource type="Texture2D" path="res://src/Assets/World/torch_32_f1.png" id="3_f1"]
+[ext_resource type="Texture2D" path="res://src/Assets/World/torch_32_f2.png" id="4_f2"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_torch"]
 animations = [{
@@ -38,6 +38,7 @@ script = ExtResource("1_script")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
 texture_filter = 1
+scale = Vector2(0.5, 0.5)
 sprite_frames = SubResource("SpriteFrames_torch")
 animation = &"burn"
 autoplay = "burn"

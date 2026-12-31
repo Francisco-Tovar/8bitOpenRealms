@@ -26,6 +26,78 @@ var _bag_buttons: Array[PanelContainer] = []
 var _selected_is_equip: bool = false
 var _selected_idx: int = -1
 
+class SlotCell extends PanelContainer:
+	var modal: EquipmentModal = null
+	var is_equip: bool = false
+	var slot_idx: int = -1
+
+	func _get_drag_data(_at_position: Vector2) -> Variant:
+		if modal == null or not is_instance_valid(modal.player_ref) or not modal.player_ref.inventory:
+			return null
+		var inv: InventoryComponent = modal.player_ref.inventory
+		var item: ItemData = null
+		if is_equip:
+			item = inv.equipment[slot_idx] if slot_idx >= 0 and slot_idx < inv.equipment.size() else null
+		else:
+			item = inv.bag[slot_idx]["item"] if slot_idx >= 0 and slot_idx < inv.bag.size() else null
+		if item == null:
+			return null
+		var preview := Control.new()
+		preview.custom_minimum_size = Vector2(48, 48)
+		var p_icon := TextureRect.new()
+		p_icon.texture = item.icon
+		p_icon.custom_minimum_size = Vector2(48, 48)
+		p_icon.position = Vector2(-24, -24)
+		p_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		p_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		p_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		preview.add_child(p_icon)
+		set_drag_preview(preview)
+		return {"is_equip": is_equip, "idx": slot_idx, "item": item}
+
+	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+		if not (data is Dictionary) or modal == null or not is_instance_valid(modal.player_ref) or not modal.player_ref.inventory:
+			return false
+		var from_eq: bool = bool(data.get("is_equip", false))
+		var from_idx: int = int(data.get("idx", -1))
+		var item: ItemData = data.get("item", null)
+		if item == null or from_idx < 0:
+			return false
+		if from_eq == is_equip and from_idx == slot_idx:
+			return false
+		var inv: InventoryComponent = modal.player_ref.inventory
+		var char_cls: String = StatBus.selected_character if (StatBus and StatBus.selected_character != "") else "Warrior"
+		if not from_eq and not is_equip:
+			return true
+		if not from_eq and is_equip:
+			return item.can_be_equipped_by(char_cls) and InventoryComponent.slot_index_for_type(item.type) == slot_idx
+		if from_eq and not is_equip:
+			var target_item: ItemData = inv.bag[slot_idx]["item"] if slot_idx >= 0 and slot_idx < inv.bag.size() else null
+			if target_item == null:
+				return true
+			return target_item.can_be_equipped_by(char_cls) and InventoryComponent.slot_index_for_type(target_item.type) == from_idx
+		return false
+
+	func _drop_data(_at_position: Vector2, data: Variant) -> void:
+		if not (data is Dictionary) or modal == null or not is_instance_valid(modal.player_ref) or not modal.player_ref.inventory:
+			return
+		var from_eq: bool = bool(data.get("is_equip", false))
+		var from_idx: int = int(data.get("idx", -1))
+		var inv: InventoryComponent = modal.player_ref.inventory
+		var char_cls: String = StatBus.selected_character if (StatBus and StatBus.selected_character != "") else "Warrior"
+		var ok: bool = false
+		if not from_eq and not is_equip:
+			inv.swap_bag_slots(from_idx, slot_idx)
+			ok = true
+		elif not from_eq and is_equip:
+			ok = inv.equip_item_to_slot(from_idx, slot_idx, char_cls)
+		elif from_eq and not is_equip:
+			ok = inv.unequip_item_to_slot(from_idx, slot_idx)
+		if ok:
+			modal._selected_is_equip = is_equip
+			modal._selected_idx = slot_idx
+			modal.refresh_all()
+
 class PreviewPedestal extends Node2D:
 	func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.42))
@@ -312,7 +384,7 @@ func _build_layout() -> void:
 	bag_top.add_child(_bag_header_lbl)
 
 	var bag_hint := Label.new()
-	bag_hint.text = "Click to Inspect · Right-Click / Double-Click to Equip or Use"
+	bag_hint.text = "Drag to Move/Equip · Click to Inspect · Right-Click / Double-Click to Quick-Equip or Use"
 	SoulTheme.style_label(bag_hint, 12, SoulTheme.TEXT_MUTED, 1)
 	bag_top.add_child(bag_hint)
 
@@ -462,12 +534,17 @@ func _build_layout() -> void:
 	act_col.add_child(_btn_drop_item)
 
 func _create_slot_cell(is_equip: bool, idx: int, caption: String, placeholder_path: String) -> PanelContainer:
-	var cell := PanelContainer.new()
+	var cell := SlotCell.new()
+	cell.modal = self
+	cell.is_equip = is_equip
+	cell.slot_idx = idx
 	cell.custom_minimum_size = Vector2(56, 56) if not is_equip else Vector2(60, 58)
 	cell.mouse_filter = Control.MOUSE_FILTER_STOP
 	cell.add_theme_stylebox_override("panel", SoulTheme.make_slot_style())
 	cell.set_meta("placeholder_path", placeholder_path)
 	cell.set_meta("caption", caption)
+	if is_equip:
+		cell.set_meta("slot_idx", idx)
 
 	var overlay := Control.new()
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -522,6 +599,25 @@ func _create_slot_cell(is_equip: bool, idx: int, caption: String, placeholder_pa
 		SoulTheme.style_label(pip_lbl, 11, Color(0.27, 0.91, 0.44), 2)
 		pip_lbl.visible = false
 		overlay.add_child(pip_lbl)
+	else:
+		var vis_btn := Button.new()
+		vis_btn.name = "VisToggleBtn"
+		vis_btn.text = "◉"
+		vis_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		vis_btn.offset_left = -18
+		vis_btn.offset_top = -18
+		vis_btn.offset_right = 0
+		vis_btn.offset_bottom = 0
+		vis_btn.focus_mode = Control.FOCUS_NONE
+		vis_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+		vis_btn.tooltip_text = "Hide / Show item on character (stats still apply)"
+		vis_btn.add_theme_font_size_override("font_size", 10)
+		vis_btn.pressed.connect(func():
+			if is_instance_valid(player_ref) and player_ref.inventory:
+				player_ref.inventory.toggle_slot_visibility(idx)
+				refresh_all()
+		)
+		overlay.add_child(vis_btn)
 
 	cell.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed:
@@ -648,10 +744,39 @@ func _populate_cell(cell: PanelContainer, item: ItemData, count: int, is_selecte
 	var cnt_lbl: Label = inner.get_node("CountLabel")
 	var tag_lbl: Label = inner.get_node("SlotTag")
 	var pip_lbl: Label = inner.get_node_or_null("UpgradePip")
+	var vis_btn: Button = inner.get_node_or_null("VisToggleBtn")
+	var is_slot_hidden: bool = false
+	if vis_btn != null and is_instance_valid(player_ref) and player_ref.inventory:
+		var s_idx: int = int(cell.get_meta("slot_idx", -1))
+		is_slot_hidden = player_ref.inventory.is_slot_hidden(s_idx)
+		if is_slot_hidden:
+			vis_btn.text = "✕"
+			vis_btn.add_theme_color_override("font_color", Color(1.0, 0.42, 0.42))
+			var sb_hid := StyleBoxFlat.new()
+			sb_hid.bg_color = Color(0.28, 0.08, 0.10, 0.92)
+			sb_hid.border_color = Color(0.85, 0.30, 0.30, 0.85)
+			sb_hid.set_border_width_all(1)
+			sb_hid.set_corner_radius_all(3)
+			sb_hid.set_content_margin_all(0)
+			vis_btn.add_theme_stylebox_override("normal", sb_hid)
+			vis_btn.add_theme_stylebox_override("hover", sb_hid)
+			vis_btn.add_theme_stylebox_override("pressed", sb_hid)
+		else:
+			vis_btn.text = "◉"
+			vis_btn.add_theme_color_override("font_color", Color(0.91, 0.84, 0.60))
+			var sb_vis := StyleBoxFlat.new()
+			sb_vis.bg_color = Color(0.06, 0.09, 0.18, 0.90)
+			sb_vis.border_color = Color(0.55, 0.48, 0.30, 0.75)
+			sb_vis.set_border_width_all(1)
+			sb_vis.set_corner_radius_all(3)
+			sb_vis.set_content_margin_all(0)
+			vis_btn.add_theme_stylebox_override("normal", sb_vis)
+			vis_btn.add_theme_stylebox_override("hover", sb_vis)
+			vis_btn.add_theme_stylebox_override("pressed", sb_vis)
 
 	if item:
 		icon.texture = item.icon
-		icon.self_modulate = Color.WHITE
+		icon.self_modulate = Color(1.0, 1.0, 1.0, 0.55 if is_slot_hidden else 1.0)
 		tag_lbl.visible = false
 		cnt_lbl.visible = count > 1
 		cnt_lbl.text = str(count)

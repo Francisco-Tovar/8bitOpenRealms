@@ -10,6 +10,7 @@ const BAG_SIZE: int = 24
 # [0] Weapon, [1] Chest Armor, [2] Boots, [3] Talisman/Scroll,
 # [4] Trinket/Artifact, [5] Helmet, [6] Shield/Offhand, [7] Ring
 var equipment: Array[ItemData] = []
+var hidden_slots: Array[bool] = []
 
 # Bag slots: 24 slots (6x4 / 8x3). Each slot: {"item": ItemData, "count": int}
 var bag: Array[Dictionary] = []
@@ -24,9 +25,26 @@ func _ensure_initialized():
 	if equipment.size() < EQUIP_SIZE:
 		while equipment.size() < EQUIP_SIZE:
 			equipment.append(null)
+	if hidden_slots.size() < EQUIP_SIZE:
+		while hidden_slots.size() < EQUIP_SIZE:
+			hidden_slots.append(false)
 	if bag.size() < BAG_SIZE:
 		while bag.size() < BAG_SIZE:
 			bag.append({"item": null, "count": 0})
+
+func is_slot_hidden(eq_idx: int) -> bool:
+	_ensure_initialized()
+	if eq_idx < 0 or eq_idx >= hidden_slots.size():
+		return false
+	return hidden_slots[eq_idx]
+
+func toggle_slot_visibility(eq_idx: int) -> bool:
+	_ensure_initialized()
+	if eq_idx < 0 or eq_idx >= hidden_slots.size():
+		return false
+	hidden_slots[eq_idx] = not hidden_slots[eq_idx]
+	inventory_changed.emit()
+	return hidden_slots[eq_idx]
 
 static func slot_index_for_type(item_type: int) -> int:
 	match item_type:
@@ -305,7 +323,8 @@ func _serialize_single_item(item: ItemData) -> Dictionary:
 		"crit_bonus": item.crit_bonus,
 		"block_bonus": item.block_bonus,
 		"item_level": item.item_level,
-		"sell_value": item.sell_value
+		"sell_value": item.sell_value,
+		"visual_scale": item.visual_scale
 	}
 
 func _deserialize_single_item(d: Dictionary) -> ItemData:
@@ -354,13 +373,16 @@ func _deserialize_single_item(d: Dictionary) -> ItemData:
 		item.item_level = int(d.get("item_level", 1))
 	if d.has("sell_value"):
 		item.sell_value = int(d.get("sell_value", 10))
+	if d.has("visual_scale"):
+		item.visual_scale = float(d.get("visual_scale", 1.0))
 	return item
 
 func serialize_inventory() -> Dictionary:
 	_ensure_initialized()
 	var data = {
 		"equipment": [],
-		"bag": []
+		"bag": [],
+		"hidden_slots": hidden_slots.duplicate()
 	}
 	for eq in equipment:
 		if eq:
@@ -401,5 +423,12 @@ func deserialize_inventory(data: Dictionary):
 				var item = _deserialize_single_item(slot_data)
 				if item:
 					bag[i] = {"item": item, "count": count}
-					
+
+	for i in range(EQUIP_SIZE):
+		hidden_slots[i] = false
+	if data.has("hidden_slots") and data["hidden_slots"] is Array:
+		var hs: Array = data["hidden_slots"]
+		for i in range(min(EQUIP_SIZE, hs.size())):
+			hidden_slots[i] = bool(hs[i])
+
 	inventory_changed.emit()

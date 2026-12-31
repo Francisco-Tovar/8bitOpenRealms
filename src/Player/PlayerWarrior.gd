@@ -3,7 +3,7 @@ class_name PlayerWarrior
 ## Playable SOUL-style Warrior with Live Modular Visible Equipment Paperdoll (WarriorAvatar):
 ## [LMB] 3-Hit Weapon Cleave Combo (0 Stamina)
 ## [RMB] Shield Block & Timed Parry (first 0.30s reflects & shocks)
-## [Q]   Whirlwind Spin (360° AoE cyclone)
+## [Q]   Whirlwind Spin (360Â° AoE cyclone)
 ## [Space] Heroic Leap (invulnerable lunge + Thunderous Leap landing slam)
 
 func _ready() -> void:
@@ -54,7 +54,7 @@ func _setup_modular_avatar() -> void:
 		add_child(avatar)
 
 	avatar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	avatar.position = Vector2(0.0, -5.0)
+	avatar.position = Vector2(0.0, -1.0)
 	avatar.scale = Vector2(1.0, 1.0)
 
 func _sync_avatar_equipment() -> void:
