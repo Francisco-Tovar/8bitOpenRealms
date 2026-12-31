@@ -27,7 +27,10 @@ const MAX_BLOOD_STAINS = 1000
 const ELITE_GOAL_KILLS = 5
 const ELITE_GOAL_ROOMS = 5
 
-# Boss spawn thresholds
+# Extraction & Boss spawn thresholds
+const EXTRACTION_MIN_ELITES: int = 1   # Defeat 1 elite OR satisfy kills + rooms below
+const EXTRACTION_MIN_KILLS: int = 8
+const EXTRACTION_MIN_ROOMS: int = 8
 const BOSS_MIN_LEVEL: int = 8      # Player must be at least this level
 const BOSS_MIN_ROOMS: int = 40     # Player must have explored this many rooms
 
@@ -126,7 +129,8 @@ func update_grid(player_pos: Vector2) -> void:
 		if not session_visited_rooms.has(current_grid_pos):
 			session_visited_rooms.append(current_grid_pos)
 			print("WorldManager: Room Discovered: ", current_grid_pos, " | Total Visited: ", session_visited_rooms.size())
-			# Check boss conditions every time a new room is found
+			# Check extraction & boss conditions every time a new room is found
+			_check_extraction_spawn()
 			if not boss_arena_planned:
 				_check_boss_arena_spawn()
 		_recalculate_active_chunks()
@@ -297,15 +301,19 @@ func _find_world_root(silent: bool = false):
 
 
 
-func _spawn_extraction_portal():
-	if not portal_scene or not world_root: return
-	
-	var target_pos = Vector2(current_grid_pos.x * 256.0 + 128.0, current_grid_pos.y * 256.0 + 128.0)
-	if active_chunks.has(current_grid_pos):
-		target_pos = active_chunks[current_grid_pos].get_first_floor_pos()
+func _spawn_extraction_portal(override_grid_pos: Variant = null):
+	if not portal_scene or not is_instance_valid(world_root): return
 	
 	if is_instance_valid(portal_instance) or portal_spawned:
 		return
+
+	var grid_target: Vector2i = current_grid_pos
+	if override_grid_pos is Vector2i:
+		grid_target = override_grid_pos
+
+	var target_pos = Vector2(grid_target.x * 256.0 + 128.0, grid_target.y * 256.0 + 128.0)
+	if active_chunks.has(grid_target):
+		target_pos = active_chunks[grid_target].get_first_floor_pos()
 
 	var portal = portal_scene.instantiate()
 	portal_instance = portal
@@ -314,8 +322,28 @@ func _spawn_extraction_portal():
 	portal_spawned = true
 	print("WorldManager: EXTRACTION PORTAL INITIALIZED at ", target_pos)
 	
+	var players = get_tree().get_nodes_in_group("player")
+	if StatBus and players.size() > 0:
+		StatBus.spawn_text.emit(players[0].global_position, "EXTRACTION SIGNAL ACTIVE!", Color.CYAN, true)
 	if StatBus:
 		StatBus.map_updated.emit(active_chunks)
+
+func _check_extraction_spawn():
+	if portal_spawned: return
+	var enough_elites = defeated_elites_count >= EXTRACTION_MIN_ELITES
+	var enough_exploration = (
+		session_killed_enemies.size() >= EXTRACTION_MIN_KILLS
+		and session_visited_rooms.size() >= EXTRACTION_MIN_ROOMS
+	)
+	if enough_elites or enough_exploration:
+		# Spawn portal in a safe neighboring or origin-ward visited room if possible so player doesn't instantly step on it mid-fight
+		var spawn_room = current_grid_pos
+		for i in range(session_visited_rooms.size() - 1, -1, -1):
+			var candidate = session_visited_rooms[i]
+			if candidate != current_grid_pos and active_chunks.has(candidate):
+				spawn_room = candidate
+				break
+		_spawn_extraction_portal(spawn_room)
 
 func _on_session_win():
 	print("WorldManager: Session Win - Saving progress and returning to Character Select.")
@@ -357,6 +385,7 @@ func mark_elite_as_defeated():
 	defeated_elites_count += 1
 	is_elite_spawned = false
 	print("WorldManager: Elite derrotado. Total: ", defeated_elites_count)
+	_check_extraction_spawn()
 
 func mark_boss_as_defeated():
 	boss_defeated = true
@@ -506,6 +535,7 @@ func _clear_all_elite_designations():
 func notify_enemy_death(id: String):
 	if id == "" or session_killed_enemies.has(id): return	
 	session_killed_enemies.append(id)
+	_check_extraction_spawn()
 	#print("WorldManager: Tracked death of ", id, " (Total: ", session_killed_enemies.size(), ")")
 	
 	#if session_killed_enemies.size() >= ELITE_GOAL_KILLS:
