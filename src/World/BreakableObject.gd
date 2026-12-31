@@ -15,12 +15,14 @@ func _ready():
 	
 	if sprite:
 		sprite.region_enabled = true
-		if randf() < 0.5:
+		var h = abs(hash(Vector2i(int(position.x), int(position.y))))
+		if (h % 2) == 0:
 			sprite.region_rect = Rect2(3 * 16, 5 * 16, 16, 16) # (3, 5)
 		else:
 			sprite.region_rect = Rect2(3 * 16, 6 * 16, 16, 16) # (3, 6)
 
 func take_damage(amount: float):
+	if is_broken: return
 	hp -= amount
 	
 	# Flash white

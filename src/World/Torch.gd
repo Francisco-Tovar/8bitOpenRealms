@@ -4,8 +4,8 @@ extends Node2D
 @onready var light: PointLight2D = $PointLight2D
 
 func _ready():
-	# Random start frame for variety
-	sprite.frame = randi() % 3
+	# Deterministic start frame from position so chunk loading never advances global RNG
+	sprite.frame = abs(hash(Vector2i(int(position.x), int(position.y)))) % 3
 	sprite.play("burn")
 	
 	# Initial light intensity
