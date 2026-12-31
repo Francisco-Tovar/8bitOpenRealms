@@ -123,7 +123,7 @@ func update_grid(player_pos: Vector2) -> void:
 	
 	if new_grid_pos != current_grid_pos or active_chunks.is_empty():
 		_find_world_root() 
-		if not world_root: return # Wait for world root to be ready before updating pos
+		if not is_instance_valid(world_root): return # Wait for world root to be ready before updating pos
 		
 		current_grid_pos = new_grid_pos
 		if not session_visited_rooms.has(current_grid_pos):
@@ -270,31 +270,35 @@ func _teleport_player_to_safe_zone(chunk: WorldChunk):
 		print("WorldManager: ERROR - Player not found in 'player' group!")
 
 func _find_world_root(silent: bool = false):
-	var old_root = world_root
+	var old_root = world_root if is_instance_valid(world_root) else null
+	world_root = null
 	
 	# Priority 1: Check if the current scene IS the main game scene
 	if get_tree().current_scene and get_tree().current_scene.name == "Main":
 		world_root = get_tree().current_scene.get_node_or_null("GameLayer/TubeContainer/GameViewport/WorldRoot")
 	
 	# Priority 2: Recursive search (fallback)
-	if not world_root:
+	if not is_instance_valid(world_root):
 		world_root = get_tree().get_root().find_child("WorldRoot", true, false)
 	
 	# Priority 3: Hardcoded path (legacy fallback)
-	if not world_root:
+	if not is_instance_valid(world_root):
 		world_root = get_node_or_null("/root/Main/GameLayer/TubeContainer/GameViewport/WorldRoot")
 		
-	if world_root:
+	if is_instance_valid(world_root):
 		if world_root != old_root:
 			print("WorldManager: Found NEW WorldRoot at ", world_root.get_path(), ". Resetting world state.")
 			active_chunks.clear()
 			first_spawn_done = false
+			blood_root = null
+			blood_stain_count = 0
 			_load_queue.clear()
 			_newly_loaded_batch.clear()
 			_refresh_pending = false
 			if AudioManager:
 				AudioManager.play_music()
 	else:
+		world_root = null
 		if enabled and not silent:
 			# Only warn if we are actually enabled and expect a world to exist
 			printerr("WorldManager: WorldRoot not found in current tree. (Expected in 'Main' scene)")
@@ -372,9 +376,14 @@ func clear_session_state():
 	first_spawn_done = false
 	current_grid_pos = Vector2i(-9999, -9999)
 	portal_spawned = false
+	portal_instance = null
+	world_root = null
+	blood_root = null
+	blood_stain_count = 0
 	is_elite_spawned = false
 	defeated_elites_count = 0
 	boss_arena_planned = false
+	boss_defeated = false
 	_load_queue.clear()
 	_newly_loaded_batch.clear()
 	_refresh_pending = false
@@ -548,19 +557,20 @@ func notify_enemy_death(id: String):
 
 
 func _on_spawn_text(pos: Vector2, val: String, color: Color, is_crit: bool):
-	if not fct_scene or not world_root: return
+	if not fct_scene or not is_instance_valid(world_root): return
 	var text_node = fct_scene.instantiate()
 	world_root.add_child(text_node)
 	text_node.setup(pos, val, color, is_crit)
 
 func _on_spawn_blood(pos: Vector2, damage: int):
-	if not world_root: return
+	if not is_instance_valid(world_root): return
 	
-	if not blood_root:
+	if not is_instance_valid(blood_root):
 		blood_root = Node2D.new()
 		blood_root.name = "BloodRoot"
 		blood_root.z_index = 1
 		world_root.add_child(blood_root)
+		blood_stain_count = 0
 	
 	var particle_count = clamp(int(damage / 5.0), 4, 30)
 	var splash = blood_splash_scene.instantiate()
