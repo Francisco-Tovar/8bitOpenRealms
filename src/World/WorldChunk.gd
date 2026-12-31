@@ -29,6 +29,7 @@ var can_despawn: bool = true # Elite rooms set this to false
 var elite_active: bool = false
 var elite_defeated_in_chunk: bool = false
 var ignore_neighbor_seals: bool = false
+var _chunk_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # Logical Buffer
 var logical_grid: Array = []
@@ -106,9 +107,9 @@ func initialize(pos: Vector2i) -> void:
 	position = Vector2(pos.x * 256.0, pos.y * 256.0)
 	
 	if WorldManager:
-		seed(hash(Vector3(pos.x, pos.y, WorldManager.world_seed)))
+		_chunk_rng.seed = hash(Vector3(pos.x, pos.y, WorldManager.world_seed))
 	else:
-		seed(hash(Vector2(pos.x, pos.y)))
+		_chunk_rng.seed = hash(Vector2(pos.x, pos.y))
 	
 	_generate_from_pattern()
 	_generate_collisions()
@@ -196,10 +197,10 @@ func _generate_from_pattern() -> void:
 		internal_state["saved_pattern"] = base_pattern
 		pattern = base_pattern.duplicate()
 	else:
-		# Use Procedural Room Generator
+		# Use Procedural Room Generator with isolated per-chunk RNG (never reseed global RNG)
 		# Starting room (0,0) must always have all exits open
 		var is_spawn = (grid_pos == Vector2i.ZERO)
-		var base_pattern = RoomGenerator.generate_random_room(is_spawn)
+		var base_pattern = RoomGenerator.generate_random_room(is_spawn, _chunk_rng)
 		internal_state["saved_pattern"] = base_pattern
 		pattern = base_pattern.duplicate()
 	
@@ -586,24 +587,24 @@ func _spawn_enemies():
 		for x in range(CHUNK_SIZE):
 			if logical_grid[y][x] == TileType.FLOOR:
 				# Base group spawn probability (Increased to 2.0%)
-				if randf() < 0.02: 
+				if _chunk_rng.randf() < 0.02: 
 					var enemy_id = "e_%d_%d_%d_%d" % [grid_pos.x, grid_pos.y, x, y]
 					if WorldManager and WorldManager.session_killed_enemies.has(enemy_id): continue
 
-					var roll = randf()
+					var roll = _chunk_rng.randf()
 					var e = null
 					
 					var is_elite = roll < 0.12
 					if is_elite: # 12% Elite
 						if biome and biome.elite_enemy_scenes.size() > 0:
-							var scene = biome.elite_enemy_scenes[randi() % biome.elite_enemy_scenes.size()]
+							var scene = biome.elite_enemy_scenes[_chunk_rng.randi() % biome.elite_enemy_scenes.size()]
 							e = scene.instantiate()
 						else:
-							e = Instantiate.EliteScorpion() if randf() < 0.5 else Instantiate.EliteCrab()
+							e = Instantiate.EliteScorpion() if _chunk_rng.randf() < 0.5 else Instantiate.EliteCrab()
 						e.died.connect(_on_elite_died)
 					else: # 88% Basic
 						if biome and biome.basic_enemy_scenes.size() > 0:
-							var scene = biome.basic_enemy_scenes[randi() % biome.basic_enemy_scenes.size()]
+							var scene = biome.basic_enemy_scenes[_chunk_rng.randi() % biome.basic_enemy_scenes.size()]
 							e = scene.instantiate()
 						else:
 							e = Instantiate.Crab()
@@ -616,7 +617,7 @@ func _spawn_enemies():
 					e.level = 1 + int(floor(dist_from_origin / 3.0))
 					
 					# Added small random jitter to prevent perfect stacking at spawn
-					var spawn_offset = Vector2(randf_range(-8, 8), randf_range(-8, 8))
+					var spawn_offset = Vector2(_chunk_rng.randf_range(-8, 8), _chunk_rng.randf_range(-8, 8))
 					e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8) + spawn_offset
 					wr.add_child(e)
 

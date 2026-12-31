@@ -1,7 +1,11 @@
 extends Node
 class_name RoomGenerator
 
-static func generate_random_room(force_all_open: bool = false) -> Array[String]:
+static func generate_random_room(force_all_open: bool = false, rng: RandomNumberGenerator = null) -> Array[String]:
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+
 	var grid = []
 	for y in range(16):
 		grid.append([])
@@ -9,7 +13,7 @@ static func generate_random_room(force_all_open: bool = false) -> Array[String]:
 			grid[y].append("O")
 	
 	# Determine closed exits (never close exits on forced-open rooms like spawn)
-	var roll = randf()
+	var roll = rng.randf()
 	var closed_count = 0
 	if not force_all_open:
 		if roll < 0.10:    # 10% probability for 2 closed exits
@@ -20,7 +24,12 @@ static func generate_random_room(force_all_open: bool = false) -> Array[String]:
 	var closed_sides = []
 	if closed_count > 0:
 		var possible_sides = ["top", "bottom", "left", "right"]
-		possible_sides.shuffle()
+		# Deterministic Fisher-Yates shuffle using chunk rng instead of global RNG
+		for i in range(possible_sides.size() - 1, 0, -1):
+			var j = rng.randi_range(0, i)
+			var tmp = possible_sides[i]
+			possible_sides[i] = possible_sides[j]
+			possible_sides[j] = tmp
 		closed_sides = possible_sides.slice(0, closed_count)
 	
 	# 1. Base Cross (Respecting closed boundaries)
@@ -37,12 +46,12 @@ static func generate_random_room(force_all_open: bool = false) -> Array[String]:
 				grid[y][x] = "."
 				
 	# 2. Additive Mutation (Confined strictly to center 3..12 bounds to protect seals)
-	var mutations = randi_range(2, 4)
+	var mutations = rng.randi_range(2, 4)
 	for i in range(mutations):
-		var w = randi_range(4, 7)
-		var h = randi_range(4, 7)
-		var sx = randi_range(3, 12 - w)
-		var sy = randi_range(3, 12 - h)
+		var w = rng.randi_range(4, 7)
+		var h = rng.randi_range(4, 7)
+		var sx = rng.randi_range(3, 12 - w)
+		var sy = rng.randi_range(3, 12 - h)
 		for y in range(sy, sy + h + 1):
 			for x in range(sx, sx + w + 1):
 				grid[y][x] = "."
