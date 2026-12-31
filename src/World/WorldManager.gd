@@ -355,10 +355,13 @@ func _on_session_win():
 	get_tree().change_scene_to_file("res://src/UI/CharacterSelect.tscn")
 
 func _on_session_fail():
-	print("WorldManager: Session Fail - Transitioning to Death Summary.")
+	print("WorldManager: Session Fail - Clearing character save immediately and transitioning to Death Summary.")
+	if SaveManager and StatBus:
+		var char_name = StatBus.selected_character if StatBus.selected_character != "" else "Knight"
+		SaveManager.clear_character(char_name)
 	if AudioManager:
 		AudioManager.stop_music()
-	# No limpiamos el estado inmediatamente para que la pantalla de muerte pueda leer las stats
+	# No limpiamos el estado de sesión inmediatamente para que la pantalla de muerte pueda leer las stats
 	get_tree().change_scene_to_file("res://src/UI/DeathScreen.tscn")
 
 func clear_session_state():
