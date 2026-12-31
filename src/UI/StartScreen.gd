@@ -81,14 +81,14 @@ func _on_quit_pressed():
 # ── Save helpers ───────────────────────────────────────────────────────────
 
 func _any_save_exists() -> bool:
-	if not SaveManager: return false
-	for char_name in ["Warrior", "Knight"]:
-		var slot = SaveManager.load_character(char_name)
-		if not slot.is_empty():
-			return true
-	return false
+	if not SaveManager:
+		return false
+	var slot: Dictionary = SaveManager.load_character("Warrior")
+	return not slot.is_empty()
 
 func _go_to_char_select():
+	if StatBus:
+		StatBus.selected_character = "Warrior"
 	get_tree().change_scene_to_file(CHAR_SELECT)
 
 # ── Confirmation Panel (built in code) ────────────────────────────────────
@@ -118,7 +118,7 @@ func _show_confirm_panel():
 	_confirm_panel.add_child(vbox)
 
 	var lbl = Label.new()
-	lbl.text = "Delete all saves and start over?"
+	lbl.text = "Delete Warrior save and start over?"
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 20)
 	lbl.add_theme_color_override("font_color", Color(0.24, 0.15, 0.08, 1))
@@ -142,10 +142,10 @@ func _show_confirm_panel():
 	hbox.add_child(no_btn)
 
 func _on_confirm_yes():
-	# Wipe every character's save and start fresh
+	# Wipe Warrior save (and any legacy save slot) and start fresh
 	if SaveManager:
-		for char_name in ["Warrior", "Knight"]:
-			SaveManager.clear_character(char_name)
+		SaveManager.clear_character("Warrior")
+		SaveManager.clear_character("Knight")
 	_go_to_char_select()
 
 func _on_confirm_no(overlay: ColorRect):

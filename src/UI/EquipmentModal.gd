@@ -26,21 +26,103 @@ var _bag_buttons: Array[PanelContainer] = []
 var _selected_is_equip: bool = false
 var _selected_idx: int = -1
 
-var _portrait_tex: TextureRect
+class PreviewPedestal extends Node2D:
+	func _draw() -> void:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.42))
+		draw_circle(Vector2.ZERO, 30.0, Color(0.0, 0.0, 0.0, 0.42))
+		draw_arc(Vector2.ZERO, 33.0, 0.0, TAU, 28, Color(0.95, 0.78, 0.34, 0.38), 2.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+var _preview_vpc: SubViewportContainer
+var _preview_vp: SubViewport
+var preview_avatar: WarriorAvatar
+var _preview_combo: int = 0
 var _portrait_caption: Label
 var _bag_header_lbl: Label
 var _gold_header_lbl: Label
 var _stat_labels: Dictionary = {}
 
+# Stat comparison weights for quick upgrade pips & verdicts
+const STAT_ORDER := [
+	{"key": "melee", "label": "Weapon Dmg", "is_pct": false},
+	{"key": "ranged", "label": "Ranged Dmg", "is_pct": false},
+	{"key": "att", "label": "Attack", "is_pct": false},
+	{"key": "def", "label": "Armor", "is_pct": false},
+	{"key": "max_hp", "label": "Max Health", "is_pct": false},
+	{"key": "max_mp", "label": "Max Stamina", "is_pct": false},
+	{"key": "vit", "label": "Vitality", "is_pct": false},
+	{"key": "dex", "label": "Dexterity", "is_pct": false},
+	{"key": "spd", "label": "Speed", "is_pct": false},
+	{"key": "wis", "label": "Wisdom", "is_pct": false},
+	{"key": "crit", "label": "Crit Chance", "is_pct": true},
+	{"key": "block", "label": "Block / Parry", "is_pct": true}
+]
+
 # Inspector widgets
 var _insp_icon: TextureRect
 var _insp_title: Label
 var _insp_sub: Label
-var _insp_stats: Label
-var _insp_compare: Label
+var _insp_new_col: VBoxContainer
+var _insp_new_header: Label
+var _insp_stats_rt: RichTextLabel
+var _insp_eq_col: PanelContainer
+var _insp_eq_header: Label
+var _insp_eq_icon: TextureRect
+var _insp_eq_name: Label
+var _insp_eq_stats_rt: RichTextLabel
 var _btn_primary_action: Button
 var _btn_sell_item: Button
 var _btn_drop_item: Button
+
+static func compute_item_power(item: ItemData) -> float:
+	if item == null:
+		return 0.0
+	var p: float = 0.0
+	p += float(item.base_melee_damage) * 2.2
+	p += float(item.base_ranged_damage) * 1.4
+	p += float(item.stats.get("att", 0.0)) * 2.5
+	p += float(item.stats.get("def", 0.0)) * 2.4
+	p += float(item.stats.get("max_hp", 0.0)) * 0.25
+	p += float(item.stats.get("vit", 0.0)) * 2.0
+	p += float(item.stats.get("dex", 0.0)) * 2.0
+	p += float(item.stats.get("spd", 0.0)) * 1.6
+	p += float(item.stats.get("wis", 0.0)) * 1.4
+	p += float(item.stats.get("max_mp", 0.0)) * 0.15
+	p += float(item.crit_bonus) * 160.0
+	p += float(item.block_bonus) * 120.0
+	return p
+
+static func get_item_stat_value(item: ItemData, key: String) -> float:
+	if item == null:
+		return 0.0
+	match key:
+		"melee": return float(item.base_melee_damage)
+		"ranged": return float(item.base_ranged_damage)
+		"crit": return float(item.crit_bonus) * 100.0
+		"block": return float(item.block_bonus) * 100.0
+		_: return float(item.stats.get(key, 0.0))
+
+static func format_delta_bbcode(diff: float, is_pct: bool) -> String:
+	var rounded: int = int(round(diff))
+	if rounded > 0:
+		var suffix: String = "%" if is_pct else ""
+		return " [color=#4cff7a](+%d%s ▲)[/color]" % [rounded, suffix]
+	elif rounded < 0:
+		var suffix: String = "%" if is_pct else ""
+		return " [color=#ff5c5c](%d%s ▼)[/color]" % [rounded, suffix]
+	return " [color=#8c96ad](=)[/color]"
+
+static func get_compare_verdict(new_item: ItemData, eq_item: ItemData) -> Dictionary:
+	if eq_item == null:
+		return {"text": "★ EMPTY SLOT", "color": Color(0.27, 0.91, 0.44), "bg": Color(0.08, 0.24, 0.14, 0.96), "pip": "▲", "kind": "upgrade"}
+	var new_p: float = compute_item_power(new_item)
+	var eq_p: float = compute_item_power(eq_item)
+	var diff: float = new_p - eq_p
+	if diff > 1.5:
+		return {"text": "▲ UPGRADE", "color": Color(0.27, 0.91, 0.44), "bg": Color(0.08, 0.24, 0.14, 0.96), "pip": "▲", "kind": "upgrade"}
+	elif diff < -1.5:
+		return {"text": "▼ DOWNGRADE", "color": Color(1.0, 0.36, 0.36), "bg": Color(0.28, 0.08, 0.10, 0.96), "pip": "▼", "kind": "downgrade"}
+	return {"text": "◆ SIDEGRADE", "color": Color(0.96, 0.72, 0.25), "bg": Color(0.24, 0.18, 0.06, 0.96), "pip": "◆", "kind": "sidegrade"}
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -124,9 +206,10 @@ func _build_layout() -> void:
 		left_col.add_child(slot_box)
 		_equip_buttons[int(entry["idx"])] = slot_box
 
-	# Central Hero Portrait Card
+	# Central Live Hero Paperdoll Preview Card (140x170 SubViewport with 3.5x WarriorAvatar)
 	var portrait_card := PanelContainer.new()
 	portrait_card.custom_minimum_size = Vector2(158, 252)
+	portrait_card.tooltip_text = "Click to preview weapon swing"
 	portrait_card.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(Color(0.09, 0.08, 0.18, 0.98), SoulTheme.GOLD_DIM, 2, 5, 8))
 	paperdoll_row.add_child(portrait_card)
 
@@ -135,12 +218,40 @@ func _build_layout() -> void:
 	p_vbox.add_theme_constant_override("separation", 6)
 	portrait_card.add_child(p_vbox)
 
-	_portrait_tex = TextureRect.new()
-	_portrait_tex.custom_minimum_size = Vector2(132, 180)
-	_portrait_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	p_vbox.add_child(_portrait_tex)
+	_preview_vpc = SubViewportContainer.new()
+	_preview_vpc.name = "PaperdollViewportContainer"
+	_preview_vpc.custom_minimum_size = Vector2(140, 170)
+	_preview_vpc.stretch = true
+	_preview_vpc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_preview_vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_preview_vpc.mouse_filter = Control.MOUSE_FILTER_PASS
+	p_vbox.add_child(_preview_vpc)
+
+	_preview_vp = SubViewport.new()
+	_preview_vp.name = "PaperdollViewport"
+	_preview_vp.size = Vector2i(140, 170)
+	_preview_vp.transparent_bg = true
+	_preview_vp.handle_input_locally = false
+	_preview_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	_preview_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_preview_vpc.add_child(_preview_vp)
+
+	var pedestal := PreviewPedestal.new()
+	pedestal.position = Vector2(70.0, 136.0)
+	_preview_vp.add_child(pedestal)
+
+	preview_avatar = WarriorAvatar.new()
+	preview_avatar.name = "PreviewWarriorAvatar"
+	preview_avatar.position = Vector2(70.0, 92.0)
+	preview_avatar.scale = Vector2(3.5, 3.5)
+	_preview_vp.add_child(preview_avatar)
+
+	portrait_card.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			if is_instance_valid(preview_avatar):
+				_preview_combo = (_preview_combo + 1) % 3
+				preview_avatar.play_attack(_preview_combo, 0.24)
+	)
 
 	_portrait_caption = Label.new()
 	_portrait_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -168,9 +279,13 @@ func _build_layout() -> void:
 	stats_box.add_child(stats_grid)
 
 	for key in ["hp", "mp", "melee", "def", "crit", "tempo", "speed", "block"]:
-		var lbl := Label.new()
+		var lbl := RichTextLabel.new()
+		lbl.bbcode_enabled = true
+		lbl.fit_content = true
+		lbl.scroll_active = false
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		SoulTheme.style_label(lbl, 13, SoulTheme.TEXT_CREAM, 1)
+		lbl.add_theme_font_size_override("normal_font_size", 13)
+		lbl.add_theme_color_override("default_color", SoulTheme.TEXT_CREAM)
 		stats_grid.add_child(lbl)
 		_stat_labels[key] = lbl
 
@@ -242,27 +357,86 @@ func _build_layout() -> void:
 
 	_insp_title = Label.new()
 	_insp_title.text = "Select an item to inspect"
-	SoulTheme.style_label(_insp_title, 16, SoulTheme.GOLD_BRIGHT)
+	_insp_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_insp_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	SoulTheme.style_label(_insp_title, 15, SoulTheme.GOLD_BRIGHT)
 	insp_mid.add_child(_insp_title)
 
 	_insp_sub = Label.new()
 	_insp_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	SoulTheme.style_label(_insp_sub, 12, SoulTheme.TEXT_MUTED, 1)
+	SoulTheme.style_label(_insp_sub, 11, SoulTheme.TEXT_MUTED, 1)
 	insp_mid.add_child(_insp_sub)
 
 	var stat_cols := HBoxContainer.new()
-	stat_cols.add_theme_constant_override("separation", 18)
+	stat_cols.add_theme_constant_override("separation", 12)
+	stat_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	insp_mid.add_child(stat_cols)
 
-	_insp_stats = Label.new()
-	_insp_stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	SoulTheme.style_label(_insp_stats, 13, Color(0.55, 0.94, 0.62), 1)
-	stat_cols.add_child(_insp_stats)
+	# Left column: SELECTED (NEW) with inline colored deltas
+	_insp_new_col = VBoxContainer.new()
+	_insp_new_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_insp_new_col.add_theme_constant_override("separation", 2)
+	stat_cols.add_child(_insp_new_col)
 
-	_insp_compare = Label.new()
-	_insp_compare.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	SoulTheme.style_label(_insp_compare, 12, Color(0.75, 0.84, 1.0), 1)
-	stat_cols.add_child(_insp_compare)
+	_insp_new_header = Label.new()
+	_insp_new_header.text = "SELECTED (NEW)"
+	SoulTheme.style_label(_insp_new_header, 10, SoulTheme.GOLD_BRIGHT, 1)
+	_insp_new_col.add_child(_insp_new_header)
+
+	_insp_stats_rt = RichTextLabel.new()
+	_insp_stats_rt.bbcode_enabled = true
+	_insp_stats_rt.fit_content = true
+	_insp_stats_rt.scroll_active = false
+	_insp_stats_rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_insp_stats_rt.add_theme_font_size_override("normal_font_size", 12)
+	_insp_stats_rt.add_theme_color_override("default_color", SoulTheme.TEXT_CREAM)
+	_insp_new_col.add_child(_insp_stats_rt)
+
+	# Right column: CURRENTLY EQUIPPED card
+	_insp_eq_col = PanelContainer.new()
+	_insp_eq_col.visible = false
+	_insp_eq_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_insp_eq_col.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(Color(0.06, 0.09, 0.17, 0.94), SoulTheme.SLATE_BORDER, 1, 4, 6))
+	stat_cols.add_child(_insp_eq_col)
+
+	var eq_vbox := VBoxContainer.new()
+	eq_vbox.add_theme_constant_override("separation", 3)
+	_insp_eq_col.add_child(eq_vbox)
+
+	_insp_eq_header = Label.new()
+	_insp_eq_header.text = "CURRENTLY EQUIPPED"
+	SoulTheme.style_label(_insp_eq_header, 10, SoulTheme.TEXT_MUTED, 1)
+	eq_vbox.add_child(_insp_eq_header)
+
+	var eq_item_row := HBoxContainer.new()
+	eq_item_row.add_theme_constant_override("separation", 6)
+	eq_vbox.add_child(eq_item_row)
+
+	var eq_icon_frame := PanelContainer.new()
+	eq_icon_frame.custom_minimum_size = Vector2(36, 36)
+	eq_icon_frame.add_theme_stylebox_override("panel", SoulTheme.make_slot_style(SoulTheme.SLATE_BORDER, SoulTheme.BG_SLOT, 1))
+	eq_item_row.add_child(eq_icon_frame)
+
+	_insp_eq_icon = TextureRect.new()
+	_insp_eq_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_insp_eq_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_insp_eq_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	eq_icon_frame.add_child(_insp_eq_icon)
+
+	_insp_eq_name = Label.new()
+	_insp_eq_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_insp_eq_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	SoulTheme.style_label(_insp_eq_name, 11, SoulTheme.TEXT_CREAM, 1)
+	eq_item_row.add_child(_insp_eq_name)
+
+	_insp_eq_stats_rt = RichTextLabel.new()
+	_insp_eq_stats_rt.bbcode_enabled = true
+	_insp_eq_stats_rt.fit_content = true
+	_insp_eq_stats_rt.scroll_active = false
+	_insp_eq_stats_rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_insp_eq_stats_rt.add_theme_font_size_override("normal_font_size", 11)
+	_insp_eq_stats_rt.add_theme_color_override("default_color", Color(0.76, 0.82, 0.94))
+	eq_vbox.add_child(_insp_eq_stats_rt)
 
 	var act_col := VBoxContainer.new()
 	act_col.custom_minimum_size = Vector2(126, 0)
@@ -335,6 +509,20 @@ func _create_slot_cell(is_equip: bool, idx: int, caption: String, placeholder_pa
 	cnt_lbl.visible = false
 	overlay.add_child(cnt_lbl)
 
+	if not is_equip:
+		var pip_lbl := Label.new()
+		pip_lbl.name = "UpgradePip"
+		pip_lbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		pip_lbl.offset_left = -18
+		pip_lbl.offset_top = 0
+		pip_lbl.offset_right = -2
+		pip_lbl.offset_bottom = 16
+		pip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		pip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		SoulTheme.style_label(pip_lbl, 11, Color(0.27, 0.91, 0.44), 2)
+		pip_lbl.visible = false
+		overlay.add_child(pip_lbl)
+
 	cell.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed:
 			if event.button_index == MOUSE_BUTTON_LEFT:
@@ -377,14 +565,13 @@ func refresh_all() -> void:
 		return
 
 	var inv := player_ref.inventory
-	var char_cls = StatBus.selected_character if (StatBus and StatBus.selected_character != "") else "Warrior"
+	var char_cls: String = "Warrior"
 	_gold_header_lbl.text = "Gold: %d" % player_ref.gold
 	_bag_header_lbl.text = "Bag (%d / %d)" % [inv.get_used_bag_count(), InventoryComponent.BAG_SIZE]
 	_portrait_caption.text = "Lv.%d %s" % [player_ref.level, char_cls]
 
-	var p_tex_path = "res://src/Assets/Characters/WARRIOR/IDLE 1.png" if char_cls == "Warrior" else "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087.png"
-	if ResourceLoader.exists(p_tex_path):
-		_portrait_tex.texture = load(p_tex_path)
+	if is_instance_valid(preview_avatar):
+		preview_avatar.apply_equipment(inv)
 
 	# Update Equipment Cells
 	for eq_idx in _equip_buttons.keys():
@@ -400,22 +587,67 @@ func refresh_all() -> void:
 		var is_sel = (not _selected_is_equip and _selected_idx == i)
 		_populate_cell(cell, entry["item"], int(entry["count"]), is_sel)
 
-	# Update Stats Grid
-	_stat_labels["hp"].text = "Health: %d / %d" % [int(ceil(player_ref.hp)), int(player_ref.max_hp)]
-	_stat_labels["mp"].text = "Stamina: %d / %d" % [int(player_ref.mp), int(player_ref.max_mp)]
-	_stat_labels["melee"].text = "Attack Power: %d (ATT %d)" % [int(round(player_ref.base_melee_damage + player_ref.att * 0.65)), player_ref.att]
-	_stat_labels["def"].text = "Armor (DEF): %d" % player_ref.def
-	_stat_labels["crit"].text = "Crit Chance: %d%% (x%.2f)" % [int(round(player_ref.total_crit_chance * 100.0)), player_ref.total_crit_damage]
-	_stat_labels["tempo"].text = "Atk Tempo: +%d%% (DEX %d)" % [int(round((player_ref.atk_speed_mult - 1.0) * 100.0)), player_ref.dex]
-	_stat_labels["speed"].text = "Move Speed: %d (SPD %d)" % [int(55 + player_ref.spd * 5), player_ref.spd]
-	_stat_labels["block"].text = "Shield Ward: %d%%" % int(round(player_ref.block_mitigation * 100.0))
+	# Update Stats Grid (with live projected diff tags when a bag gear item is selected!)
+	var sel_item: ItemData = _get_selected_item()
+	var cmp_eq: ItemData = null
+	var has_projection: bool = false
+	if not _selected_is_equip and sel_item != null:
+		var proj_slot: int = InventoryComponent.slot_index_for_type(sel_item.type)
+		if proj_slot != -1:
+			cmp_eq = inv.equipment[proj_slot]
+			has_projection = true
+
+	var d_hp: float = 0.0
+	var d_mp: float = 0.0
+	var d_melee: float = 0.0
+	var d_def: float = 0.0
+	var d_crit: float = 0.0
+	var d_dex: float = 0.0
+	var d_spd: float = 0.0
+	var d_block: float = 0.0
+	if has_projection:
+		d_hp = get_item_stat_value(sel_item, "max_hp") - get_item_stat_value(cmp_eq, "max_hp")
+		d_mp = get_item_stat_value(sel_item, "max_mp") - get_item_stat_value(cmp_eq, "max_mp")
+		var d_att: float = get_item_stat_value(sel_item, "att") - get_item_stat_value(cmp_eq, "att")
+		d_melee = (get_item_stat_value(sel_item, "melee") - get_item_stat_value(cmp_eq, "melee")) + d_att * 0.65
+		d_def = get_item_stat_value(sel_item, "def") - get_item_stat_value(cmp_eq, "def")
+		d_crit = get_item_stat_value(sel_item, "crit") - get_item_stat_value(cmp_eq, "crit")
+		d_dex = get_item_stat_value(sel_item, "dex") - get_item_stat_value(cmp_eq, "dex")
+		d_spd = get_item_stat_value(sel_item, "spd") - get_item_stat_value(cmp_eq, "spd")
+		d_block = get_item_stat_value(sel_item, "block") - get_item_stat_value(cmp_eq, "block")
+
+	var cur_ap: int = int(round(player_ref.base_melee_damage + player_ref.att * 0.65))
+	var cur_crit: int = int(round(player_ref.total_crit_chance * 100.0))
+	var cur_tempo: int = int(round((player_ref.atk_speed_mult - 1.0) * 100.0))
+	var cur_spd: int = int(55 + player_ref.spd * 5)
+	var cur_blk: int = int(round(player_ref.block_mitigation * 100.0))
+
+	_stat_labels["hp"].text = "Health: %d / %d%s" % [int(ceil(player_ref.hp)), int(player_ref.max_hp), _proj_tag(d_hp, false)]
+	_stat_labels["mp"].text = "Stamina: %d / %d%s" % [int(player_ref.mp), int(player_ref.max_mp), _proj_tag(d_mp, false)]
+	_stat_labels["melee"].text = "Attack Power: %d%s" % [cur_ap, _proj_tag(d_melee, false)]
+	_stat_labels["def"].text = "Armor (DEF): %d%s" % [player_ref.def, _proj_tag(d_def, false)]
+	_stat_labels["crit"].text = "Crit Chance: %d%% (x%.2f)%s" % [cur_crit, player_ref.total_crit_damage, _proj_tag(d_crit, true)]
+	_stat_labels["tempo"].text = "Atk Tempo: +%d%% (DEX %d)%s" % [cur_tempo, player_ref.dex, _proj_tag(d_dex, false)]
+	_stat_labels["speed"].text = "Move Speed: %d (SPD %d)%s" % [cur_spd, player_ref.spd, _proj_tag(d_spd * 5.0, false)]
+	_stat_labels["block"].text = "Shield Ward: %d%%%s" % [cur_blk, _proj_tag(d_block, true)]
 
 	_refresh_inspector()
 
+static func _proj_tag(diff: float, is_pct: bool) -> String:
+	var r: int = int(round(diff))
+	if r == 0:
+		return ""
+	var s: String = "%" if is_pct else ""
+	if r > 0:
+		return " [color=#4cff7a][+%d%s ▲][/color]" % [r, s]
+	return " [color=#ff5c5c][%d%s ▼][/color]" % [r, s]
+
 func _populate_cell(cell: PanelContainer, item: ItemData, count: int, is_selected: bool) -> void:
-	var icon: TextureRect = cell.get_node("Control/Icon") if cell.has_node("Control/Icon") else cell.get_child(0).get_node("Icon")
-	var cnt_lbl: Label = cell.get_child(0).get_node("CountLabel")
-	var tag_lbl: Label = cell.get_child(0).get_node("SlotTag")
+	var inner: Control = cell.get_child(0)
+	var icon: TextureRect = inner.get_node("Icon")
+	var cnt_lbl: Label = inner.get_node("CountLabel")
+	var tag_lbl: Label = inner.get_node("SlotTag")
+	var pip_lbl: Label = inner.get_node_or_null("UpgradePip")
 
 	if item:
 		icon.texture = item.icon
@@ -423,17 +655,30 @@ func _populate_cell(cell: PanelContainer, item: ItemData, count: int, is_selecte
 		tag_lbl.visible = false
 		cnt_lbl.visible = count > 1
 		cnt_lbl.text = str(count)
-		var r_col = ItemData.get_rarity_color(item.rarity)
-		var brd = SoulTheme.GOLD_BRIGHT if is_selected else r_col
-		var bg = SoulTheme.BG_SLOT_HOVER if is_selected else Color(r_col.r * 0.14, r_col.g * 0.14, r_col.b * 0.18, 0.95)
+		var r_col: Color = ItemData.get_rarity_color(item.rarity)
+		var brd: Color = SoulTheme.GOLD_BRIGHT if is_selected else r_col
+		var bg: Color = SoulTheme.BG_SLOT_HOVER if is_selected else Color(r_col.r * 0.14, r_col.g * 0.14, r_col.b * 0.18, 0.95)
 		cell.add_theme_stylebox_override("panel", SoulTheme.make_slot_style(brd, bg, 3 if is_selected else 2))
+
+		if pip_lbl != null:
+			var eq_slot: int = InventoryComponent.slot_index_for_type(item.type)
+			if eq_slot != -1 and is_instance_valid(player_ref) and player_ref.inventory:
+				var cur_eq: ItemData = player_ref.inventory.equipment[eq_slot]
+				var verdict: Dictionary = get_compare_verdict(item, cur_eq)
+				pip_lbl.text = str(verdict["pip"])
+				pip_lbl.add_theme_color_override("font_color", verdict["color"])
+				pip_lbl.visible = true
+			else:
+				pip_lbl.visible = false
 	else:
-		var ph = str(cell.get_meta("placeholder_path", ""))
+		var ph: String = str(cell.get_meta("placeholder_path", ""))
 		icon.texture = load(ph) if (ph != "" and ResourceLoader.exists(ph)) else null
 		icon.self_modulate = Color(0.65, 0.72, 0.88, 0.25)
 		tag_lbl.visible = str(cell.get_meta("caption", "")) != ""
 		cnt_lbl.visible = false
-		var brd = SoulTheme.GOLD_BRIGHT if is_selected else SoulTheme.SLATE_BORDER
+		if pip_lbl != null:
+			pip_lbl.visible = false
+		var brd: Color = SoulTheme.GOLD_BRIGHT if is_selected else SoulTheme.SLATE_BORDER
 		cell.add_theme_stylebox_override("panel", SoulTheme.make_slot_style(brd, SoulTheme.BG_SLOT, 2 if is_selected else 1))
 
 func _get_selected_item() -> ItemData:
@@ -452,56 +697,96 @@ func _refresh_inspector() -> void:
 		_insp_title.text = "Select any Gear or Bag Slot"
 		_insp_title.add_theme_color_override("font_color", SoulTheme.TEXT_MUTED)
 		_insp_sub.text = "Enemies, Elites, and Bosses drop procedural gear with rolled affixes."
-		_insp_stats.text = ""
-		_insp_compare.text = ""
+		_insp_new_header.visible = false
+		_insp_stats_rt.text = ""
+		_insp_eq_col.visible = false
 		_btn_primary_action.disabled = true
 		_btn_sell_item.disabled = true
 		_btn_drop_item.disabled = true
 		return
 
 	_insp_icon.texture = item.icon
-	var r_col = ItemData.get_rarity_color(item.rarity)
+	var r_col: Color = ItemData.get_rarity_color(item.rarity)
 	_insp_title.text = item.name
 	_insp_title.add_theme_color_override("font_color", r_col)
 	_insp_sub.text = "%s %s · %s" % [ItemData.get_rarity_name(item.rarity), ItemData.get_slot_type_name(item.type), item.description]
 
-	var lines: Array[String] = []
-	if item.type == ItemData.ItemType.CONSUMABLE:
-		if "health_potion_large" in item.id: lines.append("+50% Max HP (min 45)")
-		elif "health_potion" in item.id: lines.append("+25% Max HP (min 20)")
-		elif "stamina_potion_large" in item.id: lines.append("+60% Max Stamina (min 55)")
-		elif "stamina_potion" in item.id: lines.append("+30% Max Stamina (min 25)")
-	if item.base_melee_damage > 0:
-		lines.append("+%d Weapon Damage" % int(round(item.base_melee_damage)))
-	if item.base_ranged_damage > 0:
-		lines.append("+%d Ranged Damage" % int(round(item.base_ranged_damage)))
-	for k in ["att", "def", "vit", "dex", "spd", "wis", "max_hp", "max_mp"]:
-		var v = item.stats.get(k, 0)
-		if v != 0:
-			var label_map = {"att": "Attack", "def": "Armor", "vit": "Vitality", "dex": "Dexterity", "spd": "Speed", "wis": "Wisdom", "max_hp": "Max Health", "max_mp": "Max Stamina"}
-			lines.append("+%d %s" % [int(round(float(v))), label_map.get(k, k.to_upper())])
-	if item.crit_bonus > 0.001:
-		lines.append("+%d%% Critical Chance" % int(round(item.crit_bonus * 100.0)))
-	if item.block_bonus > 0.001:
-		lines.append("+%d%% Block Mitigation" % int(round(item.block_bonus * 100.0)))
-	_insp_stats.text = "\n".join(lines)
+	var eq_slot: int = InventoryComponent.slot_index_for_type(item.type)
+	var is_comparing: bool = (not _selected_is_equip) and (eq_slot != -1) and is_instance_valid(player_ref) and (player_ref.inventory != null)
+	var cur_eq: ItemData = player_ref.inventory.equipment[eq_slot] if is_comparing else null
 
-	# Comparison against equipped slot if inspecting a bag gear item
-	var comp_lines: Array[String] = []
-	var eq_slot = InventoryComponent.slot_index_for_type(item.type)
-	if not _selected_is_equip and eq_slot != -1 and is_instance_valid(player_ref):
-		var cur_eq: ItemData = player_ref.inventory.equipment[eq_slot]
+	# Build left column lines (SELECTED / NEW)
+	var new_lines: Array[String] = []
+	if item.type == ItemData.ItemType.CONSUMABLE:
+		if "health_potion_large" in item.id: new_lines.append("[color=#7cf592]+50% Max HP (min 45)[/color]")
+		elif "health_potion" in item.id: new_lines.append("[color=#7cf592]+25% Max HP (min 20)[/color]")
+		elif "stamina_potion_large" in item.id: new_lines.append("[color=#66d4ff]+60% Max Stamina (min 55)[/color]")
+		elif "stamina_potion" in item.id: new_lines.append("[color=#66d4ff]+30% Max Stamina (min 25)[/color]")
+
+	if is_comparing:
+		_insp_new_header.text = "SELECTED (NEW)"
+		_insp_new_header.visible = true
+
+		for entry in STAT_ORDER:
+			var k: String = str(entry["key"])
+			var lbl_name: String = str(entry["label"])
+			var is_pct: bool = bool(entry["is_pct"])
+			var nv: float = get_item_stat_value(item, k)
+			var ev: float = get_item_stat_value(cur_eq, k)
+			if absf(nv) < 0.01 and absf(ev) < 0.01:
+				continue
+			var suffix: String = "%" if is_pct else ""
+			var diff: float = nv - ev
+			var n_int: int = int(round(nv))
+			var delta_str: String = format_delta_bbcode(diff, is_pct)
+			if n_int == 0 and ev > 0.01:
+				# Stat is completely MISSING on the new item — highlight in red!
+				new_lines.append("[color=#ff5c5c]%s: 0%s (-%d%s ▼)[/color]" % [lbl_name, suffix, int(round(ev)), suffix])
+			else:
+				new_lines.append("%s: +%d%s%s" % [lbl_name, n_int, suffix, delta_str])
+		if new_lines.is_empty():
+			new_lines.append("[color=#8c96ad]No combat stats[/color]")
+		_insp_stats_rt.text = "\n".join(new_lines)
+
+		# Right column: CURRENTLY EQUIPPED card
+		_insp_eq_col.visible = true
 		if cur_eq == null:
-			comp_lines.append("vs Equipped: (Empty Slot)")
+			_insp_eq_icon.texture = null
+			_insp_eq_name.text = "(Empty Slot)"
+			_insp_eq_name.add_theme_color_override("font_color", Color(0.45, 0.94, 0.56))
+			_insp_eq_stats_rt.text = "[color=#4cff7a]Equipping grants all stats from the new item![/color]"
 		else:
-			comp_lines.append("vs %s:" % cur_eq.name)
-			var d_melee = int(round(item.base_melee_damage - cur_eq.base_melee_damage))
-			if d_melee != 0: comp_lines.append("%+d Weapon Dmg" % d_melee)
-			for k in ["att", "def", "vit", "dex", "spd", "max_hp"]:
-				var diff = int(round(float(item.stats.get(k, 0)) - float(cur_eq.stats.get(k, 0))))
-				if diff != 0:
-					comp_lines.append("%+d %s" % [diff, k.to_upper()])
-	_insp_compare.text = "\n".join(comp_lines)
+			_insp_eq_icon.texture = cur_eq.icon
+			var eq_col: Color = ItemData.get_rarity_color(cur_eq.rarity)
+			_insp_eq_name.text = cur_eq.name
+			_insp_eq_name.add_theme_color_override("font_color", eq_col)
+			var eq_lines: Array[String] = []
+			for entry in STAT_ORDER:
+				var k: String = str(entry["key"])
+				var lbl_name: String = str(entry["label"])
+				var is_pct: bool = bool(entry["is_pct"])
+				var ev: float = get_item_stat_value(cur_eq, k)
+				if absf(ev) < 0.01:
+					continue
+				var suffix: String = "%" if is_pct else ""
+				eq_lines.append("%s: +%d%s" % [lbl_name, int(round(ev)), suffix])
+			if eq_lines.is_empty():
+				eq_lines.append("[color=#8c96ad]No combat stats[/color]")
+			_insp_eq_stats_rt.text = "\n".join(eq_lines)
+	else:
+		_insp_new_header.text = "EQUIPPED STATS" if _selected_is_equip else "ITEM EFFECTS"
+		_insp_new_header.visible = true
+		_insp_eq_col.visible = false
+		for entry in STAT_ORDER:
+			var k: String = str(entry["key"])
+			var lbl_name: String = str(entry["label"])
+			var is_pct: bool = bool(entry["is_pct"])
+			var nv: float = get_item_stat_value(item, k)
+			if absf(nv) < 0.01:
+				continue
+			var suffix: String = "%" if is_pct else ""
+			new_lines.append("[color=#8cf5a2]%s: +%d%s[/color]" % [lbl_name, int(round(nv)), suffix])
+		_insp_stats_rt.text = "\n".join(new_lines)
 
 	_btn_primary_action.disabled = false
 	if _selected_is_equip:

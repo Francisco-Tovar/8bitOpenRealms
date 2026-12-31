@@ -8,12 +8,25 @@ extends PanelContainer
 
 var current_item: ItemData = null
 var is_ctrl_held: bool = false
+var _compare_rt: RichTextLabel = null
 
 func _ready():
 	visible = false
 	top_level = true # Draw completely on top of all UI controls inside the CanvasLayer!
 	z_index = 100 # Keep on top of all UI elements
 	custom_minimum_size = Vector2(280, 0)
+	
+	if compare_label:
+		compare_label.visible = false
+		_compare_rt = RichTextLabel.new()
+		_compare_rt.name = "CompareRichText"
+		_compare_rt.bbcode_enabled = true
+		_compare_rt.fit_content = true
+		_compare_rt.scroll_active = false
+		_compare_rt.add_theme_font_size_override("normal_font_size", 12)
+		_compare_rt.add_theme_color_override("default_color", Color(0.92, 0.94, 0.98))
+		$VBox.add_child(_compare_rt)
+		$VBox.move_child(_compare_rt, compare_label.get_index() + 1)
 	
 	StatBus.show_tooltip.connect(_on_show_tooltip)
 	StatBus.hide_tooltip.connect(_on_hide_tooltip)
@@ -193,78 +206,66 @@ func _update_tooltip_content():
 		
 	stats_label.text = stats_text
 	
-	# Handle comparison if CTRL is held
+	# Show comparison AUTOMATICALLY on hover for all equippable gear (no hidden CTRL gate!)
 	var is_equippable = InventoryComponent.slot_index_for_type(current_item.type) != -1
-	
+	footer_label.visible = false
+	compare_label.visible = false
 	if is_equippable:
-		footer_label.visible = not is_ctrl_held
-		if is_ctrl_held:
-			_show_comparison()
-		else:
-			compare_label.text = ""
-			compare_label.visible = false
-	else:
-		footer_label.visible = false
-		compare_label.text = ""
-		compare_label.visible = false
+		_show_comparison()
+	elif _compare_rt:
+		_compare_rt.text = ""
+		_compare_rt.visible = false
 		
 	# Force immediate size updates for VBox and this container
 	$VBox.reset_size()
 	reset_size()
 
 func _show_comparison():
+	if _compare_rt == null:
+		return
 	var players = get_tree().get_nodes_in_group("player")
 	if players.is_empty():
-		compare_label.text = "No player found to compare."
-		compare_label.visible = true
+		_compare_rt.visible = false
 		return
 		
 	var player = players[0]
 	var inv = player.inventory
 	if not inv:
-		compare_label.text = "No inventory found."
-		compare_label.visible = true
+		_compare_rt.visible = false
 		return
 		
-	# Identify equipped slot
-	var slot_idx = InventoryComponent.slot_index_for_type(current_item.type)
-	
+	var slot_idx: int = InventoryComponent.slot_index_for_type(current_item.type)
 	if slot_idx == -1:
-		compare_label.visible = false
+		_compare_rt.visible = false
 		return
 		
-	var eq_item = inv.equipment[slot_idx]
-	var comp_text = "== COMPARISON ==\n"
-	
+	var eq_item: ItemData = inv.equipment[slot_idx]
+	var verdict: Dictionary = EquipmentModal.get_compare_verdict(current_item, eq_item)
+	var v_col: Color = verdict["color"]
+	var v_hex: String = "#" + v_col.to_html(false)
+	var lines: Array[String] = []
+	lines.append("[color=%s][b]%s[/b][/color]" % [v_hex, str(verdict["text"])])
+
 	if not eq_item:
-		comp_text += "(Empty Slot: Upgrades Everything!)\n"
-		if current_item.base_melee_damage > 0:
-			comp_text += "Melee Damage: +%d (NEW)\n" % current_item.base_melee_damage
-		if current_item.base_ranged_damage > 0:
-			comp_text += "Ranged Damage: +%d (NEW)\n" % current_item.base_ranged_damage
-		for stat_name in current_item.stats.keys():
-			var val = current_item.stats[stat_name]
-			if val != 0:
-				comp_text += "%s: +%d (NEW)\n" % [stat_name.to_upper(), val]
+		lines.append("[color=#7cf592]vs (Empty Slot) — upgrades everything![/color]")
 	else:
-		comp_text += "Compared with: %s\n" % eq_item.name
-		
-		# Damage compare
-		if current_item.base_melee_damage > 0 or eq_item.base_melee_damage > 0:
-			var diff = current_item.base_melee_damage - eq_item.base_melee_damage
-			comp_text += "Melee Damage: %+d\n" % diff
-			
-		if current_item.base_ranged_damage > 0 or eq_item.base_ranged_damage > 0:
-			var diff = current_item.base_ranged_damage - eq_item.base_ranged_damage
-			comp_text += "Ranged Damage: %+d\n" % diff
-			
-		# Stats compare
-		for stat_name in current_item.stats.keys():
-			var val1 = current_item.stats.get(stat_name, 0.0)
-			var val2 = eq_item.stats.get(stat_name, 0.0)
-			if val1 != 0 or val2 != 0:
-				var diff = val1 - val2
-				comp_text += "%s: %+d\n" % [stat_name.to_upper(), diff]
+		var eq_hex: String = "#" + ItemData.get_rarity_color(eq_item.rarity).to_html(false)
+		lines.append("vs [color=%s]%s[/color]" % [eq_hex, eq_item.name])
+		for entry in EquipmentModal.STAT_ORDER:
+			var k: String = str(entry["key"])
+			var lbl_name: String = str(entry["label"])
+			var is_pct: bool = bool(entry["is_pct"])
+			var nv: float = EquipmentModal.get_item_stat_value(current_item, k)
+			var ev: float = EquipmentModal.get_item_stat_value(eq_item, k)
+			if absf(nv) < 0.01 and absf(ev) < 0.01:
+				continue
+			var suffix: String = "%" if is_pct else ""
+			var diff: float = nv - ev
+			var n_int: int = int(round(nv))
+			if n_int == 0 and ev > 0.01:
+				lines.append("[color=#ff5c5c]%s: 0%s (-%d%s ▼)[/color]" % [lbl_name, suffix, int(round(ev)), suffix])
+			else:
+				lines.append("%s: +%d%s%s" % [lbl_name, n_int, suffix, EquipmentModal.format_delta_bbcode(diff, is_pct)])
 				
-	compare_label.text = comp_text
-	compare_label.visible = true
+	_compare_rt.text = "\n".join(lines)
+	_compare_rt.visible = true

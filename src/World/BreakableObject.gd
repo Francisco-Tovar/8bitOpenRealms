@@ -9,17 +9,21 @@ var hp: float = 20.0
 
 var is_broken: bool = false
 
+const SOUL_PROPS_TEX: Texture2D = preload("res://src/Assets/World/soul_dungeon_tileset.png")
+
 func _ready():
 	add_to_group("destructible")
 	hp = max_hp
 	
 	if sprite:
+		sprite.texture = SOUL_PROPS_TEX
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite.region_enabled = true
-		var h = abs(hash(Vector2i(int(position.x), int(position.y))))
+		var h: int = abs(hash(Vector2i(int(position.x), int(position.y))))
 		if (h % 2) == 0:
-			sprite.region_rect = Rect2(3 * 16, 5 * 16, 16, 16) # (3, 5)
+			sprite.region_rect = Rect2(3 * 16, 5 * 16, 16, 16) # (3, 5) oak crate
 		else:
-			sprite.region_rect = Rect2(3 * 16, 6 * 16, 16, 16) # (3, 6)
+			sprite.region_rect = Rect2(3 * 16, 6 * 16, 16, 16) # (3, 6) iron-banded barrel
 
 func take_damage(amount: float):
 	if is_broken: return

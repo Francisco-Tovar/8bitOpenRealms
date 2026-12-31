@@ -16,7 +16,9 @@ class MinimapCanvas extends Control:
 var player_ref: PlayerBase = null
 
 # Top-Left widgets
-var _portrait_tex: TextureRect
+var _portrait_vpc: SubViewportContainer
+var _portrait_vp: SubViewport
+var portrait_avatar: WarriorAvatar
 var _level_lbl: Label
 var _hp_bar: ProgressBar
 var _hp_lbl: Label
@@ -79,12 +81,20 @@ func _sync_player() -> void:
 		var players = get_tree().get_nodes_in_group("player")
 		if players.size() > 0:
 			player_ref = players[0]
-			if player_ref.inventory and not player_ref.inventory.inventory_changed.is_connected(_refresh_hotbar):
-				player_ref.inventory.inventory_changed.connect(_refresh_hotbar)
+			if player_ref.inventory and not player_ref.inventory.inventory_changed.is_connected(_on_player_inventory_changed):
+				player_ref.inventory.inventory_changed.connect(_on_player_inventory_changed)
 			_equip_modal.bind_player(player_ref)
 			_talent_modal.bind_player(player_ref)
 			_refresh_unit_frame()
 			_refresh_hotbar()
+
+func _on_player_inventory_changed() -> void:
+	_refresh_portrait_avatar()
+	_refresh_hotbar()
+
+func _refresh_portrait_avatar() -> void:
+	if is_instance_valid(portrait_avatar) and is_instance_valid(player_ref) and player_ref.inventory:
+		portrait_avatar.apply_equipment(player_ref.inventory)
 
 func _build_hud() -> void:
 	# ── 1. TOP-LEFT HERO UNIT FRAME ──────────────────────────────────────
@@ -100,18 +110,43 @@ func _build_hud() -> void:
 
 	var portrait_frame := PanelContainer.new()
 	portrait_frame.custom_minimum_size = Vector2(64, 64)
+	portrait_frame.tooltip_text = "Equipment & Inventory [I]"
+	portrait_frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	portrait_frame.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(Color(0.08, 0.10, 0.20, 0.96), SoulTheme.GOLD_BRIGHT, 2, 6, 4))
+	portrait_frame.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			toggle_equipment()
+	)
 	unit_hbox.add_child(portrait_frame)
 
 	var p_overlay := Control.new()
+	p_overlay.clip_contents = true
+	p_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait_frame.add_child(p_overlay)
 
-	_portrait_tex = TextureRect.new()
-	_portrait_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_portrait_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	p_overlay.add_child(_portrait_tex)
+	_portrait_vpc = SubViewportContainer.new()
+	_portrait_vpc.name = "PortraitViewportContainer"
+	_portrait_vpc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_portrait_vpc.custom_minimum_size = Vector2(56, 56)
+	_portrait_vpc.stretch = true
+	_portrait_vpc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_vpc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p_overlay.add_child(_portrait_vpc)
+
+	_portrait_vp = SubViewport.new()
+	_portrait_vp.name = "PortraitViewport"
+	_portrait_vp.size = Vector2i(56, 56)
+	_portrait_vp.transparent_bg = true
+	_portrait_vp.handle_input_locally = false
+	_portrait_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	_portrait_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_portrait_vpc.add_child(_portrait_vp)
+
+	portrait_avatar = WarriorAvatar.new()
+	portrait_avatar.name = "HUDWarriorAvatar"
+	portrait_avatar.position = Vector2(27.0, 38.0)
+	portrait_avatar.scale = Vector2(2.4, 2.4)
+	_portrait_vp.add_child(portrait_avatar)
 
 	var lvl_pill := PanelContainer.new()
 	lvl_pill.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -529,10 +564,7 @@ func _process(delta: float) -> void:
 
 func _refresh_unit_frame() -> void:
 	if not is_instance_valid(player_ref): return
-	var cls = StatBus.selected_character if (StatBus and StatBus.selected_character != "") else "Warrior"
-	var p_path = "res://src/Assets/Characters/WARRIOR/IDLE 1.png" if cls == "Warrior" else "res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0087.png"
-	if ResourceLoader.exists(p_path):
-		_portrait_tex.texture = load(p_path)
+	_refresh_portrait_avatar()
 	_level_lbl.text = str(player_ref.level)
 	_on_hp_changed(player_ref.hp, player_ref.max_hp)
 	_on_mp_changed(player_ref.mp, player_ref.max_mp)
@@ -544,11 +576,22 @@ func _refresh_unit_frame() -> void:
 func _refresh_hotbar() -> void:
 	if not is_instance_valid(player_ref) or not player_ref.inventory or _hotbar_slots.size() < 8:
 		return
-	var cls = StatBus.selected_character if (StatBus and StatBus.selected_character != "") else "Warrior"
+	var inv := player_ref.inventory
 	var lmb_badge: Label = _hotbar_slots[0].get_child(0).get_node("Badge")
 	var rmb_badge: Label = _hotbar_slots[1].get_child(0).get_node("Badge")
-	lmb_badge.text = "Cleave" if cls == "Warrior" else "Throw"
-	rmb_badge.text = "Parry" if cls == "Warrior" else "Slash"
+	lmb_badge.text = "Cleave"
+	rmb_badge.text = "Parry"
+
+	var lmb_icon: TextureRect = _hotbar_slots[0].get_child(0).get_node("Icon")
+	var rmb_icon: TextureRect = _hotbar_slots[1].get_child(0).get_node("Icon")
+	if inv.equipment[0] != null and inv.equipment[0].icon != null:
+		lmb_icon.texture = inv.equipment[0].icon
+	elif ResourceLoader.exists("res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 4.png"):
+		lmb_icon.texture = load("res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 4.png")
+	if inv.equipment[6] != null and inv.equipment[6].icon != null:
+		rmb_icon.texture = inv.equipment[6].icon
+	elif ResourceLoader.exists("res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 3.png"):
+		rmb_icon.texture = load("res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 3.png")
 
 	var hp_cnt := player_ref.inventory.count_consumables_by_kind(true)
 	var mp_cnt := player_ref.inventory.count_consumables_by_kind(false)

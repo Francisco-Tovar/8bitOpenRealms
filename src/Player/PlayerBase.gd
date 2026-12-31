@@ -87,7 +87,8 @@ var knockback_timer: float = 0.0
 var last_chunk_pos: Vector2i = Vector2i(-999, -999)
 
 # Node References
-@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var sprite: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D")
+var avatar: WarriorAvatar = null
 @onready var sword_pivot: Node2D = $SwordPivot
 @onready var sword_area: Area2D = $SwordPivot/SwordArea
 @onready var slash_vfx: Polygon2D = $SwordPivot/SwordArea/SlashVFX
@@ -107,6 +108,8 @@ var healing_multiplier: float = 1.0
 var ranged_damage_multiplier: float = 1.0
 
 func _ready():
+	if avatar == null and has_node("WarriorAvatar"):
+		avatar = get_node("WarriorAvatar") as WarriorAvatar
 	add_child(inventory)
 	add_child(talents)
 	inventory.inventory_changed.connect(recalculate_stats)
@@ -131,9 +134,16 @@ func _ready():
 		StatBus.perks_updated.emit(perks)
 
 func _draw():
-	# SOUL-style soft grounded contact shadow beneath character
-	draw_set_transform(Vector2(0, 6), 0.0, Vector2(1.0, 0.48))
-	draw_circle(Vector2.ZERO, 9.5, Color(0.0, 0.0, 0.0, 0.42))
+	# SOUL-style soft grounded contact shadow beneath character (shrinks while leaping!)
+	var sh_scale: float = 1.0
+	var sh_alpha: float = 0.42
+	if is_dodging:
+		var t: float = clampf(1.0 - (dodge_timer / maxf(0.01, dodge_duration)), 0.0, 1.0)
+		var lift: float = sin(t * PI)
+		sh_scale = lerpf(1.0, 0.58, lift)
+		sh_alpha = lerpf(0.42, 0.22, lift)
+	draw_set_transform(Vector2(0, 6), 0.0, Vector2(1.0, 0.48) * sh_scale)
+	draw_circle(Vector2.ZERO, 9.5, Color(0.0, 0.0, 0.0, sh_alpha))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# Golden Parry / Shield Ward Aura
@@ -163,7 +173,7 @@ func trigger_ring_fx(max_r: float, col: Color) -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	var needs_redraw := is_blocking or bloodlust_timer > 0.0
+	var needs_redraw := is_blocking or bloodlust_timer > 0.0 or is_dodging
 	if _ring_fx_alpha > 0.01:
 		_ring_fx_radius = lerpf(_ring_fx_radius, _ring_fx_max_radius, min(1.0, delta * 14.0))
 		_ring_fx_alpha = max(0.0, _ring_fx_alpha - delta * 3.2)
@@ -303,9 +313,12 @@ func take_damage(amount: float, source_pos: Vector2 = Vector2.ZERO, should_knock
 		_die()
 		return
 	
-	var tween = create_tween()
-	tween.tween_property(sprite, "modulate", Color(6, 6, 6, 1), 0.05)
-	tween.tween_property(sprite, "modulate", Color(1, 1, 1, 1), 0.06)
+	if avatar:
+		avatar.flash_hit()
+	if sprite and sprite.visible:
+		var tween = create_tween()
+		tween.tween_property(sprite, "modulate", Color(6, 6, 6, 1), 0.05)
+		tween.tween_property(sprite, "modulate", Color(1, 1, 1, 1), 0.06)
 
 func _trigger_parry_success(source_pos: Vector2, _attacker: Node = null) -> void:
 	parry_window_timer = 0.0
@@ -313,6 +326,8 @@ func _trigger_parry_success(source_pos: Vector2, _attacker: Node = null) -> void
 	restore_stamina(12.0)
 	apply_screenshake(5.5, 0.18)
 	trigger_ring_fx(54.0, Color(1.0, 0.88, 0.30))
+	if avatar:
+		avatar.play_parry_burst()
 	if AudioManager:
 		AudioManager.play_sword_swing()
 	if StatBus:
@@ -567,9 +582,9 @@ func _physics_process(delta: float) -> void:
 			
 		if not Input.is_action_pressed("shoot") and not Input.is_action_pressed("shoot_secondary"):
 			if velocity.x > 0.1:
-				sprite.flip_h = false
+				_set_facing_left(false)
 			elif velocity.x < -0.1:
-				sprite.flip_h = true
+				_set_facing_left(true)
 
 		if has_dodge_ability and Input.is_action_just_pressed("dodge") and (mp >= effective_dodge_cost or debug_invulnerable):
 			var dash_dir = input_dir
@@ -598,23 +613,41 @@ func _physics_process(delta: float) -> void:
 		modulate.a = 1.0
 		_check_enemy_contact()
 
+func _set_facing_left(left: bool) -> void:
+	if avatar:
+		avatar.set_facing_left(left)
+	if sprite:
+		sprite.flip_h = left
+
 func _update_movement_animation() -> void:
-	if is_swinging or is_whirlwinding or is_dodging or is_blocking:
+	if is_dodging:
+		if avatar:
+			avatar.set_anim_state("leap")
+		return
+	if is_blocking:
+		if avatar:
+			avatar.set_blocking(true)
 		return
 	if velocity.length() > 0.5:
-		if sprite.sprite_frames and sprite.sprite_frames.has_animation("walk"):
+		if avatar:
+			avatar.set_anim_state("walk")
+		if not is_swinging and not is_whirlwinding and sprite and sprite.visible and sprite.sprite_frames and sprite.sprite_frames.has_animation("walk"):
 			sprite.play("walk")
 	else:
-		if sprite.sprite_frames and sprite.sprite_frames.has_animation("idle"):
+		if avatar:
+			avatar.set_anim_state("idle")
+		if not is_swinging and not is_whirlwinding and sprite and sprite.visible and sprite.sprite_frames and sprite.sprite_frames.has_animation("idle"):
 			sprite.play("idle")
 
 func _start_blocking() -> void:
 	is_blocking = true
 	parry_window_timer = 0.30 # 300ms SOUL-style Sword/Shield Parry window!
-	var mouse_dir = (get_global_mouse_position() - global_position)
-	if abs(mouse_dir.x) > 0.5:
-		sprite.flip_h = mouse_dir.x < 0.0
-	if sprite.sprite_frames and sprite.sprite_frames.has_animation("block"):
+	var mouse_dir: Vector2 = (get_global_mouse_position() - global_position)
+	if absf(mouse_dir.x) > 0.5:
+		_set_facing_left(mouse_dir.x < 0.0)
+	if avatar:
+		avatar.set_blocking(true)
+	if sprite and sprite.visible and sprite.sprite_frames and sprite.sprite_frames.has_animation("block"):
 		sprite.play("block")
 	queue_redraw()
 
@@ -622,6 +655,8 @@ func _stop_blocking() -> void:
 	if not is_blocking: return
 	is_blocking = false
 	parry_window_timer = 0.0
+	if avatar:
+		avatar.set_blocking(false)
 	queue_redraw()
 
 func _perform_dodge(direction: Vector2):
@@ -633,12 +668,18 @@ func _perform_dodge(direction: Vector2):
 	is_dodging = true
 	dodge_timer = dodge_duration
 	dodge_direction = direction.normalized()
-	if sprite.sprite_frames and sprite.sprite_frames.has_animation("leap"):
+	if absf(dodge_direction.x) > 0.1:
+		_set_facing_left(dodge_direction.x < 0.0)
+	if avatar:
+		avatar.play_leap(dodge_duration)
+	if sprite and sprite.visible and sprite.sprite_frames and sprite.sprite_frames.has_animation("leap"):
 		sprite.play("leap")
 	if AudioManager:
 		AudioManager.play_dash()
 
 func _on_dodge_landed() -> void:
+	if avatar:
+		avatar.set_anim_state("idle")
 	if talents:
 		var leap_rank = talents.get_rank("thunderous_leap")
 		if leap_rank > 0:
@@ -668,7 +709,9 @@ func perform_whirlwind() -> void:
 	var mult = 0.85 + float(ww_rank) * 0.22
 	var radius = 44.0 * slash_reach_mult
 
-	if sprite.sprite_frames and sprite.sprite_frames.has_animation("whirlwind"):
+	if avatar:
+		avatar.play_whirlwind(0.36)
+	if sprite and sprite.visible and sprite.sprite_frames and sprite.sprite_frames.has_animation("whirlwind"):
 		sprite.play("whirlwind")
 	if AudioManager:
 		AudioManager.play_sword_swing()
@@ -746,26 +789,29 @@ func _swing_sword(stamina_cost: float = 0.0):
 	if AudioManager:
 		AudioManager.play_sword_swing()
 	
-	var mouse_pos = get_global_mouse_position()
-	var to_mouse = mouse_pos - global_position
-	var base_angle = to_mouse.angle()
-	if abs(to_mouse.x) > 0.5:
-		sprite.flip_h = to_mouse.x < 0.0
+	var mouse_pos: Vector2 = get_global_mouse_position()
+	var to_mouse: Vector2 = mouse_pos - global_position
+	var base_angle: float = to_mouse.angle()
+	if absf(to_mouse.x) > 0.5:
+		_set_facing_left(to_mouse.x < 0.0)
 
 	_combo_step = (_combo_step + 1) % 3
 	_play_melee_combo_sprite_anim(_combo_step)
 	
 	_swing_direction *= -1
-	var swing_dur = max(0.14, 0.24 / atk_speed_mult)
-	var start_angle = base_angle - (PI / 1.9 * _swing_direction)
-	var end_angle = base_angle + (PI / 1.9 * _swing_direction)
+	var swing_dur: float = maxf(0.14, 0.24 / atk_speed_mult)
+	if avatar:
+		var local_aim_angle: float = atan2(to_mouse.y, maxf(0.001, absf(to_mouse.x)))
+		avatar.play_swing(_combo_step, local_aim_angle, swing_dur)
+	var start_angle: float = base_angle - (PI / 1.9 * _swing_direction)
+	var end_angle: float = base_angle + (PI / 1.9 * _swing_direction)
 	
 	sword_pivot.rotation = start_angle
 	sword_area.position.x = 22.0 * slash_reach_mult
 	sword_area.scale = Vector2(slash_reach_mult, float(_swing_direction) * slash_reach_mult)
 	
-	slash_vfx.visible = true
-	sword_sprite.visible = not melee_primary # Warrior's sprite already draws its own animated blade!
+	slash_vfx.visible = (avatar == null) # Hide legacy Polygon2D slash when modular WarriorAvatar is active!
+	sword_sprite.visible = (not melee_primary) and (avatar == null) # WarriorAvatar sweeps the actual equipped weapon!
 	slash_vfx.color = Color(1.0, 0.88, 0.42, 0.85) if empowered_strike_mult > 0.0 else Color(1.0, 0.96, 0.82, 0.72)
 	slash_vfx.modulate.a = 0.65
 	sword_sprite.modulate.a = 1.0
@@ -796,6 +842,8 @@ func _swing_sword(stamina_cost: float = 0.0):
 				if body.has_method("take_damage"):
 					var was_alive = ("is_dead" in body and not body.is_dead)
 					body.take_damage(dmg_data.damage)
+					if avatar:
+						avatar.play_hit_impact(dmg_data.is_crit or _combo_step == 2)
 					apply_screenshake(5.0 if dmg_data.is_crit else 3.2, 0.12)
 					if StatBus:
 						StatBus.spawn_text.emit(body.global_position, dmg_data.text, dmg_data.color, dmg_data.is_crit)
@@ -820,7 +868,7 @@ func _swing_sword(stamina_cost: float = 0.0):
 	is_swinging = false
 
 func _play_melee_combo_sprite_anim(step: int) -> void:
-	if not sprite or not sprite.sprite_frames: return
+	if not sprite or not sprite.visible or not sprite.sprite_frames: return
 	var anim_name = "attack_" + str(step + 1)
 	if sprite.sprite_frames.has_animation(anim_name):
 		sprite.play(anim_name)
@@ -832,9 +880,9 @@ func _shoot():
 	var dir = (mouse_pos - global_position).normalized()
 	
 	if dir.x > 0:
-		sprite.flip_h = false
+		_set_facing_left(false)
 	elif dir.x < 0:
-		sprite.flip_h = true
+		_set_facing_left(true)
 
 	if BulletManager:
 		if AudioManager:

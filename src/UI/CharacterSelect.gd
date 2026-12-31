@@ -1,213 +1,295 @@
 extends Node2D
+## Campfire Lobby — 100% Warrior Single-Class Focus.
+## Auto-embodies the playable Warrior wearing their live modular WarriorAvatar gear
+## right by the campfire so you can inspect gear ([I]) or walk straight into the Realm Portal!
 
-var knight_scene = preload("res://src/Player/Knight.tscn")
-var warrior_scene = preload("res://src/Player/Warrior.tscn")
-var main_scene = "res://src/Main.tscn"
+var warrior_scene: PackedScene = preload("res://src/Player/Warrior.tscn")
+var main_scene: String = "res://src/Main.tscn"
 
-@onready var camera = $Camera2D
-@onready var knight_pos = $KnightPos
-@onready var warrior_pos = get_node_or_null("WarriorPos")
-@onready var fireplace = $Fireplace
-
-@onready var knight_btn = $KnightPos/KnightBtn
-@onready var knight_label = $KnightPos/KnightLabel
-@onready var knight_sprite = $KnightPos/AnimatedSprite2D
+@onready var camera: Camera2D = $Camera2D
+@onready var knight_pos: Node2D = get_node_or_null("KnightPos")
+@onready var warrior_pos: Node2D = get_node_or_null("WarriorPos")
+@onready var fireplace: Node2D = $Fireplace
 
 @onready var warrior_btn: Button = $WarriorPos/WarriorBtn if has_node("WarriorPos/WarriorBtn") else null
 @onready var warrior_label: Label = $WarriorPos/WarriorLabel if has_node("WarriorPos/WarriorLabel") else null
 @onready var warrior_sprite: AnimatedSprite2D = $WarriorPos/AnimatedSprite2D if has_node("WarriorPos/AnimatedSprite2D") else null
 
-@onready var fade_overlay = $CanvasLayer/UI/FadeOverlay
-@onready var portal = $Portal
-@onready var confirmation_ui = $CanvasLayer/UI/ConfirmationUI
-@onready var yes_btn = $CanvasLayer/UI/ConfirmationUI/Panel/VBox/HBox/YesBtn
-@onready var no_btn = $CanvasLayer/UI/ConfirmationUI/Panel/VBox/HBox/NoBtn
+@onready var ui_root: Control = $CanvasLayer/UI
+@onready var back_btn: Button = $CanvasLayer/UI/BackBtn if has_node("CanvasLayer/UI/BackBtn") else null
+@onready var fade_overlay: ColorRect = $CanvasLayer/UI/FadeOverlay
+@onready var portal: Area2D = $Portal
+@onready var confirmation_ui: Control = $CanvasLayer/UI/ConfirmationUI
+@onready var yes_btn: Button = $CanvasLayer/UI/ConfirmationUI/Panel/VBox/HBox/YesBtn
+@onready var no_btn: Button = $CanvasLayer/UI/ConfirmationUI/Panel/VBox/HBox/NoBtn
 
 var current_instance: PlayerBase = null
-var current_selected = ""
-var current_focus = "Warrior"
-var is_mouse_over_button = false
+var current_selected: String = "Warrior"
 var _portal_body: PlayerBase = null
 
-func _ready():
+var _camp_backdrop: ColorRect = null
+var _camp_equip_modal: EquipmentModal = null
+var _camp_banner_lbl: Label = null
+
+func _ready() -> void:
 	y_sort_enabled = true
-	fireplace.y_sort_enabled = true
-	knight_pos.y_sort_enabled = true
+	if fireplace:
+		fireplace.y_sort_enabled = true
 	if warrior_pos:
 		warrior_pos.y_sort_enabled = true
-	
+
+	# Hide & disable legacy Knight campfire slot completely (100% Warrior focus!)
+	if knight_pos:
+		knight_pos.visible = false
+		knight_pos.process_mode = Node.PROCESS_MODE_DISABLED
+
 	if WorldManager:
 		WorldManager.enabled = false
-	
-	current_focus = "Warrior" if warrior_pos != null else "Knight"
-	_refresh_character_labels()
-	_update_highlight()
-	
-	knight_btn.mouse_entered.connect(_on_btn_mouse_enter.bind("Knight"))
-	knight_btn.mouse_exited.connect(_on_btn_mouse_exit.bind("Knight"))
-	if warrior_btn:
-		warrior_btn.mouse_entered.connect(_on_btn_mouse_enter.bind("Warrior"))
-		warrior_btn.mouse_exited.connect(_on_btn_mouse_exit.bind("Warrior"))
-	
+	if StatBus:
+		StatBus.selected_character = "Warrior"
+
+	_build_camp_equipment_ui()
+	_embody_warrior_at_campfire()
+
 	if fade_overlay:
 		fade_overlay.visible = true
-		var tween = create_tween()
+		var tween: Tween = create_tween()
 		tween.tween_property(fade_overlay, "color:a", 0.0, 0.5)
 		tween.finished.connect(func(): fade_overlay.visible = false)
-	
-	if has_node("FireAmbience"):
-		var fire = $FireAmbience
-		fire.finished.connect(func(): fire.play())
-		if not fire.playing: fire.play()
-		
-	if portal: portal.body_entered.connect(_on_portal_entered)
-	if yes_btn: yes_btn.pressed.connect(_on_yes_pressed)
-	if no_btn: no_btn.pressed.connect(_on_no_pressed)
 
-func _process(_delta):
+	if has_node("FireAmbience"):
+		var fire: AudioStreamPlayer = $FireAmbience
+		fire.finished.connect(func(): fire.play())
+		if not fire.playing:
+			fire.play()
+
+	if portal:
+		portal.body_entered.connect(_on_portal_entered)
+	if yes_btn:
+		yes_btn.pressed.connect(_on_yes_pressed)
+	if no_btn:
+		no_btn.pressed.connect(_on_no_pressed)
+
+func _process(_delta: float) -> void:
 	if is_instance_valid(current_instance):
 		camera.global_position = current_instance.global_position
-	else:
+	elif fireplace:
 		camera.global_position = fireplace.global_position
 
-func _input(event):
-	if event.is_action("ui_accept"): return
-	if is_mouse_over_button: return
-	if event.is_action_pressed("ui_left"):
-		current_focus = "Warrior" if warrior_pos != null else "Knight"
-		_update_highlight()
-	elif event.is_action_pressed("ui_right"):
-		current_focus = "Knight"
-		_update_highlight()
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if confirmation_ui and confirmation_ui.visible:
+			return
+		match event.physical_keycode:
+			KEY_I, KEY_C, KEY_TAB, KEY_B:
+				_toggle_camp_equipment()
+				get_viewport().set_input_as_handled()
+			KEY_ESCAPE:
+				if _camp_equip_modal and _camp_equip_modal.visible:
+					_close_camp_equipment()
+					get_viewport().set_input_as_handled()
 
-func _refresh_character_labels() -> void:
-	if SaveManager and is_instance_valid(knight_label):
-		var save = SaveManager.load_character("Knight")
-		var lvl: int = int(save.get("level", 1))
-		knight_label.text = "Lv.%d Knight" % lvl
-	if SaveManager and is_instance_valid(warrior_label):
-		var w_save = SaveManager.load_character("Warrior")
-		var w_lvl: int = int(w_save.get("level", 1))
-		warrior_label.text = "Lv.%d Warrior" % w_lvl
-
-func _update_highlight():
-	if is_instance_valid(knight_label):
-		knight_label.visible = (current_selected != "Knight")
-		knight_label.modulate.a = 1.0 if current_focus == "Knight" else 0.55
-	if is_instance_valid(warrior_label):
-		warrior_label.visible = (current_selected != "Warrior")
-		warrior_label.modulate.a = 1.0 if current_focus == "Warrior" else 0.55
-
-func _on_btn_mouse_enter(char_name: String):
-	is_mouse_over_button = true
-	current_focus = char_name
-	_update_highlight()
-
-func _on_btn_mouse_exit(_char_name: String):
-	is_mouse_over_button = false
-
-func _on_knight_pressed():
-	if Input.is_action_pressed("ui_accept"): return
-	_select_character("Knight")
-
-func _on_warrior_pressed():
-	if Input.is_action_pressed("ui_accept"): return
-	_select_character("Warrior")
-
-func _select_character(char_name: String):
-	if current_selected == char_name: return
-		
-	if current_instance:
+func _embody_warrior_at_campfire() -> void:
+	if is_instance_valid(current_instance):
 		current_instance.queue_free()
 		current_instance = null
-	
-	# Restore both standby campfire sprites/buttons first
-	knight_btn.visible = true
-	knight_sprite.visible = true
-	if warrior_btn: warrior_btn.visible = true
-	if warrior_sprite: warrior_sprite.visible = true
-	
-	current_selected = char_name
-	StatBus.selected_character = char_name
-	
-	var is_warrior = (char_name == "Warrior")
-	var scene = warrior_scene if is_warrior else knight_scene
-	var anchor_node: Node2D = warrior_pos if (is_warrior and warrior_pos != null) else knight_pos
-	var inst: PlayerBase = scene.instantiate()
+
+	current_selected = "Warrior"
+	if StatBus:
+		StatBus.selected_character = "Warrior"
+
+	# Hide static standby campfire placeholder sprite/button
+	if warrior_btn:
+		warrior_btn.visible = false
+		warrior_btn.disabled = true
+	if warrior_sprite:
+		warrior_sprite.visible = false
+		warrior_sprite.stop()
+	if warrior_label:
+		warrior_label.visible = false
+
+	var anchor_node: Node2D = warrior_pos if warrior_pos != null else self
+	var inst: PlayerBase = warrior_scene.instantiate() as PlayerBase
 	current_instance = inst
-	
+
 	inst.y_sort_enabled = true
 	inst.z_index = 0
-	
+
 	if inst.has_node("Camera2D"):
 		inst.get_node("Camera2D").enabled = false
 	if inst.has_node("PointLight2D"):
 		inst.get_node("PointLight2D").enabled = false
-	
+
 	inst.can_shoot = false
 	inst.can_melee = false
-	
-	anchor_node.add_child(inst)
-	
-	if SaveManager:
-		SaveManager.apply_save(char_name, inst)
-	
-	if "speed_scale" in inst:
-		inst.speed_scale = 4.0
-	
-	if is_warrior:
-		if warrior_btn: warrior_btn.visible = false
-		if warrior_sprite: warrior_sprite.visible = false
-		if warrior_label: warrior_label.visible = false
-		# Warrior internal sprite scale is 0.115 -> 4.35x node scale matches 0.50 lobby scale!
-		inst.scale = Vector2(4.35, 4.35)
-		inst.position = Vector2.ZERO
-	else:
-		knight_btn.visible = false
-		knight_sprite.visible = false
-		knight_label.visible = false
-		inst.scale = knight_sprite.scale
-		inst.position = Vector2(0.0, knight_sprite.offset.y * knight_sprite.scale.y)
-	
-	current_focus = char_name
-	_update_highlight()
 
-func _on_back_pressed():
-	if Input.is_action_pressed("ui_accept"): return
+	anchor_node.add_child(inst)
+
+	if SaveManager:
+		SaveManager.apply_save("Warrior", inst)
+
+	inst.speed_scale = 4.0
+	# Crisp 4x integer scale on 32x32 modular WarriorAvatar matches campfire & portal scale!
+	inst.scale = Vector2(4.0, 4.0)
+	inst.position = Vector2.ZERO if warrior_pos != null else Vector2(680.0, 529.0)
+
+	if inst.avatar != null and inst.inventory != null:
+		inst.avatar.apply_equipment(inst.inventory)
+
+	if _camp_equip_modal:
+		_camp_equip_modal.bind_player(inst)
+	_refresh_camp_banner()
+
+func _build_camp_equipment_ui() -> void:
+	if ui_root == null:
+		return
+
+	# Top-center campfire status & controls banner
+	var banner_panel := PanelContainer.new()
+	banner_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	banner_panel.offset_left = -250.0
+	banner_panel.offset_top = 34.0
+	banner_panel.offset_right = 250.0
+	banner_panel.offset_bottom = 76.0
+	banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_panel.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(SoulTheme.BG_HUD_CARD, SoulTheme.GOLD_BORDER, 2, 6, 8))
+	ui_root.add_child(banner_panel)
+
+	_camp_banner_lbl = Label.new()
+	_camp_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_camp_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	SoulTheme.style_label(_camp_banner_lbl, 15, SoulTheme.GOLD_BRIGHT, 2)
+	banner_panel.add_child(_camp_banner_lbl)
+
+	# Gear [I] button beside BackBtn
+	if back_btn:
+		back_btn.offset_left = -215.0
+		back_btn.offset_right = -15.0
+		var gear_btn := Button.new()
+		gear_btn.name = "CampGearBtn"
+		gear_btn.text = "GEAR [I]"
+		gear_btn.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		gear_btn.offset_left = 15.0
+		gear_btn.offset_top = -136.0
+		gear_btn.offset_right = 215.0
+		gear_btn.offset_bottom = -86.0
+		gear_btn.focus_mode = Control.FOCUS_NONE
+		gear_btn.add_theme_font_size_override("font_size", 20)
+		gear_btn.pressed.connect(_toggle_camp_equipment)
+		ui_root.add_child(gear_btn)
+
+	# Modal backdrop & EquipmentModal for inspecting/swapping gear by the campfire!
+	_camp_backdrop = ColorRect.new()
+	_camp_backdrop.visible = false
+	_camp_backdrop.color = Color(0.01, 0.02, 0.05, 0.65)
+	_camp_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui_root.add_child(_camp_backdrop)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_root.add_child(center)
+
+	_camp_equip_modal = EquipmentModal.new()
+	_camp_equip_modal.visible = false
+	_camp_equip_modal.closed.connect(_close_camp_equipment)
+	center.add_child(_camp_equip_modal)
+
+	# Ensure ConfirmationUI & FadeOverlay remain on top in draw order
+	if confirmation_ui:
+		ui_root.move_child(confirmation_ui, ui_root.get_child_count() - 1)
+	if fade_overlay:
+		ui_root.move_child(fade_overlay, ui_root.get_child_count() - 1)
+
+func _refresh_camp_banner() -> void:
+	if _camp_banner_lbl == null:
+		return
+	var lvl: int = current_instance.level if is_instance_valid(current_instance) else 1
+	_camp_banner_lbl.text = "Lv.%d Warrior  ·  WASD Walk to Portal  ·  [I] Inspect Equipment" % lvl
+
+func _toggle_camp_equipment() -> void:
+	if _camp_equip_modal == null:
+		return
+	if _camp_equip_modal.visible:
+		_close_camp_equipment()
+	else:
+		_camp_equip_modal.visible = true
+		if _camp_backdrop:
+			_camp_backdrop.visible = true
+		if is_instance_valid(current_instance):
+			current_instance.velocity = Vector2.ZERO
+			current_instance.set_physics_process(false)
+			if current_instance.avatar:
+				current_instance.avatar.set_anim_state("idle")
+			_camp_equip_modal.bind_player(current_instance)
+			_camp_equip_modal.refresh_all()
+
+func _close_camp_equipment() -> void:
+	if _camp_equip_modal:
+		_camp_equip_modal.visible = false
+	if _camp_backdrop:
+		_camp_backdrop.visible = false
+	if is_instance_valid(current_instance):
+		if not (confirmation_ui and confirmation_ui.visible):
+			current_instance.set_physics_process(true)
+		# Persist gear changes if an existing Warrior save is active
+		if SaveManager and not SaveManager.load_character("Warrior").is_empty():
+			SaveManager.save_character("Warrior", current_instance)
+	_refresh_camp_banner()
+
+# Preserved scene signal handlers from CharacterSelect.tscn
+func _on_knight_pressed() -> void:
+	pass
+
+func _on_warrior_pressed() -> void:
+	pass
+
+func _on_back_pressed() -> void:
+	if Input.is_action_pressed("ui_accept"):
+		return
+	if _camp_equip_modal and _camp_equip_modal.visible:
+		_close_camp_equipment()
+		return
 	if fade_overlay:
 		fade_overlay.visible = true
 		fade_overlay.color.a = 0.0
-		var tween = create_tween()
+		var tween: Tween = create_tween()
 		tween.tween_property(fade_overlay, "color:a", 1.0, 0.3)
 		tween.finished.connect(func(): get_tree().change_scene_to_file("res://src/UI/StartScreen.tscn"))
 	else:
 		get_tree().change_scene_to_file("res://src/UI/StartScreen.tscn")
 
-func _on_portal_entered(body):
+func _on_portal_entered(body: Node) -> void:
 	if body.is_in_group("player"):
+		if _camp_equip_modal and _camp_equip_modal.visible:
+			_close_camp_equipment()
 		_portal_body = body as PlayerBase
 		confirmation_ui.visible = true
 		body.set_physics_process(false)
+		if _portal_body and _portal_body.avatar:
+			_portal_body.avatar.set_anim_state("idle")
 
-func _on_yes_pressed():
-	if SaveManager and is_instance_valid(_portal_body) and not current_selected.is_empty():
-		SaveManager.save_character(current_selected, _portal_body)
-	
+func _on_yes_pressed() -> void:
+	if SaveManager and is_instance_valid(_portal_body):
+		SaveManager.save_character("Warrior", _portal_body)
+
+	if StatBus:
+		StatBus.selected_character = "Warrior"
 	if WorldManager:
 		WorldManager.current_biome = load("res://src/World/Biomes/DungeonBiome.tres")
-		
+
 	if fade_overlay:
 		fade_overlay.visible = true
 		fade_overlay.color.a = 0.0
-		var tween = create_tween()
+		var tween: Tween = create_tween()
 		tween.tween_property(fade_overlay, "color:a", 1.0, 0.5)
 		tween.finished.connect(func(): get_tree().change_scene_to_file(main_scene))
 	else:
 		get_tree().change_scene_to_file(main_scene)
 
-func _on_no_pressed():
+func _on_no_pressed() -> void:
 	confirmation_ui.visible = false
 	if is_instance_valid(_portal_body):
 		_portal_body.set_physics_process(true)
-		_portal_body.global_position.y += 50
+		_portal_body.global_position.y += 50.0
 	_portal_body = null

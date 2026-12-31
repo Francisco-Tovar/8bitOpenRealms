@@ -86,6 +86,7 @@ func _setup_layer():
 		map_layer.name = "TileMapLayer"
 		add_child(map_layer)
 	
+	map_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	map_layer.show_behind_parent = true
 	map_layer.z_index = -5 # Floor slightly behind player
 	map_layer.visible = true
@@ -161,14 +162,14 @@ func _spawn_decorations() -> void:
 			if tile == TileType.WALL:
 				# Check if there is floor below (north wall)
 				if y + 1 < CHUNK_SIZE and logical_grid[y+1][x] == TileType.FLOOR:
-					if rng.randf() < 0.05:
+					if rng.randf() < 0.08:
 						var torch = torch_scene.instantiate()
 						torch.position = Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
 						add_child(torch)
 						torch_positions.append(Vector2i(x, y))
 			elif tile == TileType.FACADE:
-				# Spawn on facades with 10% chance
-				if rng.randf() < 0.10:
+				# Spawn on facades with 14% chance for lush warm SOUL-style lighting
+				if rng.randf() < 0.14:
 					var torch = torch_scene.instantiate()
 					torch.position = Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
 					add_child(torch)
@@ -704,8 +705,8 @@ func _add_boss_arena_light(wr: Node, center: Vector2):
 	var light = PointLight2D.new()
 	light.name = "BossArenaLight"
 	light.global_position = center
-	light.energy = 0.7
-	light.color = Color(1.0, 0.9, 0.7, 1.0) # Warm white
+	light.energy = 0.85
+	light.color = Color(1.0, 0.76, 0.42, 1.0) # Warm golden-amber boss arena glow
 	
 	var grad = Gradient.new()
 	grad.offsets = PackedFloat32Array([0.0, 0.85])
