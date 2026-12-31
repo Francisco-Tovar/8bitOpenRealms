@@ -355,6 +355,12 @@ func _on_session_win():
 	var players = get_tree().get_nodes_in_group("player")
 	if players.size() > 0 and SaveManager and StatBus:
 		SaveManager.save_character(StatBus.selected_character, players[0])
+		# Extraction is done: nothing later in this frame may kill the saved player.
+		players[0].iframe_timer = 1.0
+	# The portal emits session_win from a physics callback, where removing the scene is not allowed.
+	_return_to_lobby.call_deferred()
+
+func _return_to_lobby():
 	clear_session_state()
 	get_tree().change_scene_to_file("res://src/UI/CharacterSelect.tscn")
 
