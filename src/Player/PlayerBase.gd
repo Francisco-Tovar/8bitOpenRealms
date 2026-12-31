@@ -48,6 +48,7 @@ var base_ranged_damage: float = 15.0
 @export var can_melee: bool = true
 
 var is_dodging: bool = false
+var is_dead: bool = false
 var dodge_timer: float = 0.0
 var dodge_direction: Vector2 = Vector2.ZERO
 var shoot_cooldown_timer: float = 0.0
@@ -139,10 +140,10 @@ func recalculate_stats():
 		StatBus.mp_changed.emit(mp, max_mp)
 
 func take_damage(amount: float, source_pos: Vector2 = Vector2.ZERO, should_knockback: bool = true):
-	if debug_invulnerable or iframe_timer > 0 or is_dodging: return
+	if is_dead or debug_invulnerable or iframe_timer > 0 or is_dodging: return
 	
 	var final_damage = max(1.0, amount - def)
-	hp -= final_damage
+	hp = max(0.0, hp - final_damage)
 	iframe_timer = iframe_duration
 	
 	# Knockback when hit (if enabled)
@@ -153,22 +154,30 @@ func take_damage(amount: float, source_pos: Vector2 = Vector2.ZERO, should_knock
 	apply_screenshake(4.0, 0.2)
 	if StatBus:
 		StatBus.hp_changed.emit(hp, max_hp)
-		StatBus.spawn_text.emit(global_position, str(int(amount)), Color.RED, false)
-	if hp <= 0:
-		StatBus.session_fail.emit()
-		queue_free()
+		StatBus.spawn_text.emit(global_position, str(int(final_damage)), Color.RED, false)
+	
+	if hp <= 0.0:
+		_die()
+		return
 	
 	# Blink Effect
 	var tween = create_tween()
 	tween.tween_property(sprite, "modulate", Color(10, 10, 10, 1), 0.05) # Flash white/bright
 	tween.tween_property(sprite, "modulate", Color(1, 1, 1, 1), 0.05)
-	if hp <= 0:
-		if BulletManager:
-			BulletManager.bullets.clear()
-		if StatBus:
-			StatBus.session_fail.emit()
-		# Clear bag on death
+
+func _die():
+	if is_dead: return
+	is_dead = true
+	set_process(false)
+	set_physics_process(false)
+	set_process_unhandled_input(false)
+	if BulletManager:
+		BulletManager.bullets.clear()
+	if inventory:
 		inventory.clear_bag()
+	if StatBus:
+		StatBus.session_fail.emit()
+	queue_free()
 
 func heal(amount: float):
 	var final_amount = amount * healing_multiplier
