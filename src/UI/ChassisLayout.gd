@@ -12,6 +12,8 @@ var r_triggered: bool = false
 var _abandon_confirm_pending: bool = false
 var _abandon_confirm_timer: float = 0.0
 var hp_label: Label = null
+var _stat_font: SystemFont = null
+var _cached_perks: Array = []
 @onready var progression_label = $ProgressionLabel
 
 func _ready():
@@ -22,9 +24,19 @@ func _ready():
 	if has_node("ChassisTexture"):
 		$ChassisTexture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		
+	_stat_font = SystemFont.new()
+	_stat_font.font_names = PackedStringArray(["Calibri", "Arial", "sans-serif"])
+	for i in range(1, 7):
+		var l = get_node_or_null("perk" + str(i))
+		if l:
+			l.add_theme_color_override("font_color", Color.BLACK)
+			l.add_theme_font_override("font", _stat_font)
+			l.add_theme_font_size_override("font_size", 16)
+
 	if StatBus:
 		StatBus.hp_changed.connect(_on_hp_changed)
 		StatBus.mp_changed.connect(_on_mp_changed)
+		StatBus.stats_updated.connect(_on_stats_updated)
 		StatBus.gold_changed.connect(_on_gold_changed)
 		StatBus.artifact_equipped.connect(_on_artifact_equipped)
 		StatBus.session_fail.connect(func(): _on_artifact_equipped(false))
@@ -98,8 +110,10 @@ func _unhandled_input(event):
 			
 			get_viewport().set_input_as_handled()
 
-func _on_hp_changed(current: int, max_val: int):
-	hp_meter.set_value(float(current), float(max_val))
+func _on_hp_changed(current: float, max_val: float):
+	hp_meter.set_value(current, max_val)
+	if hp_label:
+		hp_label.text = "%d/%d" % [int(ceil(max(0.0, current))), int(round(max_val))]
 	
 	# Update calibration labels (Search in scene)
 	var l100 = get_node_or_null("HP_Calib_100")
@@ -108,6 +122,20 @@ func _on_hp_changed(current: int, max_val: int):
 		get_node("HP_Calib_75").text = str(int(max_val * 0.75))
 		get_node("HP_Calib_50").text = str(int(max_val * 0.50))
 		get_node("HP_Calib_25").text = str(int(max_val * 0.25))
+
+func _on_stats_updated(att: int, def: int, spd: int, dex: int, vit: int, wis: int):
+	var stats_text = [
+		"ATT: %d" % att,
+		"DEF: %d" % def,
+		"SPD: %d" % spd,
+		"DEX: %d" % dex,
+		"VIT: %d" % vit,
+		"WIS: %d" % wis
+	]
+	for i in range(stats_text.size()):
+		var l = get_node_or_null("perk" + str(i + 1))
+		if l:
+			l.text = stats_text[i]
 
 func _on_mp_changed(current, max_val):
 	stamina_meter.set_value(current, max_val)
@@ -153,28 +181,16 @@ func _process(delta):
 			var elite_info = "ELITE: K%d/%d R%d/%d" % [k_count, WorldManager.ELITE_GOAL_KILLS, r_count, WorldManager.ELITE_GOAL_ROOMS]
 			
 			if progression_label:
-				progression_label.text = "LVL: %d\nEXP: %d/%d" % [p.level, int(p.exp), int(p.exp_required)]
-			
-			var stats_text = [
-				"ATT: %d" % p.att,
-				"DEF: %d" % p.def,
-				"SPD: %d" % p.spd,
-				"DEX: %d" % p.dex,
-				"VIT: %d" % p.vit,
-				"WIS: %d" % p.wis
-			]
-			
-			for i in range(min(stats_text.size(), 6)):
-				var l = get_node_or_null("perk" + str(i+1))
-				if l:
-					l.text = stats_text[i]
-					# Only set font once or if it's not set
-					if l.get_theme_font("font") != null:
-						l.add_theme_color_override("font_color", Color.BLACK)
-						var calibri = SystemFont.new()
-						calibri.font_names = ["Calibri", "Arial", "sans-serif"]
-						l.add_theme_font_override("font", calibri)
-						l.add_theme_font_size_override("font_size", 16)
+				var perk_line = ""
+				if not _cached_perks.is_empty():
+					var names: Array[String] = []
+					for pk in _cached_perks:
+						var t = str(pk.get("text", ""))
+						if t != "":
+							names.append(t)
+					if not names.is_empty():
+						perk_line = "\n" + " · ".join(names)
+				progression_label.text = "LVL: %d\nEXP: %d/%d%s" % [p.level, int(p.exp), int(p.exp_required), perk_line]
 			
 			var flags = ""
 			if WorldManager.is_elite_room_tracked(): flags += "[S]"
@@ -213,26 +229,21 @@ func _on_map_updated(_chunks):
 	pass
 
 func _on_perks_updated(perks: Array):
-	# References to perk labels
-	var labels = []
-	for i in range(1, 8):
-		var l = get_node_or_null("perk" + str(i))
-		if l: labels.append(l)
-	
-	# Clear all
-	for l in labels:
-		l.text = ""
-		l.remove_theme_color_override("font_color")
-	
-	# Fill available
-	for i in range(min(perks.size(), labels.size())):
-		var label = labels[i]
-		var data = perks[i]
-		label.text = data.get("text", "")
-		if data.get("is_class_perk", false):
-			label.add_theme_color_override("font_color", Color.BLACK)
+	_cached_perks = perks
+	var l7 = get_node_or_null("perk7")
+	if l7:
+		l7.add_theme_font_override("font", _stat_font)
+		l7.add_theme_font_size_override("font_size", 13)
+		if perks.is_empty():
+			l7.text = ""
 		else:
-			label.add_theme_color_override("font_color", Color.WHITE)
+			var names: Array[String] = []
+			for pk in perks:
+				var t = str(pk.get("text", ""))
+				if t != "":
+					names.append(t)
+			l7.text = " / ".join(names)
+			l7.add_theme_color_override("font_color", Color.BLACK)
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	return (data is Dictionary) and data.has("item")

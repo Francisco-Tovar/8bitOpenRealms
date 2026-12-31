@@ -232,7 +232,7 @@ func debug_change_level(delta: int):
 	else:
 		if level <= 1: return
 		level -= 1
-		exp_required = floor(100.0 * pow(level, 1.4))
+		exp_required = floor(100.0 * pow(level, 1.35))
 		
 		# Reverse scaling
 		base_max_hp = base_max_hp / 1.20
