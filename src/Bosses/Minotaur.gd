@@ -48,7 +48,7 @@ func _update_directional_animation():
 		$AnimatedSprite2D.play(anim)
 
 func _fire_pattern():
-	if not player_ref: return
+	if not is_instance_valid(player_ref): return
 	
 	var dist = global_position.distance_to(player_ref.global_position)
 	if dist > 500.0: return 
@@ -90,8 +90,9 @@ func _die():
 	
 	_grant_exp_to_player()
 	
-	# Signal WorldManager about boss defeat if needed
-	if WorldManager and WorldManager.has_method("mark_boss_as_defeated"):
+	# Boss defeat notification to WorldManager is handled exclusively via the `died` signal
+	# connected in WorldChunk._on_boss_died (or fallback if spawned outside an arena via debug)
+	if not died.has_connections() and WorldManager and WorldManager.has_method("mark_boss_as_defeated"):
 		WorldManager.mark_boss_as_defeated()
 	
 	# Visual feedback for boss death
@@ -132,5 +133,5 @@ func _spawn_death_particles():
 	get_tree().create_timer(1.5).timeout.connect(chunks.queue_free)
 	
 	# BOSS Screenshake (Massive)
-	if player_ref and player_ref.has_method("apply_screenshake"):
+	if is_instance_valid(player_ref) and player_ref.has_method("apply_screenshake"):
 		player_ref.apply_screenshake(8.0, 0.4)
