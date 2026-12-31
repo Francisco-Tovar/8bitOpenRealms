@@ -9,6 +9,8 @@ var tex_on = load("res://src/Assets/switchON.png")
 var artifact_tween: Tween = null
 var r_press_time: int = 0
 var r_triggered: bool = false
+var _abandon_confirm_pending: bool = false
+var _abandon_confirm_timer: float = 0.0
 var hp_label: Label = null
 @onready var progression_label = $ProgressionLabel
 
@@ -73,23 +75,22 @@ func _unhandled_input(event):
 					var hold_time = Time.get_ticks_msec() - r_press_time
 					r_press_time = 0
 					
-					# Only handle short press if it wasn't triggered as a long press yet
+					# Short press (< 3s): require double-tap confirmation, then ABANDON run WITHOUT saving session loot/XP
 					if hold_time < 3000:
-						# Save player progression and inventory before exiting
-						var players = get_tree().get_nodes_in_group("player")
-						var char_name = StatBus.selected_character if (StatBus and StatBus.selected_character != "") else "Knight"
-						if players.size() > 0 and SaveManager:
-							SaveManager.save_character(char_name, players[0])
-							
-						if WorldManager and WorldManager.has_method("clear_session_state"):
-							WorldManager.clear_session_state()
-						
-						get_tree().paused = false
-						get_viewport().set_input_as_handled()
-						
-						# Change scene to Character Selection Screen
-						get_tree().change_scene_to_file("res://src/UI/CharacterSelect.tscn")
-						return
+						if not _abandon_confirm_pending:
+							_abandon_confirm_pending = true
+							_abandon_confirm_timer = 3.0
+							var players = get_tree().get_nodes_in_group("player")
+							if players.size() > 0 and StatBus:
+								StatBus.spawn_text.emit(players[0].global_position, "PRESS R AGAIN TO ABANDON RUN (LOOT LOST)", Color.ORANGE, true)
+							get_viewport().set_input_as_handled()
+							return
+						else:
+							_abandon_confirm_pending = false
+							_abandon_confirm_timer = 0.0
+							_abandon_run_to_lobby()
+							get_viewport().set_input_as_handled()
+							return
 				
 				# If we released after a trigger or normally, reset timer
 				r_press_time = 0
@@ -123,7 +124,11 @@ func _on_gold_changed(amount: int):
 		# Retro style padding with zeros and "G:" prefix
 		$GoldDisplay.text = "G: %06d" % amount
 
-func _process(_delta):
+func _process(delta):
+	if _abandon_confirm_pending:
+		_abandon_confirm_timer -= delta
+		if _abandon_confirm_timer <= 0.0:
+			_abandon_confirm_pending = false
 	if WorldManager and has_node("CoordLabel"):
 		var players = get_tree().get_nodes_in_group("player")
 		if players.is_empty(): return
@@ -192,12 +197,17 @@ func _process(_delta):
 			r_triggered = true
 			r_press_time = 0 # Stop timer
 			
-			print("ChassisLayout: Long Press Reset Detected (3s) - Aborting to Hub.")
-			if WorldManager and WorldManager.has_method("clear_session_state"):
-				WorldManager.clear_session_state()
-			
-			get_tree().paused = false
-			get_tree().change_scene_to_file("res://src/UI/CharacterHub.tscn")
+			print("ChassisLayout: Long Press Reset Detected (3s) - Aborting to Lobby without saving.")
+			_abandon_confirm_pending = false
+			_abandon_run_to_lobby()
+
+func _abandon_run_to_lobby():
+	if BulletManager:
+		BulletManager.bullets.clear()
+	if WorldManager and WorldManager.has_method("clear_session_state"):
+		WorldManager.clear_session_state()
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://src/UI/CharacterSelect.tscn")
 
 func _on_map_updated(_chunks):
 	pass
