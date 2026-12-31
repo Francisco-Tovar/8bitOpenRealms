@@ -65,6 +65,7 @@ func _get_idle_player() -> AudioStreamPlayer:
 		var player = _sfx_pool[idx]
 		if not player.playing:
 			_last_player_idx = (idx + 1) % _pool_size
+			player.volume_db = 0.0
 			player.pitch_scale = 1.0
 			return player
 			
@@ -72,6 +73,7 @@ func _get_idle_player() -> AudioStreamPlayer:
 	_last_player_idx = (_last_player_idx + 1) % _pool_size
 	var p = _sfx_pool[_last_player_idx]
 	p.stop() # Force stop current sound to restart
+	p.volume_db = 0.0
 	p.pitch_scale = 1.0
 	return p
 
