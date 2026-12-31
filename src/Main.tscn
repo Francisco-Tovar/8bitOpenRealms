@@ -2,15 +2,15 @@
 
 [ext_resource type="Shader" uid="uid://dehhy5lrnyyus" path="res://src/Shaders/CRT.gdshader" id="1_crt"]
 [ext_resource type="Script" path="res://src/Main.gd" id="1_main"]
-[ext_resource type="PackedScene" uid="uid://chaslayout1" path="res://src/UI/ChassisLayout.tscn" id="3_ch"]
+[ext_resource type="PackedScene" path="res://src/UI/SoulHUD.tscn" id="3_ch"]
 [ext_resource type="Script" uid="uid://dhdyj5dxprcfa" path="res://src/World/BulletRenderer.gd" id="4_br"]
 [ext_resource type="PackedScene" uid="uid://debugmenu123" path="res://src/UI/DebugMenu.tscn" id="6_dm"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("1_crt")
 shader_parameter/scanline_count = 256.0
-shader_parameter/scanline_strength = 0.3
-shader_parameter/aberration_amount = 1.0
+shader_parameter/scanline_strength = 0.0
+shader_parameter/aberration_amount = 0.0
 
 [node name="Main" type="Node" unique_id=1983667654]
 script = ExtResource("1_main")
@@ -21,12 +21,12 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 1)
+color = Color(0.03, 0.04, 0.07, 1)
 
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=925346979]
 layer = 2
 
-[node name="ChassisLayout" parent="UILayer" unique_id=1549521683 instance=ExtResource("3_ch")]
+[node name="SoulHUD" parent="UILayer" unique_id=1549521683 instance=ExtResource("3_ch")]
 
 [node name="DebugMenu" parent="UILayer" instance=ExtResource("6_dm")]
 visible = false
@@ -35,25 +35,19 @@ visible = false
 
 [node name="TubeContainer" type="SubViewportContainer" parent="GameLayer" unique_id=1384276884]
 texture_filter = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -795.0
-offset_top = -390.0
-offset_right = 165.0
-offset_bottom = 330.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 stretch = true
-stretch_shrink = 2
+stretch_shrink = 3
 
 [node name="GameViewport" type="SubViewport" parent="GameLayer/TubeContainer" unique_id=806987578]
 disable_3d = true
-transparent_bg = true
+transparent_bg = false
 handle_input_locally = false
-size = Vector2i(480, 360)
+size = Vector2i(576, 324)
 render_target_update_mode = 4
 
 [node name="WorldRoot" type="Node2D" parent="GameLayer/TubeContainer/GameViewport" unique_id=277955562]
@@ -62,22 +56,15 @@ render_target_update_mode = 4
 z_index = 5
 script = ExtResource("4_br")
 
-
 [node name="CanvasModulate" type="CanvasModulate" parent="GameLayer/TubeContainer/GameViewport/WorldRoot" unique_id=987654321]
-color = Color(0.15, 0.15, 0.18, 1)
+color = Color(0.36, 0.33, 0.4, 1)
 
 [node name="CRTOverlay" type="ColorRect" parent="GameLayer" unique_id=117485536]
+visible = false
 material = SubResource("ShaderMaterial_crt")
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -795.0
-offset_top = -390.0
-offset_right = 165.0
-offset_bottom = 330.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-

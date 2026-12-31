@@ -43,7 +43,7 @@ func _fire_pattern():
 	if dist < 28.0: # Melee range
 		if attack_timer <= 0:
 			_perform_melee_attack()
-	elif dist <= 250.0: # Ranged shooting range
+	elif dist <= 175.0: # On-screen ranged shooting range (no off-screen sniping)
 		_shoot_bullet()
 
 func _shoot_bullet():

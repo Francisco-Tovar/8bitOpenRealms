@@ -55,6 +55,9 @@ func save_character(char_name: String, player: Node) -> void:
 	# Save inventory if present
 	if "inventory" in player and player.inventory and player.inventory.has_method("serialize_inventory"):
 		slot["inventory"] = player.inventory.serialize_inventory()
+	# Save talents if present
+	if "talents" in player and player.talents and player.talents.has_method("serialize_talents"):
+		slot["talents"] = player.talents.serialize_talents()
 		
 	all[char_name] = slot
 	_write_all(all)
@@ -85,6 +88,13 @@ func apply_save(char_name: String, player: Node) -> void:
 	# Load inventory if present in slot and player
 	if slot.has("inventory") and "inventory" in player and player.inventory and player.inventory.has_method("deserialize_inventory"):
 		player.inventory.deserialize_inventory(slot["inventory"])
+	# Load talents (or sync unspent points for legacy saves based on character level!)
+	if "talents" in player and player.talents:
+		var saved_lvl = int(player.get("level")) if "level" in player else 1
+		if slot.has("talents") and slot["talents"] is Dictionary and player.talents.has_method("deserialize_talents"):
+			player.talents.deserialize_talents(slot["talents"], saved_lvl)
+		elif player.talents.has_method("sync_level"):
+			player.talents.sync_level(saved_lvl)
 			
 	# Recalculate player stats immediately so full stats are processed and signals emitted!
 	if player.has_method("recalculate_stats"):

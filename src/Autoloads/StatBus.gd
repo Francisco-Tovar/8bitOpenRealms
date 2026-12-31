@@ -1,6 +1,6 @@
 extends Node
 
-var selected_character: String = "Knight"
+var selected_character: String = "Warrior"
 
 signal hp_changed(current: float, max_val: float)
 signal mp_changed(current: float, max_val: float)
@@ -15,6 +15,10 @@ signal spawn_blood(pos: Vector2, damage: int)
 signal perks_updated(perks: Array)
 signal exp_changed(current: float, required: float)
 signal leveled_up(new_level: int)
+signal talent_points_changed(unspent: int)
+signal talents_updated()
+signal loot_acquired(item: Resource, count: int)
+signal boss_engaged(boss: Node)
 
 signal show_tooltip(item: ItemData, global_pos: Vector2)
 signal hide_tooltip()

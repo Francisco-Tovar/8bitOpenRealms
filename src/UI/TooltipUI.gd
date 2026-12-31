@@ -128,13 +128,13 @@ func _update_tooltip_content():
 	# Potion Heal / Stamina Restore
 	if current_item.type == ItemData.ItemType.CONSUMABLE:
 		if current_item.id == "health_potion_large":
-			stats_text += "[Heal: +25 HP]\n"
+			stats_text += "[Heal: 50% Max HP (min 45)]\n"
 		elif current_item.id == "health_potion_small" or current_item.id == "health_potion":
-			stats_text += "[Heal: +10 HP]\n"
+			stats_text += "[Heal: 25% Max HP (min 20)]\n"
 		elif current_item.id == "stamina_potion_large":
-			stats_text += "[Restore: +50 Stamina]\n"
+			stats_text += "[Restore: 60% Max Stamina (min 55)]\n"
 		elif current_item.id == "stamina_potion_small":
-			stats_text += "[Restore: +20 Stamina]\n"
+			stats_text += "[Restore: 30% Max Stamina (min 25)]\n"
 			
 	# Weapon Damage
 	if current_item.base_melee_damage > 0 or ("base_melee_damage_range" in current_item and current_item.base_melee_damage_range != Vector2.ZERO):
@@ -177,6 +177,13 @@ func _update_tooltip_content():
 				
 		if val != 0 or has_potential:
 			stats_text += "%s: +%d%s\n" % [stat_name.to_upper(), val, range_str]
+
+	if "crit_bonus" in current_item and current_item.crit_bonus > 0.001:
+		stats_text += "CRIT CHANCE: +%d%%\n" % int(round(current_item.crit_bonus * 100.0))
+	if "block_bonus" in current_item and current_item.block_bonus > 0.001:
+		stats_text += "BLOCK / PARRY: +%d%%\n" % int(round(current_item.block_bonus * 100.0))
+	if "sell_value" in current_item and current_item.type != ItemData.ItemType.CONSUMABLE:
+		stats_text += "Value: %d Gold\n" % current_item.sell_value
 			
 	# Class restrictions
 	if not current_item.allowed_classes.is_empty():
@@ -187,12 +194,7 @@ func _update_tooltip_content():
 	stats_label.text = stats_text
 	
 	# Handle comparison if CTRL is held
-	var is_equippable = current_item.type in [
-		ItemData.ItemType.WEAPON,
-		ItemData.ItemType.ARMOR,
-		ItemData.ItemType.SHOES,
-		ItemData.ItemType.SCROLL
-	]
+	var is_equippable = InventoryComponent.slot_index_for_type(current_item.type) != -1
 	
 	if is_equippable:
 		footer_label.visible = not is_ctrl_held
@@ -225,11 +227,7 @@ func _show_comparison():
 		return
 		
 	# Identify equipped slot
-	var slot_idx = -1
-	if current_item.type == ItemData.ItemType.WEAPON: slot_idx = 0
-	elif current_item.type == ItemData.ItemType.ARMOR: slot_idx = 1
-	elif current_item.type == ItemData.ItemType.SHOES: slot_idx = 2
-	elif current_item.type == ItemData.ItemType.SCROLL: slot_idx = 3
+	var slot_idx = InventoryComponent.slot_index_for_type(current_item.type)
 	
 	if slot_idx == -1:
 		compare_label.visible = false

@@ -1,15 +1,22 @@
 extends Node2D
 
 var knight_scene = preload("res://src/Player/Knight.tscn")
+var warrior_scene = preload("res://src/Player/Warrior.tscn")
 var main_scene = "res://src/Main.tscn"
 
 @onready var camera = $Camera2D
 @onready var knight_pos = $KnightPos
+@onready var warrior_pos = get_node_or_null("WarriorPos")
 @onready var fireplace = $Fireplace
 
 @onready var knight_btn = $KnightPos/KnightBtn
 @onready var knight_label = $KnightPos/KnightLabel
 @onready var knight_sprite = $KnightPos/AnimatedSprite2D
+
+@onready var warrior_btn: Button = $WarriorPos/WarriorBtn if has_node("WarriorPos/WarriorBtn") else null
+@onready var warrior_label: Label = $WarriorPos/WarriorLabel if has_node("WarriorPos/WarriorLabel") else null
+@onready var warrior_sprite: AnimatedSprite2D = $WarriorPos/AnimatedSprite2D if has_node("WarriorPos/AnimatedSprite2D") else null
+
 @onready var fade_overlay = $CanvasLayer/UI/FadeOverlay
 @onready var portal = $Portal
 @onready var confirmation_ui = $CanvasLayer/UI/ConfirmationUI
@@ -18,7 +25,7 @@ var main_scene = "res://src/Main.tscn"
 
 var current_instance: PlayerBase = null
 var current_selected = ""
-var current_focus = "Knight"
+var current_focus = "Warrior"
 var is_mouse_over_button = false
 var _portal_body: PlayerBase = null
 
@@ -26,21 +33,21 @@ func _ready():
 	y_sort_enabled = true
 	fireplace.y_sort_enabled = true
 	knight_pos.y_sort_enabled = true
-	
-	# Cleanup removed classes from UI
-	var warrior_pos = get_node_or_null("WarriorPos")
 	if warrior_pos:
-		warrior_pos.queue_free()
+		warrior_pos.y_sort_enabled = true
 	
 	if WorldManager:
 		WorldManager.enabled = false
 	
-	current_focus = "Knight"
-	_update_highlight()
+	current_focus = "Warrior" if warrior_pos != null else "Knight"
 	_refresh_character_labels()
+	_update_highlight()
 	
 	knight_btn.mouse_entered.connect(_on_btn_mouse_enter.bind("Knight"))
 	knight_btn.mouse_exited.connect(_on_btn_mouse_exit.bind("Knight"))
+	if warrior_btn:
+		warrior_btn.mouse_entered.connect(_on_btn_mouse_enter.bind("Warrior"))
+		warrior_btn.mouse_exited.connect(_on_btn_mouse_exit.bind("Warrior"))
 	
 	if fade_overlay:
 		fade_overlay.visible = true
@@ -66,20 +73,30 @@ func _process(_delta):
 func _input(event):
 	if event.is_action("ui_accept"): return
 	if is_mouse_over_button: return
-	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
+	if event.is_action_pressed("ui_left"):
+		current_focus = "Warrior" if warrior_pos != null else "Knight"
+		_update_highlight()
+	elif event.is_action_pressed("ui_right"):
 		current_focus = "Knight"
 		_update_highlight()
 
 func _refresh_character_labels() -> void:
 	if SaveManager and is_instance_valid(knight_label):
 		var save = SaveManager.load_character("Knight")
-		var lvl: int = save.get("level", 1)
-		knight_label.text = "Lv%d Knight" % lvl
+		var lvl: int = int(save.get("level", 1))
+		knight_label.text = "Lv.%d Knight" % lvl
+	if SaveManager and is_instance_valid(warrior_label):
+		var w_save = SaveManager.load_character("Warrior")
+		var w_lvl: int = int(w_save.get("level", 1))
+		warrior_label.text = "Lv.%d Warrior" % w_lvl
 
 func _update_highlight():
-	if not is_instance_valid(knight_label): return
-	knight_label.visible = (current_selected != "Knight" and current_focus == "Knight")
-	knight_label.modulate.a = 1.0 if current_focus == "Knight" else 0.5
+	if is_instance_valid(knight_label):
+		knight_label.visible = (current_selected != "Knight")
+		knight_label.modulate.a = 1.0 if current_focus == "Knight" else 0.55
+	if is_instance_valid(warrior_label):
+		warrior_label.visible = (current_selected != "Warrior")
+		warrior_label.modulate.a = 1.0 if current_focus == "Warrior" else 0.55
 
 func _on_btn_mouse_enter(char_name: String):
 	is_mouse_over_button = true
@@ -94,7 +111,8 @@ func _on_knight_pressed():
 	_select_character("Knight")
 
 func _on_warrior_pressed():
-	pass
+	if Input.is_action_pressed("ui_accept"): return
+	_select_character("Warrior")
 
 func _select_character(char_name: String):
 	if current_selected == char_name: return
@@ -103,14 +121,19 @@ func _select_character(char_name: String):
 		current_instance.queue_free()
 		current_instance = null
 	
+	# Restore both standby campfire sprites/buttons first
 	knight_btn.visible = true
 	knight_sprite.visible = true
+	if warrior_btn: warrior_btn.visible = true
+	if warrior_sprite: warrior_sprite.visible = true
 	
 	current_selected = char_name
 	StatBus.selected_character = char_name
 	
-	var scene = knight_scene
-	var inst = scene.instantiate()
+	var is_warrior = (char_name == "Warrior")
+	var scene = warrior_scene if is_warrior else knight_scene
+	var anchor_node: Node2D = warrior_pos if (is_warrior and warrior_pos != null) else knight_pos
+	var inst: PlayerBase = scene.instantiate()
 	current_instance = inst
 	
 	inst.y_sort_enabled = true
@@ -124,28 +147,29 @@ func _select_character(char_name: String):
 	inst.can_shoot = false
 	inst.can_melee = false
 	
-	knight_pos.add_child(inst)
+	anchor_node.add_child(inst)
 	
-	# Load existing progress on this lobby character so it has the correct stats and items!
 	if SaveManager:
 		SaveManager.apply_save(char_name, inst)
 	
 	if "speed_scale" in inst:
 		inst.speed_scale = 4.0
-	elif "spd" in inst:
-		inst.spd *= 4
-	elif "move_speed" in inst:
-		inst.move_speed *= 4.0
 	
-	knight_btn.visible = false
-	knight_sprite.visible = false
-	knight_label.visible = false
-	current_focus = "Knight"
+	if is_warrior:
+		if warrior_btn: warrior_btn.visible = false
+		if warrior_sprite: warrior_sprite.visible = false
+		if warrior_label: warrior_label.visible = false
+		# Warrior internal sprite scale is 0.115 -> 4.35x node scale matches 0.50 lobby scale!
+		inst.scale = Vector2(4.35, 4.35)
+		inst.position = Vector2.ZERO
+	else:
+		knight_btn.visible = false
+		knight_sprite.visible = false
+		knight_label.visible = false
+		inst.scale = knight_sprite.scale
+		inst.position = Vector2(0.0, knight_sprite.offset.y * knight_sprite.scale.y)
 	
-	inst.scale = knight_sprite.scale
-	inst.position = Vector2.ZERO
-	inst.position.y = knight_sprite.offset.y * knight_sprite.scale.y
-	
+	current_focus = char_name
 	_update_highlight()
 
 func _on_back_pressed():

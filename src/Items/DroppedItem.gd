@@ -19,8 +19,8 @@ func setup_item(item: ItemData):
 			
 	if has_node("Sprite2D") and item_resource:
 		$Sprite2D.texture = item_resource.icon
-		var v_scale = item_resource.visual_scale if "visual_scale" in item_resource else 1.0
-		$Sprite2D.scale = Vector2(0.75, 0.75) * v_scale # Scale to fit retro style
+		_apply_fitted_sprite_scale()
+	queue_redraw()
 
 func _ready():
 	if item_resource:
@@ -32,8 +32,7 @@ func _ready():
 			
 	if item_resource and has_node("Sprite2D"):
 		$Sprite2D.texture = item_resource.icon
-		var v_scale = item_resource.visual_scale if "visual_scale" in item_resource else 1.0
-		$Sprite2D.scale = Vector2(0.75, 0.75) * v_scale
+		_apply_fitted_sprite_scale()
 	
 	body_entered.connect(_on_body_entered)
 	if not is_flying:
@@ -41,6 +40,31 @@ func _ready():
 		var tween = create_tween().set_loops()
 		tween.tween_property($Sprite2D, "position:y", -2.0, 0.5).set_trans(Tween.TRANS_SINE)
 		tween.tween_property($Sprite2D, "position:y", 2.0, 0.5).set_trans(Tween.TRANS_SINE)
+	queue_redraw()
+
+func _get_fitted_scale() -> Vector2:
+	var v_scale = item_resource.visual_scale if (item_resource and "visual_scale" in item_resource) else 1.0
+	if item_resource and item_resource.icon:
+		var max_dim = float(max(1, max(item_resource.icon.get_width(), item_resource.icon.get_height())))
+		# Target ~15px world size regardless of whether source icon is 16x16 or 128x128!
+		var base_fit = 15.0 / max_dim
+		return Vector2(base_fit, base_fit) * v_scale
+	return Vector2(0.75, 0.75) * v_scale
+
+func _apply_fitted_sprite_scale():
+	if has_node("Sprite2D"):
+		$Sprite2D.scale = _get_fitted_scale()
+
+func _draw():
+	if not item_resource: return
+	# SOUL-style ground rarity aura & vertical loot beam for Uncommon+ gear
+	var col = ItemData.get_rarity_color(item_resource.rarity)
+	draw_circle(Vector2(0, 4), 7.5, Color(0, 0, 0, 0.38))
+	if item_resource.type != ItemData.ItemType.CONSUMABLE:
+		draw_arc(Vector2(0, 3), 8.0, 0.0, TAU, 20, Color(col.r, col.g, col.b, 0.75), 1.3)
+		if item_resource.rarity >= ItemData.Rarity.RARE:
+			draw_line(Vector2(0, 2), Vector2(0, -22), Color(col.r, col.g, col.b, 0.42), 2.2)
+			draw_line(Vector2(0, 2), Vector2(0, -14), Color(1.0, 1.0, 1.0, 0.45), 1.0)
 
 func _process(delta):
 	# Custom distance-based hover engine: 100% immune to CanvasLayer mouse interception!
@@ -88,10 +112,10 @@ func launch_item(start_pos: Vector2, target_pos: Vector2):
 	height_tween.tween_property($Sprite2D, "position:y", 0.0, throw_time / 2.0).set_ease(Tween.EASE_IN)
 	
 	# 3. Scale sizing to simulate vertical height (pseudo-3D)
-	var v_scale = item_resource.visual_scale if (item_resource and "visual_scale" in item_resource) else 1.0
+	var base_fit = _get_fitted_scale()
 	var scale_tween = create_tween().set_trans(Tween.TRANS_QUAD)
-	scale_tween.tween_property($Sprite2D, "scale", Vector2(1.2, 1.2) * v_scale, throw_time / 2.0).set_ease(Tween.EASE_OUT)
-	scale_tween.tween_property($Sprite2D, "scale", Vector2(0.75, 0.75) * v_scale, throw_time / 2.0).set_ease(Tween.EASE_IN)
+	scale_tween.tween_property($Sprite2D, "scale", base_fit * 1.45, throw_time / 2.0).set_ease(Tween.EASE_OUT)
+	scale_tween.tween_property($Sprite2D, "scale", base_fit, throw_time / 2.0).set_ease(Tween.EASE_IN)
 	
 	# 4. Playful physical rotation spin
 	var spin_tween = create_tween()
@@ -152,12 +176,15 @@ func _on_body_entered(body):
 				
 				if item_resource.type == ItemData.ItemType.CONSUMABLE:
 					AudioManager.play_potion()
+				elif item_resource.rarity >= ItemData.Rarity.RARE:
+					AudioManager.play_relic()
 				else:
-					if AudioManager.has_method("play_click"):
-						AudioManager.play_click()
+					AudioManager.play_pickup()
 				
 				if StatBus:
-					StatBus.spawn_text.emit(global_position, "+ " + item_resource.name, Color.GREEN, false)
+					var col = ItemData.get_rarity_color(item_resource.rarity)
+					StatBus.spawn_text.emit(global_position, "+ " + item_resource.name, col, item_resource.rarity >= ItemData.Rarity.RARE)
+					StatBus.loot_acquired.emit(item_resource, 1)
 				queue_free()
 			else:
 				if StatBus:

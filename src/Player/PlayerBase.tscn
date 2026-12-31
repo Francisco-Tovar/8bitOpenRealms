@@ -117,8 +117,8 @@ texture = ExtResource("6_sword")
 shape = SubResource("CircleShape2D_sword")
 
 [node name="PointLight2D" type="PointLight2D" parent="."]
-color = Color(1, 0.95, 0.8, 1)
-energy = 0.6
+color = Color(1, 0.9, 0.72, 1)
+energy = 0.78
 texture = SubResource("GradientTexture2D_player_light")
-texture_scale = 4.0
+texture_scale = 4.6
 

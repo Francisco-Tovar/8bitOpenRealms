@@ -29,6 +29,8 @@ var fire_timer = 0.0
 var fire_rate = 2.0 
 var can_despawn = true # Elites will set this to false
 var is_dead: bool = false
+var _telegraph_timer: float = 0.0
+var _telegraph_pending: bool = false
 
 var player_ref: Node2D = null
 var potion_small = preload("res://src/Items/consumables/HealthPotion_Small.tscn")
@@ -45,6 +47,7 @@ func _ready():
 	add_to_group("enemies")
 	spawn_pos = global_position
 	home_chunk = Vector2i(floor(global_position.x / 256.0), floor(global_position.y / 256.0))
+	queue_redraw()
 	
 	if is_inside_tree():
 		var tree = get_tree()
@@ -178,13 +181,41 @@ func _physics_process(delta: float):
 		queue_free()
 		return
 		
-	# Fire pattern Logic
+	# Fire pattern Logic (with SOUL-style crimson attack wind-up telegraph on Elites & Bosses!)
+	if _telegraph_pending:
+		_telegraph_timer -= delta
+		queue_redraw()
+		if _telegraph_timer <= 0.0:
+			_telegraph_pending = false
+			queue_redraw()
+			if is_player_nearby and not is_dead:
+				_fire_pattern()
+		return
+
 	fire_timer -= delta
 	if fire_timer <= 0:
 		fire_timer = fire_rate
-		# Only fire if player is nearby (within 1 chunk radius)
 		if is_player_nearby:
-			_fire_pattern()
+			if is_in_group("bosses") or is_in_group("elites"):
+				_telegraph_pending = true
+				_telegraph_timer = 0.28
+				queue_redraw()
+			else:
+				_fire_pattern()
+
+func _draw():
+	# Grounded oval drop shadow beneath enemy
+	var sh_r = 14.0 if is_in_group("bosses") else (10.5 if is_in_group("elites") else 7.5)
+	draw_set_transform(Vector2(0, 6), 0.0, Vector2(1.0, 0.48))
+	draw_circle(Vector2.ZERO, sh_r, Color(0.0, 0.0, 0.0, 0.42))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# SOUL-style crimson AoE / attack wind-up telegraph ring!
+	if _telegraph_pending:
+		var prog = clampf(1.0 - (_telegraph_timer / 0.28), 0.0, 1.0)
+		var max_r = 28.0 if is_in_group("bosses") else 20.0
+		draw_circle(Vector2(0, 3), max_r * (0.45 + 0.55 * prog), Color(0.95, 0.16, 0.18, 0.24))
+		draw_arc(Vector2(0, 3), max_r, 0.0, TAU, 28, Color(1.0, 0.30, 0.24, 0.85), 1.8)
 
 func _get_separation_vector() -> Vector2:
 	var separation = Vector2.ZERO
@@ -285,6 +316,36 @@ func drop_loot() -> void:
 							
 	if not used_biome_table:
 		_drop_legacy_loot()
+
+	# SOUL-style procedural RPG Equipment drops (scales with enemy level & tier!)
+	_drop_procedural_gear()
+
+func _drop_procedural_gear() -> void:
+	var parent = get_parent()
+	if not parent: return
+	var dropped_scene = preload("res://src/Items/DroppedItem.tscn")
+	var tier := 0
+	var gear_rolls := 0
+	if is_in_group("bosses"):
+		tier = 2
+		gear_rolls = randi_range(2, 3) # Bosses shower 2-3 Rare/Epic/Legendary items!
+	elif is_in_group("elites"):
+		tier = 1
+		if randf() < 0.65:
+			gear_rolls = 1
+	else:
+		tier = 0
+		if randf() < 0.14:
+			gear_rolls = 1
+
+	for i in range(gear_rolls):
+		var gear := ItemGenerator.generate_item(max(1, level), tier)
+		var item_inst = dropped_scene.instantiate()
+		parent.add_child(item_inst)
+		item_inst.setup_item(gear)
+		var angle = randf() * TAU
+		var dist = randf_range(18.0, 46.0)
+		item_inst.launch_item(global_position, global_position + Vector2.RIGHT.rotated(angle) * dist)
 
 func _drop_legacy_loot() -> void:
 	if is_in_group("bosses"):

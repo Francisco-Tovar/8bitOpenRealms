@@ -87,8 +87,8 @@ func _physics_process(delta: float) -> void:
 					if enemy.has_method("take_damage"):
 						enemy.take_damage(b.damage)
 						if StatBus:
-							var col = Color.RED if b.is_crit else Color.BLACK
-							var txt = str(int(b.damage)) + ("!" if b.is_crit else "")
+							var col = Color(1.0, 0.80, 0.22) if b.is_crit else Color.WHITE
+							var txt = str(int(round(b.damage))) + ("!" if b.is_crit else "")
 							StatBus.spawn_text.emit(enemy.global_position, txt, col, b.is_crit)
 							if not enemy.is_in_group("destructible"):
 								StatBus.spawn_blood.emit(enemy.global_position, int(b.damage))

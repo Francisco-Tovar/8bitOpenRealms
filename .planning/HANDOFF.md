@@ -1,32 +1,32 @@
-# Handoff: 8-bit Open Realms (Updated 2026-12-30 after Phase P0)
+# Handoff: 8-bit Open Realms (Updated 2026-12-30 — SOUL Aesthetics, Warrior, Talents & Items)
 
-## Completed
-- **Repo hygiene (`P4-9`)**: Added `.godot/` to `.gitignore` and untracked all 5,465 editor/shader cache files so headless runs never dirty git status.
-- **All Phase P0 bugs & exploits fixed and verified (`P0-1` through `P0-12`)**:
-  - `P0-1`: Short-press `R` no longer saves session loot/XP; requires double-press confirmation within 3 s and abandons run cleanly to `CharacterSelect.tscn` (long-press 3 s also aborts to `CharacterSelect.tscn` instead of the stub `CharacterHub.tscn`).
-  - `P0-2`: Extraction portal now spawns during regular runs upon defeating 1 elite OR reaching 8 kills + 8 discovered rooms (preferring a previously visited loaded room so it doesn't pop directly underneath the player mid-fight), in addition to boss victory.
-  - `P0-3` & `P0-11`: Added `is_dead` guard in `EnemyBase.take_damage` (and `is_broken` check in `BreakableObject.take_damage`) to prevent multi-hit double loot/XP, and guarded all `player_ref` accesses across `EnemyBase`, `Crab`, `EliteCrab`, `EliteScorpion`, and `Minotaur` with `is_instance_valid()`.
-  - `P0-4`: Consolidated player death into a single `is_dead`-guarded `_die()` in `PlayerBase.gd` so `session_fail` fires once and processing stops immediately; damage popup now shows post-defense `final_damage`.
-  - `P0-5`: `WorldManager._on_session_fail()` immediately clears the dead character's save before loading `DeathScreen.tscn`, closing the Alt-F4 permadeath bypass.
-  - `P0-6`: `WorldManager.clear_session_state()` resets `world_root`, `blood_root`, `blood_stain_count`, `portal_instance`, and `boss_defeated`, using `is_instance_valid()` checks throughout.
-  - `P0-7`: Removed duplicate `WorldManager.mark_boss_as_defeated()` call in `Minotaur._die()` when connected to `WorldChunk._on_boss_died`.
-  - `P0-8`: `AudioManager._get_idle_player()` resets `volume_db = 0.0` so `play_hit()` (-8 dB) no longer quiets subsequent pooled SFX.
-  - `P0-9`: Replaced global `seed()` in `WorldChunk` with an isolated `_chunk_rng` passed into `RoomGenerator` and `_spawn_enemies`, and made `BreakableObject` / `Torch` initial visuals position-deterministic so chunk loads never touch global RNG.
-  - `P0-10` & `P0-12`: `ChassisLayout` updates `perk1..6` via `StatBus.stats_updated` with a cached `SystemFont` (zero per-frame allocations), displays class perks in `perk7` + `ProgressionLabel`, populates `NumericHP` (`current/max`), and `PlayerBase.debug_change_level` uses the matching `1.35` exponent.
-- **Verification**: Ran a 16-assertion headless integration test suite covering every P0 fix plus full scene smoke tests; user's real `"Knight"` save (Lv5, 55 gold) verified intact.
+## Git Status Note
+- **Phase P0 fixes** (`P0-1..P0-12` + `.godot/` untracking) are committed on `dev` up to `aead05d`.
+- **SOUL Aesthetics + Playable Warrior + 3-Tab Talent Tree + 8-Slot Procedural RPG Items** are committed on branch **`new-world`** (branched off `aead05d`, fast-forward ahead of `origin/new-world`).
 
-## Next steps (Phase P1 → P2 in `.planning/AUDIT.md`)
-1. **Phase P1 — Combat Feel & Fairness**:
-   - `P1-1` & `P1-2`: Cap enemy fire range to on-screen visibility (~170 px or `VisibleOnScreenNotifier2D`) and increase player weapon range (~180–220 px).
-   - `P1-3`: Add visible bullet-hell hitbox indicator + Shift focus-slow mode.
-   - `P1-4` & `P1-5`: Add 0.3 s attack wind-up telegraphs on elites/bosses, hit-stop on melee/crits, and bullet variety.
-   - `P1-6`: Scale contact damage and fallback enemy projectile damage with `damage_multiplier`.
-   - `P1-7`: Expand Minotaur to 3–4 distinct phases + chassis boss HP bar.
-2. **Phase P2 — Balance & Progression**:
-   - Implement World Levels, percentage-based potion healing, exponential XP curve tuning, and lobby gold shop.
+## What Was Built on `new-world`
+1. **SOUL-Style Full-Screen Fantasy RPG Aesthetics & HUD**:
+   - [Main.tscn](file:///d:/REPOSITORIO/8bitOpenRealms/src/Main.tscn): Expanded `TubeContainer` / `GameViewport` to full-screen integer-scaled 16:9 widescreen (`576x324` × 3 = `1728x972`), disabled the cramped 1980s TV chassis & CRT scanline overlay, tuned `CanvasModulate` to rich dungeon twilight, and warmed hero torchlight in [PlayerBase.tscn](file:///d:/REPOSITORIO/8bitOpenRealms/src/Player/PlayerBase.tscn).
+   - [SoulTheme.gd](file:///d:/REPOSITORIO/8bitOpenRealms/src/UI/SoulTheme.gd) & [SoulHUD.gd](file:///d:/REPOSITORIO/8bitOpenRealms/src/UI/SoulHUD.gd) (`SoulHUD.tscn`): Dark midnight-navy & antique-gold HUD featuring:
+     - Top-Left Hero Portrait + Level Badge + Crimson HP Bar + Emerald Stamina Bar + Sapphire XP Bar + Gold Counter + clickable `[T] X points to spend` prompt.
+     - Top-Center dynamic **Boss Health Bar** when engaging bosses.
+     - Top-Right gold-framed tactical **Minimap**, **Objective Tracker** (step distance & direction to Extraction Portal / hunt goals), and sliding rarity-bordered **Loot Toast Banners**.
+     - Bottom-Center **8-button Action & Quickbar** (`LMB` Cleave/Throw, `RMB` Parry/Slash, `Q` Whirlwind with cooldown readout, `Space` Leap, `1` Health Potion with bag stack count, `2` Stamina Potion with bag stack count, `I` Equipment, `T` Talents) + centered `Paused` menu (`Esc`) and safe double-tap `R` abandon flow.
+   - Combat & World Visual Polish: Grounded oval contact shadows under player & enemies, glowing crimson `0.28s` attack wind-up **Telegraph Rings** on elites/bosses ([EnemyBase.gd](file:///d:/REPOSITORIO/8bitOpenRealms/src/Enemies/EnemyBase.gd)), ground rarity aura + loot beams on dropped gear ([DroppedItem.gd](file:///d:/REPOSITORIO/8bitOpenRealms/src/Items/DroppedItem.gd)), crisp dark-outlined floating damage/crit numbers ([FloatingText.gd](file:///d:/REPOSITORIO/8bitOpenRealms/src/UI/FloatingText.gd)), and capped Crab ranged shots to on-screen `175px` ([Crab.gd](file:///d:/REPOSITORIO/8bitOpenRealms/src/Enemies/Crab.gd)).
 
-## Key environment notes
-- Godot binary: `D:\Godot_v4.6.1\Godot_v4.6.1-stable_win64_console.exe` (not on PATH).
-- Headless smoke test command:
-  `& "D:\Godot_v4.6.1\Godot_v4.6.1-stable_win64_console.exe" --headless --path . --quit-after 600 res://src/Main.tscn`
-- Protect `user://save.json` slot `"Knight"` (use temporary character keys like `"__TestRunner__"` in automated tests).
+2. **Playable Warrior Class (`Warrior.tscn` + `PlayerWarrior.gd`)**:
+   - Re-enabled alongside Knight in [CharacterSelect.gd](file:///d:/REPOSITORIO/8bitOpenRealms/src/UI/CharacterSelect.gd) and [StartScreen.gd](file:///d:/REPOSITORIO/8bitOpenRealms/src/UI/StartScreen.gd).
+   - Uses all `src/Assets/Characters/WARRIOR/` animations (`idle`, `walk`, `attack_1..3`, `whirlwind`, `block`, `leap`).
+   - Kit: `[LMB]` 0-stamina 3-hit Cleave Combo (+22% finisher), `[RMB]` Shield Block & `0.30s` Timed **Sword Parry** (100% damage negate + golden AoE riposte shockwave + stamina restore), `[Q]` **Whirlwind Spin** (dual-pulse 360° cyclone), `[Space]` **Heroic Leap** (dash i-frames + talent landing slam), `[1]`/`[2]` quick potions.
+
+3. **3-Tab Branching Talent Tree (`TalentComponent.gd` + `TalentTreeModal.gd`, `[T]`)**:
+   - 3 tabs × 7 nodes (21 talents across 4 tiers): **Berserker** (Offense/Crit/Execute/Whirlwind/Avatar of Slaughter), **Vanguard** (Armor/Sword Parry/Shield Slam/Thorns/Unbreakable/Aegis bullet-vaporize), **Warlord** (HP%/Stamina Regen/Fleet Footwork/Field Alchemy/Thunderous Leap/Spoils of War/Undying Warlord cheat-death).
+   - +1 Talent Point per level (Lv1 starts with 1 point; existing Lv5 Knight save automatically receives 5 unspent points), full respec (`Reset Talents`), and persisted in `SaveManager`.
+
+4. **8-Slot Paperdoll & Procedural RPG Item System (`ItemGenerator.gd` + `InventoryComponent.gd` + `EquipmentModal.gd`, `[I]`)**:
+   - 8 Paperdoll slots (`Weapon`, `Shield/Offhand`, `Helmet`, `Chest Armor`, `Boots`, `Ring`, `Talisman`, `Trinket`) + 24-slot (`8x3`) Bag Grid + live 2-column Character Stats + Item Inspector & Comparison Card + `Sell Common Gear` button.
+   - Procedural `Prefix + Base + Suffix` items (`"Fierce Knight's Longsword of the Tiger"`, `"Sturdy Crusader Greathelm of the Bear"`) across Common → Legendary rarities, persisted cleanly in `SaveManager` without needing `.tres` files on disk, while keeping 100% backward compatibility with existing `.tres` items and the user's Lv5 Knight save.
+
+## Verification
+- 32-assertion headless integration test suite (`scratch/soul_test_runner.gd`) passed 100% (`EXIT=0`), including legacy Lv5 Knight save compatibility, procedural gear save/load round-trip, talent tree gating & respec, timed Sword Parry, Whirlwind, Loot Toasts, Boss Bar, and modal pause/unpause.
+- All 4 scenes (`StartScreen.tscn`, `CharacterSelect.tscn`, `Main.tscn`, `DeathScreen.tscn`) smoke-tested `CLEAN` in Godot 4.6.1 headless.

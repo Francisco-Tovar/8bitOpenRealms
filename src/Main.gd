@@ -11,8 +11,8 @@ func _ready():
 	$GameLayer/TubeContainer.mouse_filter = Control.MOUSE_FILTER_PASS
 		
 	var world_root = $GameLayer/TubeContainer/GameViewport/WorldRoot
-	var char_name: String = StatBus.selected_character if StatBus else "Knight"
-	var player_scene = preload("res://src/Player/Knight.tscn")
+	var char_name: String = StatBus.selected_character if (StatBus and StatBus.selected_character != "") else "Warrior"
+	var player_scene = preload("res://src/Player/Warrior.tscn") if char_name == "Warrior" else preload("res://src/Player/Knight.tscn")
 
 	var player = player_scene.instantiate()
 	player.name = "Player"
