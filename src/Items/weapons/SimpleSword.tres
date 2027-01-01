@@ -13,17 +13,17 @@ description = "A reliable steel sword. Essential for any adventurer."
 allowed_classes = Array[String](["WARRIOR", "KNIGHT"])
 visual_scale = 0.5
 stats = {
-"att": 3,
+"strength": 3,
 "def": 0,
-"dex": 0,
+"agility": 0,
 "max_hp": 0.0,
 "max_mp": 0.0,
 "spd": 0,
 "vit": 0,
-"wis": 0
+"spirit": 0
 }
 stat_ranges = {
-"att": Vector2(1, 6)
+"strength": Vector2(1, 6)
 }
 base_melee_damage = 3.0
 base_melee_damage_range = Vector2(1, 6)

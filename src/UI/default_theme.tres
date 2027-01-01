@@ -1,69 +1,146 @@
-[gd_resource type="Theme" load_steps=8 format=3]
+[gd_resource type="Theme" format=3]
 
-[ext_resource type="Texture2D" path="res://src/Assets/uiPack/Tiles/Large tiles/Thick outline/tile_0017.png" id="1_normal"]
-[ext_resource type="Texture2D" path="res://src/Assets/uiPack/Tiles/Large tiles/Thick outline/tile_0030.png" id="2_pressed"]
-[ext_resource type="Texture2D" path="res://src/Assets/uiPack/Tiles/Large tiles/Thick outline/tile_0018.png" id="3_panel"]
+[ext_resource type="Texture2D" path="res://src/Assets/ui/button_normal.png" id="button_normal"]
+[ext_resource type="Texture2D" path="res://src/Assets/ui/button_hover.png" id="button_hover"]
+[ext_resource type="Texture2D" path="res://src/Assets/ui/button_pressed.png" id="button_pressed"]
+[ext_resource type="Texture2D" path="res://src/Assets/ui/button_disabled.png" id="button_disabled"]
+[ext_resource type="Texture2D" path="res://src/Assets/ui/window.png" id="window"]
+[ext_resource type="Texture2D" path="res://src/Assets/ui/card.png" id="card"]
+[ext_resource type="Texture2D" path="res://src/Assets/ui/inset.png" id="inset"]
+[ext_resource type="Texture2D" path="res://src/Assets/ui/grabber.png" id="grabber"]
+[ext_resource type="Texture2D" path="res://src/Assets/ui/switch_on.png" id="switch_on"]
+[ext_resource type="Texture2D" path="res://src/Assets/ui/switch_off.png" id="switch_off"]
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_normal"]
-texture = ExtResource("1_normal")
-texture_margin_left = 12.0
-texture_margin_top = 12.0
-texture_margin_right = 12.0
-texture_margin_bottom = 12.0
+[sub_resource type="StyleBoxTexture" id="Button_styles_normal"]
+texture = ExtResource("button_normal")
+texture_margin_left = 9.0
+texture_margin_top = 9.0
+texture_margin_right = 9.0
+texture_margin_bottom = 9.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hover"]
-texture = ExtResource("1_normal")
-texture_margin_left = 12.0
-texture_margin_top = 12.0
-texture_margin_right = 12.0
-texture_margin_bottom = 12.0
-axis_stretch_horizontal = 1
-axis_stretch_vertical = 1
-modulate_color = Color(1.15, 1.1, 0.9, 1)
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pressed"]
-texture = ExtResource("2_pressed")
-texture_margin_left = 12.0
-texture_margin_top = 12.0
-texture_margin_right = 12.0
-texture_margin_bottom = 12.0
+[sub_resource type="StyleBoxTexture" id="Button_styles_hover"]
+texture = ExtResource("button_hover")
+texture_margin_left = 9.0
+texture_margin_top = 9.0
+texture_margin_right = 9.0
+texture_margin_bottom = 9.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_disabled"]
-texture = ExtResource("2_pressed")
-texture_margin_left = 12.0
-texture_margin_top = 12.0
-texture_margin_right = 12.0
-texture_margin_bottom = 12.0
+[sub_resource type="StyleBoxTexture" id="Button_styles_pressed"]
+texture = ExtResource("button_pressed")
+texture_margin_left = 9.0
+texture_margin_top = 9.0
+texture_margin_right = 9.0
+texture_margin_bottom = 9.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
-modulate_color = Color(0.5, 0.5, 0.5, 0.6)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
-texture = ExtResource("3_panel")
-texture_margin_left = 12.0
-texture_margin_top = 12.0
-texture_margin_right = 12.0
-texture_margin_bottom = 12.0
+[sub_resource type="StyleBoxTexture" id="Button_styles_disabled"]
+texture = ExtResource("button_disabled")
+texture_margin_left = 9.0
+texture_margin_top = 9.0
+texture_margin_right = 9.0
+texture_margin_bottom = 9.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="Button_styles_focus"]
+texture = ExtResource("button_hover")
+texture_margin_left = 9.0
+texture_margin_top = 9.0
+texture_margin_right = 9.0
+texture_margin_bottom = 9.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="Panel_styles_panel"]
+texture = ExtResource("window")
+texture_margin_left = 27.0
+texture_margin_top = 27.0
+texture_margin_right = 27.0
+texture_margin_bottom = 27.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="PanelContainer_styles_panel"]
+texture = ExtResource("window")
+texture_margin_left = 27.0
+texture_margin_top = 27.0
+texture_margin_right = 27.0
+texture_margin_bottom = 27.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="TooltipPanel_styles_panel"]
+texture = ExtResource("card")
+texture_margin_left = 9.0
+texture_margin_top = 9.0
+texture_margin_right = 9.0
+texture_margin_bottom = 9.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="HSlider_styles_slider"]
+texture = ExtResource("inset")
+texture_margin_left = 6.0
+texture_margin_top = 6.0
+texture_margin_right = 6.0
+texture_margin_bottom = 6.0
+content_margin_top = 7.0
+content_margin_bottom = 7.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(0.721569, 0.400000, 0.164706, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0, 0, 0, 1)
+content_margin_top = 7.0
+content_margin_bottom = 7.0
+
+[sub_resource type="StyleBoxFlat" id="fill_lit"]
+bg_color = Color(0.878431, 0.541176, 0.235294, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0, 0, 0, 1)
+content_margin_top = 7.0
+content_margin_bottom = 7.0
+
+[sub_resource type="StyleBoxEmpty" id="none"]
 
 [resource]
-Button/colors/font_color = Color(1, 1, 1, 1)
-Button/colors/font_disabled_color = Color(0.6, 0.6, 0.6, 1)
-Button/colors/font_focus_color = Color(1, 0.85, 0.3, 1)
-Button/colors/font_hover_color = Color(1, 0.85, 0.3, 1)
-Button/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
-Button/colors/font_outline_color = Color(0.2, 0.1, 0.05, 1)
-Button/colors/font_pressed_color = Color(0.85, 0.8, 0.8, 1)
-Button/constants/outline_size = 4
-Button/styles/disabled = SubResource("StyleBoxTexture_disabled")
-Button/styles/focus = SubResource("StyleBoxTexture_hover")
-Button/styles/hover = SubResource("StyleBoxTexture_hover")
-Button/styles/normal = SubResource("StyleBoxTexture_normal")
-Button/styles/pressed = SubResource("StyleBoxTexture_pressed")
-Panel/styles/panel = SubResource("StyleBoxTexture_panel")
-PanelContainer/styles/panel = SubResource("StyleBoxTexture_panel")
+Button/colors/font_color = Color(0.89, 0.85, 0.77, 1)
+Button/colors/font_hover_color = Color(1, 0.94, 0.8, 1)
+Button/colors/font_focus_color = Color(1, 0.94, 0.8, 1)
+Button/colors/font_pressed_color = Color(1, 0.7, 0.36, 1)
+Button/colors/font_disabled_color = Color(0.42, 0.4, 0.4, 1)
+Button/styles/normal = SubResource("Button_styles_normal")
+Button/styles/hover = SubResource("Button_styles_hover")
+Button/styles/pressed = SubResource("Button_styles_pressed")
+Button/styles/disabled = SubResource("Button_styles_disabled")
+Button/styles/focus = SubResource("Button_styles_focus")
+Panel/styles/panel = SubResource("Panel_styles_panel")
+PanelContainer/styles/panel = SubResource("PanelContainer_styles_panel")
+TooltipPanel/styles/panel = SubResource("TooltipPanel_styles_panel")
+HSlider/styles/slider = SubResource("HSlider_styles_slider")
+HSlider/styles/grabber_area = SubResource("fill")
+HSlider/styles/grabber_area_highlight = SubResource("fill_lit")
+HSlider/icons/grabber = ExtResource("grabber")
+HSlider/icons/grabber_highlight = ExtResource("grabber")
+HSlider/icons/grabber_disabled = ExtResource("grabber")
+CheckButton/icons/checked = ExtResource("switch_on")
+CheckButton/icons/unchecked = ExtResource("switch_off")
+CheckButton/styles/normal = SubResource("none")
+CheckButton/styles/hover = SubResource("none")
+CheckButton/styles/pressed = SubResource("none")
+CheckButton/styles/hover_pressed = SubResource("none")
+CheckButton/styles/focus = SubResource("none")
+CheckButton/styles/disabled = SubResource("none")

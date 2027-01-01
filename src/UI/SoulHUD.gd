@@ -3,8 +3,8 @@ class_name SoulHUD
 ## Full-screen Fantasy RPG HUD inspired by SOUL:
 ## - Top-Left: Gold-rimmed Hero Portrait + Level Badge, HP/Stamina/XP bars, Gold, [T] Talent Points prompt
 ## - Top-Center: Dynamic Boss Health Bar
-## - Top-Right: Gold-rimmed Tactical Minimap, Objective Tracker, Sliding Rarity Loot Toast Stack
-## - Bottom-Center: 6-Slot Action & Potion Hotbar + [I] Equipment & [T] Talents buttons
+## - Top-Right: Gold-rimmed Tactical Minimap, Objective Tracker
+## - Bottom-Center: Loot and message feed, action bar (drag abilities to swap their keys), [I] and [T] buttons
 ## - Centered Modals: EquipmentModal ([I]/[C]/[Tab]), TalentTreeModal ([T]), Pause Menu ([Esc]), Safe Abandon ([R])
 
 class MinimapCanvas extends Control:
@@ -12,6 +12,59 @@ class MinimapCanvas extends Control:
 	func _draw() -> void:
 		if hud:
 			hud._draw_minimap(self)
+
+## One square on the action bar. Ability slots can be dragged onto each other to swap keys.
+class HotbarSlot extends PanelContainer:
+	var hud: SoulHUD = null
+	var idx: int = -1
+	var icon: TextureRect
+	var key_tag: Label
+	var badge: Label
+	var _drop_hover := false
+
+	func ability() -> String:
+		return hud.player_ref.action_bar.slots[idx] if idx < ActionBar.KEYS.size() and is_instance_valid(hud.player_ref) else ""
+
+	func paint(border: Color, bg: Color = SoulTheme.BG_SLOT, width: int = 2) -> void:
+		if _drop_hover:
+			border = Color(0.45, 0.95, 0.55)
+			width = 3
+		add_theme_stylebox_override("panel", SoulTheme.make_slot_style(border, bg, width))
+
+	func _get_drag_data(_at: Vector2) -> Variant:
+		if ability() == "" or ActionBar.info(ability()).is_empty():
+			return null
+		var ghost := TextureRect.new()
+		ghost.texture = icon.texture
+		ghost.size = Vector2(48, 48)
+		ghost.position = Vector2(-24, -24)
+		ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var holder := Control.new()
+		holder.add_child(ghost)
+		set_drag_preview(holder)
+		return {"ability_slot": idx}
+
+	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+		_drop_hover = data is Dictionary and data.has("ability_slot") and data["ability_slot"] != idx and ability() != ""
+		return _drop_hover
+
+	func _drop_data(_at: Vector2, data: Variant) -> void:
+		_drop_hover = false
+		hud.player_ref.action_bar.swap(int(data["ability_slot"]), idx)
+		AudioManager.play("equip")
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_MOUSE_EXIT or what == NOTIFICATION_DRAG_END:
+			_drop_hover = false
+
+	func _make_custom_tooltip(for_text: String) -> Object:
+		return SoulTheme.make_tooltip(for_text)
+
+	func _gui_input(event: InputEvent) -> void:
+		# On release, so that starting a drag does not set the ability off
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and Rect2(Vector2.ZERO, size).has_point(event.position):
+			hud._on_hotbar_clicked(idx)
 
 var player_ref: PlayerBase = null
 
@@ -24,8 +77,10 @@ var _hp_bar: ProgressBar
 var _hp_lbl: Label
 var _mp_bar: ProgressBar
 var _mp_lbl: Label
+var _mp_name := ""
 var _xp_bar: ProgressBar
 var _gold_lbl: Label
+var _ember_lbl: Label
 var _talent_prompt_btn: Button
 
 # Top-Center Boss Bar
@@ -34,19 +89,24 @@ var _boss_name_lbl: Label
 var _boss_hp_bar: ProgressBar
 var _boss_hp_lbl: Label
 
-# Top-Right Minimap, Objective & Loot Toasts
+# Top-Right Minimap & Objective
 var _minimap_canvas: MinimapCanvas
 var _objective_lbl: Label
-var _toast_vbox: VBoxContainer
 
 # Bottom Hotbar
-var _hotbar_slots: Array[PanelContainer] = []
+var _hotbar_slots: Array[HotbarSlot] = []
+var _bot_bar: PanelContainer
+var _feed: MessageFeed
+var _float_layer: Control
 
 # Modal Backdrop & Windows
 var _modal_backdrop: ColorRect
 var _equip_modal: EquipmentModal
 var _talent_modal: TalentTreeModal
 var _pause_modal: PanelContainer
+var _options_modal: OptionsPanel
+var _touch: TouchControls
+var _pause_texts: Dictionary = {} # Button -> its text with the key
 
 var _abandon_confirm_pending: bool = false
 var _abandon_confirm_timer: float = 0.0
@@ -72,7 +132,8 @@ func _connect_signals() -> void:
 	StatBus.leveled_up.connect(_on_leveled_up)
 	StatBus.gold_changed.connect(_on_gold_changed)
 	StatBus.talent_points_changed.connect(_on_talent_points_changed)
-	StatBus.loot_acquired.connect(_on_loot_acquired)
+	StatBus.loot_acquired.connect(func(item: Resource, count: int): _feed.add_loot(item, count))
+	StatBus.spawn_text.connect(_on_spawn_text)
 	StatBus.stats_updated.connect(func(_a,_d,_s,_x,_v,_w): _sync_player())
 
 func _sync_player() -> void:
@@ -83,6 +144,7 @@ func _sync_player() -> void:
 			player_ref = players[0]
 			if player_ref.inventory and not player_ref.inventory.inventory_changed.is_connected(_on_player_inventory_changed):
 				player_ref.inventory.inventory_changed.connect(_on_player_inventory_changed)
+				player_ref.action_bar.changed.connect(_refresh_hotbar)
 			_equip_modal.bind_player(player_ref)
 			_talent_modal.bind_player(player_ref)
 			_refresh_unit_frame()
@@ -97,6 +159,10 @@ func _refresh_portrait_avatar() -> void:
 		portrait_avatar.apply_equipment(player_ref.inventory)
 
 func _build_hud() -> void:
+	_float_layer = Control.new()
+	_float_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_float_layer)
+
 	# ── 1. TOP-LEFT HERO UNIT FRAME ──────────────────────────────────────
 	var tl_root := VBoxContainer.new()
 	tl_root.position = Vector2(18, 16)
@@ -112,7 +178,7 @@ func _build_hud() -> void:
 	portrait_frame.custom_minimum_size = Vector2(64, 64)
 	portrait_frame.tooltip_text = "Equipment & Inventory [I]"
 	portrait_frame.mouse_filter = Control.MOUSE_FILTER_STOP
-	portrait_frame.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(Color(0.08, 0.10, 0.20, 0.96), SoulTheme.GOLD_BRIGHT, 2, 6, 4))
+	portrait_frame.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(SoulTheme.BG_INSET, SoulTheme.GOLD_BORDER, 2, 6, 4))
 	portrait_frame.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			toggle_equipment()
@@ -144,8 +210,8 @@ func _build_hud() -> void:
 
 	portrait_avatar = WarriorAvatar.new()
 	portrait_avatar.name = "HUDWarriorAvatar"
-	portrait_avatar.position = Vector2(27.0, 38.0)
-	portrait_avatar.scale = Vector2(2.4, 2.4)
+	portrait_avatar.position = Vector2(25.0, 33.0)
+	portrait_avatar.scale = Vector2(2.0, 2.0)
 	_portrait_vp.add_child(portrait_avatar)
 
 	var lvl_pill := PanelContainer.new()
@@ -154,7 +220,7 @@ func _build_hud() -> void:
 	lvl_pill.offset_top = -20
 	lvl_pill.offset_right = 2
 	lvl_pill.offset_bottom = 2
-	lvl_pill.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(Color(0.06, 0.08, 0.16, 0.98), SoulTheme.GOLD_BRIGHT, 1, 4, 2))
+	lvl_pill.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(SoulTheme.BG_SLOT, SoulTheme.GOLD_BORDER, 1, 4, 2))
 	p_overlay.add_child(lvl_pill)
 
 	_level_lbl = Label.new()
@@ -219,6 +285,16 @@ func _build_hud() -> void:
 	SoulTheme.style_label(_gold_lbl, 13, Color(1.0, 0.85, 0.30), 2)
 	gold_pill.add_child(_gold_lbl)
 
+	var ember_pill := PanelContainer.new()
+	ember_pill.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(SoulTheme.BG_HUD_CARD, SoulTheme.GOLD_DIM, 1, 4, 5))
+	ember_pill.tooltip_text = "Embers for the camp fire. They only count once you bring them home."
+	meta_row.add_child(ember_pill)
+	_ember_lbl = Label.new()
+	SoulTheme.style_label(_ember_lbl, 13, SoulTheme.EMBER, 2)
+	ember_pill.add_child(_ember_lbl)
+	_on_embers_changed(WorldManager.embers)
+	StatBus.embers_changed.connect(_on_embers_changed)
+
 	_talent_prompt_btn = Button.new()
 	_talent_prompt_btn.text = "[T] 1 point to spend"
 	SoulTheme.style_button(_talent_prompt_btn, true, 12)
@@ -257,7 +333,7 @@ func _build_hud() -> void:
 	SoulTheme.style_label(_boss_hp_lbl, 12, Color.WHITE, 2)
 	_boss_hp_bar.add_child(_boss_hp_lbl)
 
-	# ── 3. TOP-RIGHT MINIMAP, OBJECTIVE TRACKER & LOOT TOASTS ────────────
+	# ── 3. TOP-RIGHT MINIMAP, OBJECTIVE TRACKER ──────────────────────────
 	var tr_vbox := VBoxContainer.new()
 	tr_vbox.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	tr_vbox.offset_left = -280
@@ -276,7 +352,7 @@ func _build_hud() -> void:
 	var map_frame := PanelContainer.new()
 	map_frame.custom_minimum_size = Vector2(156, 134)
 	map_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	map_frame.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(Color(0.04, 0.06, 0.11, 0.92), SoulTheme.GOLD_BORDER, 2, 6, 4))
+	map_frame.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(SoulTheme.BG_HUD_CARD, SoulTheme.GOLD_BORDER, 2, 6, 4))
 	map_align.add_child(map_frame)
 
 	_minimap_canvas = MinimapCanvas.new()
@@ -295,51 +371,53 @@ func _build_hud() -> void:
 	SoulTheme.style_label(_objective_lbl, 12, SoulTheme.TEXT_CREAM, 2)
 	obj_card.add_child(_objective_lbl)
 
-	_toast_vbox = VBoxContainer.new()
-	_toast_vbox.add_theme_constant_override("separation", 6)
-	_toast_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr_vbox.add_child(_toast_vbox)
+	# ── 4. MESSAGES ABOVE THE ACTION BAR ─────────────────────────────────
+	add_child(InteractPrompt.new())
+	_feed = MessageFeed.new()
+	_feed.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_feed.offset_left = -400
+	_feed.offset_right = 400
+	_feed.offset_top = -360
+	_feed.offset_bottom = -112
+	add_child(_feed)
 
-	# ── 4. BOTTOM-CENTER ACTION & POTION HOTBAR ──────────────────────────
-	var bot_bar := PanelContainer.new()
-	bot_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	bot_bar.custom_minimum_size = Vector2(540, 68)
-	bot_bar.offset_left = -270
-	bot_bar.offset_top = -82
-	bot_bar.offset_right = 270
-	bot_bar.offset_bottom = -14
-	bot_bar.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(Color(0.045, 0.065, 0.125, 0.94), SoulTheme.GOLD_BORDER, 2, 6, 6))
-	add_child(bot_bar)
-
-	var hb_row := HBoxContainer.new()
-	hb_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb_row.add_theme_constant_override("separation", 8)
-	bot_bar.add_child(hb_row)
-
-	var hotbar_defs := [
-		{"key": "LMB", "name": "Cleave", "icon": "res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 4.png"},
-		{"key": "RMB", "name": "Parry", "icon": "res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 3.png"},
-		{"key": "Q", "name": "Whirlwind", "icon": "res://src/Assets/INVENTORY ICONS/AXES/AXE 10.png"},
-		{"key": "SPC", "name": "Leap", "icon": "res://src/Assets/INVENTORY ICONS/FOOTWEARS/FOOTWEAR 5.png"},
-		{"key": "1", "name": "HP Pot", "icon": "res://src/Assets/INVENTORY ICONS/POTIONS/POTION 1.png"},
-		{"key": "2", "name": "Stam Pot", "icon": "res://src/Assets/INVENTORY ICONS/POTIONS/POTION 3.png"},
-		{"key": "I", "name": "Gear", "icon": "res://src/Assets/INVENTORY ICONS/ARMORS/ARMOR 4.png"},
-		{"key": "T", "name": "Talents", "icon": "res://src/Assets/INVENTORY ICONS/SCROLLS/SCROLL 4.png"}
-	]
-
-	_hotbar_slots.clear()
-	for i in range(hotbar_defs.size()):
-		var d: Dictionary = hotbar_defs[i]
-		var slot = _create_hotbar_slot(i, str(d["key"]), str(d["name"]), str(d["icon"]))
-		hb_row.add_child(slot)
-		_hotbar_slots.append(slot)
+	_touch = TouchControls.new()
+	_touch.changed.connect(_on_touch_changed)
+	_touch.gear_wanted.connect(toggle_equipment)
+	_touch.talents_wanted.connect(toggle_talents)
+	_touch.menu_wanted.connect(toggle_pause)
+	add_child(_touch)
 
 	# ── 5. CENTERED MODAL BACKDROP & WINDOWS ─────────────────────────────
 	_modal_backdrop = ColorRect.new()
 	_modal_backdrop.visible = false
-	_modal_backdrop.color = Color(0.01, 0.02, 0.05, 0.62)
+	_modal_backdrop.color = SoulTheme.BACKDROP
 	_modal_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_modal_backdrop)
+
+	# ── 6. ACTION BAR, in front of the backdrop so it can be arranged while paused ──
+	_bot_bar = PanelContainer.new()
+	_bot_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_bot_bar.custom_minimum_size = Vector2(592, 82)
+	_bot_bar.offset_left = -296
+	_bot_bar.offset_top = -96
+	_bot_bar.offset_right = 296
+	_bot_bar.offset_bottom = -14
+	_bot_bar.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(SoulTheme.BG_HUD_CARD, SoulTheme.GOLD_BORDER, 2, 6, 6))
+	add_child(_bot_bar)
+	var hb_row := HBoxContainer.new()
+	hb_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb_row.add_theme_constant_override("separation", 6)
+	_bot_bar.add_child(hb_row)
+	_hotbar_slots.clear()
+	for i in ActionBar.KEYS.size() + 2:
+		if i == ActionBar.KEYS.size():
+			hb_row.add_child(VSeparator.new())
+		var slot := _create_hotbar_slot(i)
+		hb_row.add_child(slot)
+		_hotbar_slots.append(slot)
+	_paint_window_slot(6, "I", "Gear", "ARMORS/ARMOR 4")
+	_paint_window_slot(7, "T", "Talents", "SCROLLS/SCROLL 4")
 
 	var modal_center := CenterContainer.new()
 	modal_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -359,78 +437,82 @@ func _build_hud() -> void:
 	_pause_modal = _build_pause_modal()
 	_pause_modal.visible = false
 	modal_center.add_child(_pause_modal)
+	_options_modal = OptionsPanel.new()
+	_options_modal.visible = false
+	_options_modal.closed.connect(func():
+		_options_modal.visible = false
+		_pause_modal.visible = true)
+	modal_center.add_child(_options_modal)
+	_on_touch_changed()
 
-func _create_hotbar_slot(idx: int, key_txt: String, title_txt: String, icon_path: String) -> PanelContainer:
-	var box := PanelContainer.new()
-	box.custom_minimum_size = Vector2(54, 54)
+## The buttons for the thumbs take the place of the action bar.
+func _on_touch_changed() -> void:
+	_bot_bar.visible = not TouchControls.on
+	_feed.offset_bottom = -124.0 if TouchControls.on else -112.0
+	for btn: Button in _pause_texts:
+		btn.text = TouchControls.say(_pause_texts[btn])
+	if is_instance_valid(player_ref) and player_ref.talents:
+		_on_talent_points_changed(player_ref.talents.get_unspent_points())
+
+func _create_hotbar_slot(idx: int) -> HotbarSlot:
+	var box := HotbarSlot.new()
+	box.hud = self
+	box.idx = idx
+	box.custom_minimum_size = Vector2(64, 66)
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
-	box.add_theme_stylebox_override("panel", SoulTheme.make_slot_style(SoulTheme.GOLD_DIM, SoulTheme.BG_SLOT, 2))
+	box.paint(SoulTheme.GOLD_DIM)
 
 	var inner := Control.new()
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(inner)
 
-	var ic := TextureRect.new()
-	ic.name = "Icon"
-	ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	ic.offset_left = 5
-	ic.offset_top = 5
-	ic.offset_right = -5
-	ic.offset_bottom = -5
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists(icon_path):
-		ic.texture = load(icon_path)
-	inner.add_child(ic)
+	box.icon = TextureRect.new()
+	box.icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.icon.offset_left = 12
+	box.icon.offset_top = 12
+	box.icon.offset_right = -12
+	box.icon.offset_bottom = -14
+	box.icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	box.icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	box.icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	box.icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(box.icon)
 
-	var key_lbl := Label.new()
-	key_lbl.name = "KeyTag"
-	key_lbl.text = key_txt
-	key_lbl.position = Vector2(3, 1)
-	key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	SoulTheme.style_label(key_lbl, 10, SoulTheme.GOLD_BRIGHT, 2)
-	inner.add_child(key_lbl)
+	box.key_tag = Label.new()
+	box.key_tag.position = Vector2(4, 0)
+	SoulTheme.style_label(box.key_tag, 12, SoulTheme.GOLD_BRIGHT, 4)
+	inner.add_child(box.key_tag)
 
-	var badge := Label.new()
-	badge.name = "Badge"
-	badge.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	badge.offset_left = -36
-	badge.offset_top = -16
-	badge.offset_right = -3
-	badge.offset_bottom = -1
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.text = title_txt if idx < 4 or idx >= 6 else "0"
-	SoulTheme.style_label(badge, 9 if (idx < 4 or idx >= 6) else 12, SoulTheme.TEXT_CREAM, 2)
-	inner.add_child(badge)
-
-	box.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			_on_hotbar_clicked(idx)
-	)
+	box.badge = Label.new()
+	box.badge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	box.badge.offset_top = -17
+	box.badge.offset_bottom = -1
+	box.badge.clip_text = true
+	box.badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	SoulTheme.style_label(box.badge, 11, SoulTheme.TEXT_CREAM, 3)
+	inner.add_child(box.badge)
 	return box
+
+func _paint_window_slot(idx: int, key: String, title: String, icon: String) -> void:
+	_hotbar_slots[idx].key_tag.text = key
+	_hotbar_slots[idx].badge.text = title
+	_hotbar_slots[idx].icon.texture = load("res://src/Assets/INVENTORY ICONS/%s.png" % icon)
 
 func _on_hotbar_clicked(idx: int) -> void:
 	_sync_player()
-	match idx:
-		2:
-			if is_instance_valid(player_ref): player_ref.perform_whirlwind()
-		4:
-			if is_instance_valid(player_ref) and player_ref.inventory:
-				player_ref.inventory.use_first_consumable(true, player_ref)
-		5:
-			if is_instance_valid(player_ref) and player_ref.inventory:
-				player_ref.inventory.use_first_consumable(false, player_ref)
-		6:
-			toggle_equipment()
-		7:
-			toggle_talents()
+	if idx == 6:
+		toggle_equipment()
+	elif idx == 7:
+		toggle_talents()
+	elif is_instance_valid(player_ref) and not get_tree().paused:
+		match player_ref.action_bar.slots[idx]:
+			"whirlwind": player_ref.perform_whirlwind()
+			"health": player_ref.drink_potion(true)
+			"stamina": player_ref.drink_potion(false)
 
 func _build_pause_modal() -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(320, 310)
+	panel.custom_minimum_size = Vector2(420, 0)
 	panel.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(SoulTheme.BG_WINDOW, SoulTheme.GOLD_BORDER, 2, 6, 18))
 
 	var vbox := VBoxContainer.new()
@@ -445,60 +527,70 @@ func _build_pause_modal() -> PanelContainer:
 
 	var btn_resume := Button.new()
 	btn_resume.text = "Resume"
-	SoulTheme.style_button(btn_resume, true, 15)
+	SoulTheme.style_button(btn_resume, true, 17)
 	btn_resume.pressed.connect(_close_all_modals)
 	vbox.add_child(btn_resume)
 
 	var btn_eq := Button.new()
-	btn_eq.text = "Equipment & Bag [I]"
-	SoulTheme.style_button(btn_eq, false, 14)
+	_pause_texts[btn_eq] = "Gear  [I]"
+	SoulTheme.style_button(btn_eq, false, 17)
 	btn_eq.pressed.connect(toggle_equipment)
 	vbox.add_child(btn_eq)
 
 	var btn_tal := Button.new()
-	btn_tal.text = "Talent Tree [T]"
-	SoulTheme.style_button(btn_tal, false, 14)
+	_pause_texts[btn_tal] = "Talents  [T]"
+	SoulTheme.style_button(btn_tal, false, 17)
 	btn_tal.pressed.connect(toggle_talents)
 	vbox.add_child(btn_tal)
 
-	var btn_mute := Button.new()
-	btn_mute.text = "Toggle Music [M]"
-	SoulTheme.style_button(btn_mute, false, 14)
-	btn_mute.pressed.connect(func(): if AudioManager: AudioManager.toggle_music())
-	vbox.add_child(btn_mute)
+	var btn_options := Button.new()
+	btn_options.text = "Options"
+	SoulTheme.style_button(btn_options, false, 17)
+	btn_options.pressed.connect(func():
+		_pause_modal.visible = false
+		_options_modal.visible = true)
+	vbox.add_child(btn_options)
+
+	var btn_leave := Button.new()
+	btn_leave.text = "Save and Leave"
+	SoulTheme.style_button(btn_leave, false, 17)
+	btn_leave.pressed.connect(_leave_run)
+	vbox.add_child(btn_leave)
 
 	var btn_abandon := Button.new()
-	btn_abandon.text = "Abandon Run to Camp (Loot Lost)"
-	SoulTheme.style_button(btn_abandon, false, 13)
+	btn_abandon.text = "Give Up (Loot Lost)"
+	SoulTheme.style_button(btn_abandon, false, 17)
 	btn_abandon.pressed.connect(_abandon_run_to_lobby)
 	vbox.add_child(btn_abandon)
 
 	return panel
 
+## Redraws everything once the save has been applied to the hero.
+func refresh_after_load() -> void:
+	_sync_player()
+	_refresh_unit_frame()
+	_refresh_hotbar()
+
 func toggle_equipment() -> void:
 	_sync_player()
-	var open = not _equip_modal.visible
-	_equip_modal.visible = open
-	_talent_modal.visible = false
-	_pause_modal.visible = false
-	_modal_backdrop.visible = open
-	get_tree().paused = open
-	if open:
-		_equip_modal.refresh_all()
+	_toggle_window(_equip_modal)
 
 func toggle_talents() -> void:
 	_sync_player()
-	var open = not _talent_modal.visible
-	_talent_modal.visible = open
-	_equip_modal.visible = false
-	_pause_modal.visible = false
+	_toggle_window(_talent_modal)
+
+func _toggle_window(window: Control) -> void:
+	var open := not window.visible
+	for w: Control in [_equip_modal, _talent_modal, _pause_modal, _options_modal]:
+		w.visible = open and w == window
 	_modal_backdrop.visible = open
 	get_tree().paused = open
+	AudioManager.play("ui_open" if open else "ui_close")
 	if open:
-		_talent_modal.refresh_all()
+		window.call("refresh_all")
 
 func toggle_pause() -> void:
-	if _equip_modal.visible or _talent_modal.visible:
+	if _equip_modal.visible or _talent_modal.visible or _options_modal.visible:
 		_close_all_modals()
 		return
 	var open = not _pause_modal.visible
@@ -510,10 +602,23 @@ func _close_all_modals() -> void:
 	_equip_modal.visible = false
 	_talent_modal.visible = false
 	_pause_modal.visible = false
+	_options_modal.visible = false
 	_modal_backdrop.visible = false
+	AudioManager.play("ui_close")
 	get_tree().paused = false
 	if StatBus:
 		StatBus.hide_tooltip.emit()
+
+func _on_spawn_text(pos: Vector2, val: String, color: Color, is_big: bool) -> void:
+	if WorldManager.is_number_text(val):
+		return # Damage numbers are drawn in the world
+	_sync_player()
+	if val.length() > 9:
+		_feed.add_message(val, color)
+	elif is_instance_valid(player_ref):
+		var word := preload("res://src/UI/FloatingText.tscn").instantiate()
+		_float_layer.add_child(word)
+		word.setup_on_hud(player_ref, pos - Vector2(0, 8 * (_float_layer.get_child_count() - 1)), val, color, is_big)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -533,11 +638,19 @@ func _unhandled_input(event: InputEvent) -> void:
 					_abandon_confirm_pending = true
 					_abandon_confirm_timer = 3.0
 					if is_instance_valid(player_ref) and StatBus:
-						StatBus.spawn_text.emit(player_ref.global_position, "PRESS R AGAIN TO ABANDON RUN (LOOT LOST)", Color.ORANGE, true)
+						StatBus.spawn_text.emit(player_ref.global_position, "Press R again to abandon the run. All loot is lost!", Color.ORANGE, true)
 				else:
 					_abandon_confirm_pending = false
 					_abandon_run_to_lobby()
 				get_viewport().set_input_as_handled()
+
+## The run waits on disk; "Continue" in the menu picks it up again.
+func _leave_run() -> void:
+	WorldManager.save_run()
+	_close_all_modals()
+	BulletManager.bullets.clear()
+	WorldManager.leave_world()
+	get_tree().change_scene_to_file("res://src/UI/StartScreen.tscn")
 
 func _abandon_run_to_lobby() -> void:
 	_close_all_modals()
@@ -559,6 +672,8 @@ func _process(delta: float) -> void:
 	_update_boss_bar()
 	_update_objective_tracker()
 	_update_hotbar_states()
+	if is_instance_valid(player_ref):
+		player_ref.action_bar.pointer_on_ui = get_viewport().gui_is_dragging() or _bot_bar.visible and _bot_bar.get_global_rect().has_point(get_global_mouse_position())
 	if _minimap_canvas:
 		_minimap_canvas.queue_redraw()
 
@@ -574,51 +689,64 @@ func _refresh_unit_frame() -> void:
 		_on_talent_points_changed(player_ref.talents.get_unspent_points())
 
 func _refresh_hotbar() -> void:
-	if not is_instance_valid(player_ref) or not player_ref.inventory or _hotbar_slots.size() < 8:
+	if not is_instance_valid(player_ref) or not player_ref.inventory:
 		return
 	var inv := player_ref.inventory
-	var lmb_badge: Label = _hotbar_slots[0].get_child(0).get_node("Badge")
-	var rmb_badge: Label = _hotbar_slots[1].get_child(0).get_node("Badge")
-	lmb_badge.text = "Cleave"
-	rmb_badge.text = "Parry"
-
-	var lmb_icon: TextureRect = _hotbar_slots[0].get_child(0).get_node("Icon")
-	var rmb_icon: TextureRect = _hotbar_slots[1].get_child(0).get_node("Icon")
-	if inv.equipment[0] != null and inv.equipment[0].icon != null:
-		lmb_icon.texture = inv.equipment[0].icon
-	elif ResourceLoader.exists("res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 4.png"):
-		lmb_icon.texture = load("res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 4.png")
-	if inv.equipment[6] != null and inv.equipment[6].icon != null:
-		rmb_icon.texture = inv.equipment[6].icon
-	elif ResourceLoader.exists("res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 3.png"):
-		rmb_icon.texture = load("res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 3.png")
-
-	var hp_cnt := player_ref.inventory.count_consumables_by_kind(true)
-	var mp_cnt := player_ref.inventory.count_consumables_by_kind(false)
-	var b4: Label = _hotbar_slots[4].get_child(0).get_node("Badge")
-	var b5: Label = _hotbar_slots[5].get_child(0).get_node("Badge")
-	b4.text = str(hp_cnt)
-	b5.text = str(mp_cnt)
-	_hotbar_slots[4].get_child(0).get_node("Icon").self_modulate = Color.WHITE if hp_cnt > 0 else Color(0.4, 0.4, 0.5, 0.5)
-	_hotbar_slots[5].get_child(0).get_node("Icon").self_modulate = Color.WHITE if mp_cnt > 0 else Color(0.4, 0.4, 0.5, 0.5)
+	for i in ActionBar.KEYS.size():
+		var slot := _hotbar_slots[i]
+		var ability := player_ref.action_bar.slots[i]
+		var info := ActionBar.info(ability)
+		if info.is_empty(): # His job has no use for it, but the key can take another
+			var free: String = ActionBar.KEYS[i]["label"]
+			slot.key_tag.text = free
+			slot.badge.text = ""
+			slot.icon.texture = null
+			slot.tooltip_text = "Free [%s]\nDrag an ability here to put it on this key." % free
+			continue
+		if ability == "block" and inv.only_parries():
+			info = info.merged(ActionBar.TWO_HAND_PARRY, true)
+		var key: String = ActionBar.KEYS[i]["label"]
+		slot.key_tag.text = key
+		slot.badge.text = Job.short_special() if ability == "whirlwind" else info["name"]
+		slot.badge.add_theme_color_override("font_color", SoulTheme.TEXT_CREAM)
+		slot.icon.texture = load("res://src/Assets/INVENTORY ICONS/%s.png" % info["icon"])
+		slot.icon.self_modulate = Color.WHITE
+		if ability in ["whirlwind", "roll"]:
+			var cost := player_ref.special_cost() if ability == "whirlwind" else player_ref.effective_dodge_cost
+			if cost > 0.0:
+				info = info.merged({"text": "%s\nCosts %d %s." % [info["text"], roundi(cost), Job.bar_name().to_lower()]}, true)
+		if ability == "stamina" and Job.builds_up():
+			info = info.merged({"text": "Drink a stamina potion from your bag. It gives you %s." % Job.bar_name().to_lower()}, true)
+		slot.tooltip_text = "%s [%s]\n%s\nDrag it onto another slot to swap their keys." % [info["name"], key, info["text"]]
+		match ability:
+			"attack":
+				if inv.equipment[0]:
+					slot.icon.texture = inv.equipment[0].icon
+			"block":
+				# With both hands on the weapon, he guards with that
+				var guard: ItemData = inv.active_shield() if inv.active_shield() else inv.equipment[0]
+				if guard:
+					slot.icon.texture = guard.icon
+			"health", "stamina":
+				var left := inv.count_consumables_by_kind(ability == "health")
+				slot.badge.text = "x%d" % left
+				slot.icon.self_modulate = Color.WHITE if left > 0 else Color(0.4, 0.4, 0.5, 0.5)
 
 func _update_hotbar_states() -> void:
-	if not is_instance_valid(player_ref) or _hotbar_slots.size() < 8: return
-	# Highlight Parry slot while blocking
-	var parry_active = player_ref.is_blocking
-	_hotbar_slots[1].add_theme_stylebox_override("panel", SoulTheme.make_slot_style(
-		SoulTheme.GOLD_BRIGHT if parry_active else SoulTheme.GOLD_DIM,
-		Color(0.22, 0.18, 0.06, 0.96) if parry_active else SoulTheme.BG_SLOT,
-		3 if parry_active else 2
-	))
-	# Show Whirlwind cooldown readout
-	var ww_badge: Label = _hotbar_slots[2].get_child(0).get_node("Badge")
-	if player_ref.whirlwind_cooldown_timer > 0.05:
-		ww_badge.text = "%.1fs" % player_ref.whirlwind_cooldown_timer
-		ww_badge.add_theme_color_override("font_color", Color(1.0, 0.72, 0.30))
-	else:
-		ww_badge.text = "Spin"
-		ww_badge.add_theme_color_override("font_color", SoulTheme.TEXT_CREAM)
+	if not is_instance_valid(player_ref): return
+	for slot in _hotbar_slots:
+		var ability := slot.ability()
+		if ability == "block" and player_ref.is_blocking:
+			slot.paint(SoulTheme.GOLD_BRIGHT, Color(0.22, 0.18, 0.06, 0.96), 3)
+		else:
+			slot.paint(SoulTheme.GOLD_DIM)
+		if ability in ["whirlwind", "roll"]:
+			var is_roll := ability == "roll"
+			var wait := player_ref.roll_cooldown_timer if is_roll else player_ref.whirlwind_cooldown_timer
+			var enough := player_ref.mp >= (player_ref.effective_dodge_cost if is_roll else player_ref.special_cost())
+			slot.icon.self_modulate = Color.WHITE if enough and wait <= 0.05 else Color(0.45, 0.42, 0.45, 0.8)
+			slot.badge.text = "%.1fs" % wait if wait > 0.05 else (str(ActionBar.info("roll")["name"]) if is_roll else Job.short_special())
+			slot.badge.add_theme_color_override("font_color", Color(1.0, 0.72, 0.30) if wait > 0.05 else SoulTheme.TEXT_CREAM)
 
 func _on_hp_changed(current: float, max_val: float) -> void:
 	_hp_bar.max_value = max(1.0, max_val)
@@ -626,9 +754,12 @@ func _on_hp_changed(current: float, max_val: float) -> void:
 	_hp_lbl.text = "%d / %d" % [int(ceil(max(0.0, current))), int(round(max_val))]
 
 func _on_mp_changed(current: float, max_val: float) -> void:
+	if _mp_name != Job.bar_name(): # Another job may have taken over
+		_mp_name = Job.bar_name()
+		_mp_bar.add_theme_stylebox_override("fill", SoulTheme.make_bar_fill(Job.bar_color(), 3))
 	_mp_bar.max_value = max(1.0, max_val)
 	_mp_bar.value = clampf(current, 0.0, max_val)
-	_mp_lbl.text = "%d / %d" % [int(round(max(0.0, current))), int(round(max_val))]
+	_mp_lbl.text = ("%s  " % _mp_name if Job.builds_up() else "") + "%d / %d" % [int(round(max(0.0, current))), int(round(max_val))]
 
 func _on_exp_changed(current: float, required: float) -> void:
 	_xp_bar.max_value = max(1.0, required)
@@ -640,59 +771,12 @@ func _on_leveled_up(new_level: int) -> void:
 func _on_gold_changed(amount: int) -> void:
 	_gold_lbl.text = "Gold: %d" % amount
 
+func _on_embers_changed(carried: int) -> void:
+	_ember_lbl.text = "Embers: %d" % carried
+
 func _on_talent_points_changed(unspent: int) -> void:
 	_talent_prompt_btn.visible = unspent > 0
-	_talent_prompt_btn.text = "[T] %d point%s to spend" % [unspent, "" if unspent == 1 else "s"]
-
-func _on_loot_acquired(item: Resource, count: int) -> void:
-	if not (item is ItemData): return
-	var it := item as ItemData
-	var r_col = ItemData.get_rarity_color(it.rarity)
-
-	# Keep max 4 visible toasts
-	while _toast_vbox.get_child_count() >= 4:
-		var oldest = _toast_vbox.get_child(0)
-		_toast_vbox.remove_child(oldest)
-		oldest.queue_free()
-
-	var card := PanelContainer.new()
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(Color(0.05, 0.07, 0.14, 0.94), r_col, 2, 5, 7))
-
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 8)
-	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(hbox)
-
-	var ic := TextureRect.new()
-	ic.custom_minimum_size = Vector2(30, 30)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ic.texture = it.icon
-	hbox.add_child(ic)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 1)
-	hbox.add_child(vb)
-
-	var t1 := Label.new()
-	t1.text = it.name + (" x%d" % count if count > 1 else "")
-	SoulTheme.style_label(t1, 12, r_col, 2)
-	vb.add_child(t1)
-
-	var t2 := Label.new()
-	t2.text = "%s %s" % [ItemData.get_rarity_name(it.rarity), ItemData.get_slot_type_name(it.type)]
-	SoulTheme.style_label(t2, 10, SoulTheme.TEXT_MUTED, 1)
-	vb.add_child(t2)
-
-	_toast_vbox.add_child(card)
-	card.modulate.a = 0.0
-	var tw := card.create_tween()
-	tw.tween_property(card, "modulate:a", 1.0, 0.18)
-	tw.tween_interval(3.2)
-	tw.tween_property(card, "modulate:a", 0.0, 0.45)
-	tw.tween_callback(card.queue_free)
+	_talent_prompt_btn.text = TouchControls.say("[T] %d point%s to spend" % [unspent, "" if unspent == 1 else "s"])
 
 func _update_boss_bar() -> void:
 	var bosses = get_tree().get_nodes_in_group("bosses")
@@ -718,22 +802,20 @@ func _update_objective_tracker() -> void:
 	var p_pos = player_ref.global_position
 	var lines: Array[String] = []
 
-	if WorldManager.portal_spawned and is_instance_valid(WorldManager.portal_instance):
-		var diff = WorldManager.portal_instance.global_position - p_pos
-		var steps = int(round(diff.length() / 16.0))
-		lines.append("Extraction Portal Active")
-		lines.append("%d steps %s" % [steps, _cardinal_dir(diff)])
+	if WorldManager.boss_arena_planned:
+		lines.append("Slay the boss in its lair")
+		lines.append(_way_to(WorldManager.lair_center() - p_pos))
 	else:
-		var k = WorldManager.session_killed_enemies.size()
-		var r = WorldManager.session_visited_rooms.size()
-		var e = WorldManager.defeated_elites_count
-		lines.append("Hunt in the Deep Realms")
-		lines.append("Slay 1 Elite (%d/1) or Clear (%d/8 foes, %d/8 rooms)" % [e, min(8, k), min(8, r)])
-
-	if WorldManager.boss_arena_planned and not WorldManager.boss_defeated:
-		lines.append("Boss Anomaly Detected on Minimap!")
+		var left := WorldManager.rooms_to_lair()
+		lines.append("Go deeper for a richer lair" if WorldManager.bosses_slain > 0 else "Find a lair")
+		lines.append("Explore %d more room%s" % [left, "" if left == 1 else "s"])
+	if is_instance_valid(WorldManager.portal_instance):
+		lines.append("Way home: " + _way_to(WorldManager.portal_instance.global_position - p_pos))
 
 	_objective_lbl.text = "\n".join(lines)
+
+func _way_to(diff: Vector2) -> String:
+	return "%d steps %s" % [roundi(diff.length() / 16.0), _cardinal_dir(diff)]
 
 func _cardinal_dir(v: Vector2) -> String:
 	if v.length() < 12.0: return "here"
@@ -745,7 +827,7 @@ func _cardinal_dir(v: Vector2) -> String:
 func _draw_minimap(canvas: Control) -> void:
 	var sz := canvas.size
 	var center := sz * 0.5
-	canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.08, 0.14, 0.96))
+	canvas.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.06, 0.055, 0.06))
 
 	if not is_instance_valid(player_ref):
 		return
@@ -757,8 +839,14 @@ func _draw_minimap(canvas: Control) -> void:
 		for r_pos in WorldManager.session_visited_rooms:
 			var w_tl = Vector2(r_pos.x * 256.0, r_pos.y * 256.0)
 			var d_tl = center + (w_tl - p_pos) * scale_f
-			canvas.draw_rect(Rect2(d_tl + Vector2(1, 1), Vector2(24, 24)), Color(0.16, 0.23, 0.36, 0.85))
-			canvas.draw_rect(Rect2(d_tl + Vector2(1, 1), Vector2(24, 24)), Color(0.32, 0.42, 0.62, 0.45), false, 1.0)
+			if not Rect2(Vector2(-26, -26), sz + Vector2(26, 26)).has_point(d_tl):
+				continue
+			var tint: Color = {
+				DungeonLayout.Place.DUNGEON: Color(0.16, 0.23, 0.36, 0.85), DungeonLayout.Place.FIELDS: Color(0.20, 0.32, 0.18, 0.85),
+				DungeonLayout.Place.TOWN: Color(0.38, 0.30, 0.22, 0.85),
+			}[WorldManager.layout.place_of(r_pos)]
+			canvas.draw_rect(Rect2(d_tl + Vector2(1, 1), Vector2(24, 24)), tint)
+			canvas.draw_rect(Rect2(d_tl + Vector2(1, 1), Vector2(24, 24)), Color(tint.lightened(0.25), 0.45), false, 1.0)
 
 	#Loot / Potions / Gold
 	for g in get_tree().get_nodes_in_group("gold"):
@@ -784,6 +872,12 @@ func _draw_minimap(canvas: Control) -> void:
 		var clamped = Vector2(clampf(raw.x, 8.0, sz.x - 8.0), clampf(raw.y, 8.0, sz.y - 8.0))
 		canvas.draw_circle(clamped, 4.2, Color.CYAN)
 		canvas.draw_arc(clamped, 6.0, 0.0, TAU, 16, Color(0.4, 1.0, 1.0, 0.65), 1.2)
+
+	# The lair, on the border while it is further away
+	if WorldManager.boss_arena_planned:
+		var skull := (center + (WorldManager.lair_center() - p_pos) * scale_f).clamp(Vector2(9, 9), sz - Vector2(9, 9))
+		canvas.draw_circle(skull, 5.0, SoulTheme.EMBER)
+		canvas.draw_circle(skull, 2.2, Color(0.25, 0.03, 0.02))
 
 	# Player Arrow/Dot
 	canvas.draw_circle(center, 3.2, Color.WHITE)

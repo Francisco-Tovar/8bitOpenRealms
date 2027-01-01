@@ -1,155 +1,111 @@
 extends Control
+## Play, Options, Exit. Play goes on with the saved run if there is one, and to the camp otherwise.
 
-const CHAR_SELECT = "res://src/UI/CharacterSelect.tscn"
+const CAMP := "res://src/UI/CharacterSelect.tscn"
+const MAIN := "res://src/Main.tscn"
 
-@onready var new_game_btn  : Button = $VBoxContainer/NewGameBtn
-@onready var continue_btn  : Button = $VBoxContainer/LoadGameBtn   # repurposed
-@onready var fade_overlay  : ColorRect = $FadeOverlay
+@onready var fade_overlay: ColorRect = $FadeOverlay
 
-var _confirm_panel: Panel = null   # built at runtime when needed
+var _menu: VBoxContainer
+var _play_btn: Button
+var _run_lbl: Label
+var _options: OptionsPanel
+var _leaving := false
 
-# ── Lifecycle ──────────────────────────────────────────────────────────────
+func _ready() -> void:
+	WorldManager.enabled = false
+	TestHeroes.stop() # Play is always for the real heroes
+	_menu = VBoxContainer.new()
+	_menu.add_theme_constant_override("separation", 14)
+	_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_menu.offset_top = 40.0
+	add_child(_menu)
+	_play_btn = _add_button("Play", _on_play, true)
+	if Job.test_all_jobs:
+		_add_button("Test: all at level %d" % TestHeroes.LEVEL, _on_test)
+	_add_button("Options", _on_options)
+	if not OS.has_feature("web"): # A browser tab cannot be closed from inside
+		_add_button("Exit", func(): get_tree().quit())
+	_run_lbl = Label.new()
+	_run_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	SoulTheme.style_label(_run_lbl, 15, SoulTheme.TEXT_MUTED)
+	_menu.add_child(_run_lbl)
+	_refresh()
 
-func _ready():
-	# Repurpose LoadGameBtn as Continue
-	continue_btn.text = "CONTINUE"
+	_options = OptionsPanel.new()
+	_options.can_erase = true
+	_options.visible = false
+	_options.closed.connect(_close_options)
+	_options.erased.connect(_refresh)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	center.add_child(_options)
+	add_child(TouchControls.new()) # Watches for fingers and fits the picture to a phone
+	move_child(fade_overlay, -1)
+	_play_btn.grab_focus()
 
-	# Show Continue only if at least one character has a save
-	var has_save = _any_save_exists()
-	continue_btn.visible = has_save
+	$FireAmbience.finished.connect($FireAmbience.play)
+	$FireAmbience.play()
+	var video: VideoStreamPlayer = $VideoBackground
+	video.finished.connect(video.play)
+	video.play()
+	get_tree().create_timer(0.5).timeout.connect(func():
+		if video.is_playing():
+			$Background.visible = false)
 
-	# Default focus
-	new_game_btn.grab_focus()
+	fade_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	create_tween().tween_property(fade_overlay, "color:a", 0.0, 0.8).set_delay(0.2)
+	var title: Control = $Title
+	if get_viewport_rect().size.y < 800.0: # On a phone the menu starts higher
+		title.position.y -= 44.0
+	var rest := title.position.y
+	var drift := create_tween().set_loops()
+	drift.tween_property(title, "position:y", rest + 10.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	drift.tween_property(title, "position:y", rest, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-	# Ambience
-	if has_node("FireAmbience"):
-		var fire = $FireAmbience
-		fire.finished.connect(func(): fire.play())
-		fire.play()
+func _add_button(text: String, action: Callable, primary: bool = false) -> Button:
+	var btn := Button.new()
+	btn.text = text
+	btn.custom_minimum_size = Vector2(320, 66)
+	SoulTheme.style_button(btn, primary, 30)
+	btn.pressed.connect(action)
+	_menu.add_child(btn)
+	return btn
 
-	# Music
-	if has_node("MusicPlayer"):
-		var music = $MusicPlayer
-		music.finished.connect(func(): music.play())
-		if not music.playing:
-			music.play()
+func _refresh() -> void:
+	AudioManager.play_music("menu")
+	_run_lbl.text = "Your run is waiting" if WorldManager.has_saved_run() else ""
 
-	# Video background
-	if has_node("VideoBackground"):
-		var video = $VideoBackground
-		video.finished.connect(func(): video.play())
-		video.play()
-		get_tree().create_timer(0.5).timeout.connect(func():
-			if video.is_playing() and has_node("Background"):
-				$Background.visible = false
-		)
+func _on_options() -> void:
+	_options.visible = true
+	_menu.visible = false
+	$Title.visible = false
 
-	# Fade in
-	if fade_overlay:
-		var tween = create_tween()
-		tween.tween_property(fade_overlay, "color:a", 0.0, 1.0).set_delay(0.5)
-		tween.finished.connect(func(): fade_overlay.visible = false)
+func _close_options() -> void:
+	_options.visible = false
+	_menu.visible = true
+	$Title.visible = true
+	_play_btn.grab_focus()
 
-	_start_floating_animation()
+## Every job at full level, in a save of its own. Goes on with the test run if there is one.
+func _on_test() -> void:
+	if not _leaving:
+		TestHeroes.start()
+		_on_play()
 
-func _start_floating_animation():
-	if has_node("Title"):
-		var title = $Title
-		var original_y = title.position.y
-		var tween = create_tween().set_loops()
-		tween.tween_property(title, "position:y", original_y + 15.0, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		tween.tween_property(title, "position:y", original_y, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-# ── Button Handlers ────────────────────────────────────────────────────────
-
-func _on_new_game_pressed():
-	if _any_save_exists():
-		_show_confirm_panel()
-	else:
-		_go_to_char_select()
-
-func _on_load_game_pressed():
-	# Continue — just go to CharacterSelect with saves intact
-	_go_to_char_select()
-
-func _on_options_pressed():
-	print("Options not implemented yet!")
-
-func _on_quit_pressed():
-	get_tree().quit()
-
-# ── Save helpers ───────────────────────────────────────────────────────────
-
-func _any_save_exists() -> bool:
-	if not SaveManager:
-		return false
-	var slot: Dictionary = SaveManager.load_character("Warrior")
-	return not slot.is_empty()
-
-func _go_to_char_select():
-	if StatBus:
-		StatBus.selected_character = "Warrior"
-	get_tree().change_scene_to_file(CHAR_SELECT)
-
-# ── Confirmation Panel (built in code) ────────────────────────────────────
-
-func _show_confirm_panel():
-	if _confirm_panel:
-		_confirm_panel.visible = true
+func _on_play() -> void:
+	if _leaving:
 		return
+	_leaving = true
+	fade_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	var fade := create_tween()
+	fade.tween_property(fade_overlay, "color:a", 1.0, 0.45)
+	await fade.finished
+	get_tree().change_scene_to_file(MAIN if WorldManager.load_run() else CAMP)
 
-	# Dark overlay
-	var overlay = ColorRect.new()
-	overlay.color = Color(0, 0, 0, 0.6)
-	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(overlay)
-
-	# Panel
-	_confirm_panel = Panel.new()
-	_confirm_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_confirm_panel.custom_minimum_size = Vector2(420, 180)
-	_confirm_panel.position -= _confirm_panel.custom_minimum_size * 0.5
-	add_child(_confirm_panel)
-
-	var vbox = VBoxContainer.new()
-	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 20)
-	_confirm_panel.add_child(vbox)
-
-	var lbl = Label.new()
-	lbl.text = "Delete Warrior save and start over?"
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 20)
-	lbl.add_theme_color_override("font_color", Color(0.24, 0.15, 0.08, 1))
-	vbox.add_child(lbl)
-
-	var hbox = HBoxContainer.new()
-	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	hbox.add_theme_constant_override("separation", 30)
-	vbox.add_child(hbox)
-
-	var yes_btn = Button.new()
-	yes_btn.text = "YES, DELETE"
-	yes_btn.custom_minimum_size = Vector2(130, 45)
-	yes_btn.pressed.connect(_on_confirm_yes)
-	hbox.add_child(yes_btn)
-
-	var no_btn = Button.new()
-	no_btn.text = "CANCEL"
-	no_btn.custom_minimum_size = Vector2(130, 45)
-	no_btn.pressed.connect(_on_confirm_no.bind(overlay))
-	hbox.add_child(no_btn)
-
-func _on_confirm_yes():
-	# Wipe Warrior save (and any legacy save slot) and start fresh
-	if SaveManager:
-		SaveManager.clear_character("Warrior")
-		SaveManager.clear_character("Knight")
-	_go_to_char_select()
-
-func _on_confirm_no(overlay: ColorRect):
-	overlay.queue_free()
-	if _confirm_panel:
-		_confirm_panel.queue_free()
-		_confirm_panel = null
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _options.visible:
+		_close_options()

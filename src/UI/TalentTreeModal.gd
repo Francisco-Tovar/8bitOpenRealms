@@ -1,9 +1,8 @@
 extends PanelContainer
 class_name TalentTreeModal
-## SOUL-style 3-Tab Branching Talent Tree Window ([T])
-## Tabs: Berserker (Arms) | Vanguard (Protection) | Warlord (Survival)
+## The talent window ([T]): one tab for each of the job's three specializations (TalentBook)
 ## Left: 4-tier branching node canvas with orthogonal gold/slate connector lines & rank badges
-## Right: Selected Talent Inspector + Spend Point / Reset Talents buttons
+## Right: Selected Talent Inspector + Spend Point button. Points are taken back at the shady dealer.
 
 signal closed
 
@@ -15,11 +14,14 @@ class TreeCanvas extends Control:
 
 var player_ref: PlayerBase = null
 var current_tab: int = 0
-var selected_talent_id: String = "iron_might"
+var selected_talent_id: String = ""
+var _shown_job: String = "" # Whose trees are laid out
 
 var _points_badge: Label
 var _tab_buttons: Array[Button] = []
 var _tree_canvas: TreeCanvas
+var _about: Array[Label] = [] # What the open specialization is for, best at and ends in
+var _emblem: TextureRect # Of the open specialization, behind the tree
 var _node_widgets: Dictionary = {} # talent_id -> PanelContainer
 
 # Inspector widgets
@@ -29,7 +31,7 @@ var _insp_rank: Label
 var _insp_desc: Label
 var _insp_req: Label
 var _spend_btn: Button
-var _reset_btn: Button
+var _progress_lbl: Label
 
 const NODE_SIZE := Vector2(64, 64)
 const COL_X := [86.0, 238.0, 390.0]
@@ -37,7 +39,7 @@ const TIER_Y := [32.0, 128.0, 224.0, 320.0]
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	custom_minimum_size = Vector2(880, 530)
+	custom_minimum_size = Vector2(940, 620)
 	add_theme_stylebox_override("panel", SoulTheme.make_panel_style(SoulTheme.BG_WINDOW, SoulTheme.GOLD_BORDER, 2, 6, 16))
 	_build_layout()
 	if StatBus:
@@ -46,7 +48,7 @@ func _ready():
 
 func bind_player(p: PlayerBase) -> void:
 	player_ref = p
-	refresh_all()
+	_on_tab_selected(0)
 
 func _build_layout() -> void:
 	var root_vbox := VBoxContainer.new()
@@ -59,7 +61,7 @@ func _build_layout() -> void:
 	root_vbox.add_child(header)
 
 	var title := Label.new()
-	title.text = "Warrior Talents"
+	title.text = "Talents"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	SoulTheme.style_label(title, 20, SoulTheme.GOLD_BRIGHT)
 	header.add_child(title)
@@ -69,11 +71,16 @@ func _build_layout() -> void:
 	SoulTheme.style_label(_points_badge, 15, Color(0.45, 0.96, 0.58))
 	header.add_child(_points_badge)
 
-	_reset_btn = Button.new()
-	_reset_btn.text = "Reset Talents"
-	SoulTheme.style_button(_reset_btn, false, 13)
-	_reset_btn.pressed.connect(_on_reset_pressed)
-	header.add_child(_reset_btn)
+	if TestHeroes.on: # The test heroes may try every build
+		var reset := Button.new()
+		reset.name = "Reset"
+		reset.text = "Take points back"
+		SoulTheme.style_button(reset, false, 14)
+		reset.pressed.connect(func():
+			if is_instance_valid(player_ref) and player_ref.talents:
+				player_ref.talents.reset_talents()
+				refresh_all())
+		header.add_child(reset)
 
 	var close_btn := Button.new()
 	close_btn.text = "X"
@@ -82,21 +89,46 @@ func _build_layout() -> void:
 	close_btn.pressed.connect(func(): closed.emit())
 	header.add_child(close_btn)
 
+	_progress_lbl = Label.new()
+	_progress_lbl.clip_text = true
+	SoulTheme.style_label(_progress_lbl, 13, SoulTheme.TEXT_MUTED, 1)
+	root_vbox.add_child(_progress_lbl)
+
 	# ── 3 Specialization Tabs Row ────────────────────────────────────────
 	var tab_row := HBoxContainer.new()
 	tab_row.add_theme_constant_override("separation", 8)
 	root_vbox.add_child(tab_row)
 
 	_tab_buttons.clear()
-	for i in range(TalentComponent.TABS.size()):
-		var t_info: Dictionary = TalentComponent.TABS[i]
+	for i in 3:
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 36)
-		btn.text = "%s (0)" % str(t_info["name"])
+		btn.custom_minimum_size = Vector2(0, 42)
+		btn.add_theme_constant_override("icon_max_width", 34)
+		btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		btn.pressed.connect(_on_tab_selected.bind(i))
 		tab_row.add_child(btn)
 		_tab_buttons.append(btn)
+
+	# ── What it is for ───────────────────────────────────────────────────
+	var about_frame := PanelContainer.new()
+	about_frame.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(SoulTheme.BG_INSET, SoulTheme.SLATE_BORDER, 1, 5, 10))
+	root_vbox.add_child(about_frame)
+	var about := GridContainer.new()
+	about.columns = 2
+	about.add_theme_constant_override("h_separation", 14)
+	about.add_theme_constant_override("v_separation", 2)
+	about_frame.add_child(about)
+	_about.clear()
+	for head: String in ["Specialty", "Strengths", "Top talent"]:
+		var name_lbl := Label.new()
+		name_lbl.text = head
+		SoulTheme.style_label(name_lbl, 14, SoulTheme.GOLD_BRIGHT, 1)
+		about.add_child(name_lbl)
+		var words := Label.new()
+		SoulTheme.style_label(words, 14, SoulTheme.TEXT_CREAM, 1)
+		about.add_child(words)
+		_about.append(words)
 
 	# ── Body Split: Left Branching Canvas | Right Talent Inspector ───────
 	var body := HBoxContainer.new()
@@ -106,8 +138,15 @@ func _build_layout() -> void:
 
 	var canvas_frame := PanelContainer.new()
 	canvas_frame.custom_minimum_size = Vector2(544, 412)
-	canvas_frame.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(Color(0.04, 0.06, 0.12, 0.97), SoulTheme.SLATE_BORDER, 1, 5, 0))
+	canvas_frame.add_theme_stylebox_override("panel", SoulTheme.make_panel_style(SoulTheme.BG_INSET, SoulTheme.SLATE_BORDER, 1, 5, 0))
 	body.add_child(canvas_frame)
+
+	_emblem = TextureRect.new()
+	_emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_emblem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas_frame.add_child(_emblem)
 
 	_tree_canvas = TreeCanvas.new()
 	_tree_canvas.modal = self
@@ -170,13 +209,20 @@ func _build_layout() -> void:
 	_spend_btn.pressed.connect(_on_spend_pressed)
 	insp_vbox.add_child(_spend_btn)
 
-	_rebuild_tab_nodes()
+	_on_tab_selected(0)
+
+## The job of the hero it shows, which for a moment is not the chosen one when he changes jobs.
+func _job() -> String:
+	return player_ref.talents.job if is_instance_valid(player_ref) and player_ref.talents else Job.now()
+
+func _defs() -> Dictionary:
+	return TalentBook.tree(_job())
 
 func _on_tab_selected(idx: int) -> void:
 	current_tab = idx
 	# Default select root node of this tab
-	for tid in TalentComponent.TALENT_DEFS.keys():
-		var d: Dictionary = TalentComponent.TALENT_DEFS[tid]
+	for tid in _defs().keys():
+		var d: Dictionary = _defs()[tid]
 		if int(d["tab"]) == current_tab and int(d["tier"]) == 0:
 			selected_talent_id = tid
 			break
@@ -184,12 +230,13 @@ func _on_tab_selected(idx: int) -> void:
 	refresh_all()
 
 func _rebuild_tab_nodes() -> void:
+	_shown_job = _job()
 	for c in _tree_canvas.get_children():
 		c.queue_free()
 	_node_widgets.clear()
 
-	for tid in TalentComponent.TALENT_DEFS.keys():
-		var def: Dictionary = TalentComponent.TALENT_DEFS[tid]
+	for tid in _defs().keys():
+		var def: Dictionary = _defs()[tid]
 		if int(def["tab"]) != current_tab:
 			continue
 		var node_box := _create_talent_node(tid, def)
@@ -242,9 +289,8 @@ func _create_talent_node(tid: String, def: Dictionary) -> PanelContainer:
 	box.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed:
 			if event.button_index == MOUSE_BUTTON_LEFT:
-				var already_sel = (selected_talent_id == tid)
 				selected_talent_id = tid
-				if event.double_click or already_sel:
+				if event.double_click: # A single click only looks; points are precious
 					_try_learn(tid)
 				else:
 					refresh_all()
@@ -263,17 +309,12 @@ func _draw_tree_connectors(canvas: Control) -> void:
 	if not is_instance_valid(player_ref) or not player_ref.talents:
 		return
 	var tal := player_ref.talents
-	var tab_col: Color = TalentComponent.TABS[current_tab]["color"]
-	# Subtle radial emblem glow behind the tree just like SOUL's talent window!
-	canvas.draw_circle(Vector2(270, 196), 135.0, Color(tab_col.r, tab_col.g, tab_col.b, 0.10))
-	canvas.draw_arc(Vector2(270, 196), 135.0, 0.0, TAU, 48, Color(tab_col.r, tab_col.g, tab_col.b, 0.20), 1.5)
-
 	for tid in _node_widgets.keys():
-		var def: Dictionary = TalentComponent.TALENT_DEFS[tid]
+		var def: Dictionary = _defs()[tid]
 		var child_pos = Vector2(COL_X[int(def["col"])], TIER_Y[int(def["tier"])]) + NODE_SIZE * 0.5
 		for req_id in def["prereqs"]:
-			if not TalentComponent.TALENT_DEFS.has(req_id): continue
-			var p_def: Dictionary = TalentComponent.TALENT_DEFS[req_id]
+			if not _defs().has(req_id): continue
+			var p_def: Dictionary = _defs()[req_id]
 			var parent_pos = Vector2(COL_X[int(p_def["col"])], TIER_Y[int(p_def["tier"])]) + NODE_SIZE * 0.5
 			var active = tal.get_rank(str(req_id)) > 0
 			var line_col = SoulTheme.GOLD_BORDER if active else Color(0.24, 0.30, 0.44, 0.75)
@@ -285,6 +326,9 @@ func _draw_tree_connectors(canvas: Control) -> void:
 
 func refresh_all() -> void:
 	if not is_inside_tree(): return
+	if _shown_job != _job(): # He took up another job at the camp
+		_on_tab_selected(0)
+		return
 	if not is_instance_valid(player_ref):
 		var players = get_tree().get_nodes_in_group("player")
 		if players.size() > 0:
@@ -296,21 +340,34 @@ func refresh_all() -> void:
 	var unspent := tal.get_unspent_points()
 	_points_badge.text = "%d Point%s Available" % [unspent, "" if unspent == 1 else "s"]
 	_points_badge.add_theme_color_override("font_color", Color(0.42, 0.96, 0.56) if unspent > 0 else SoulTheme.TEXT_MUTED)
-	_reset_btn.disabled = tal.get_total_spent() == 0
+	var next := tal.next_point_level()
+	var left: Array[String] = []
+	for key: String in TalentComponent.FIRSTS:
+		if not key in tal.firsts:
+			left.append(TalentComponent.FIRSTS[key])
+	_progress_lbl.text = "%d of %d points earned" % [tal.get_total_available_points(), TalentComponent.max_points()] \
+		+ ("  ·  next at level %d" % next if next > 0 else "") \
+		+ ("  ·  +1 for your first: " + ", ".join(left) if not left.is_empty() else "")
+
+	# The emblem wakes up with every point spent below it
+	_emblem.texture = Job.emblem(_job(), current_tab)
+	var awake := clampf(tal.get_tab_spent(current_tab) / 9.0, 0.0, 1.0)
+	_emblem.modulate = Color(0.72, 0.72, 0.76, 0.42).lerp(Color(1.0, 1.0, 1.0, 0.7), awake)
+
+	var spec: Dictionary = TalentBook.tabs(_job())[current_tab]
+	for i in 3:
+		_about[i].text = spec[["about", "best", "top"][i]]
 
 	# Style Tabs
 	for i in range(_tab_buttons.size()):
-		var t_info: Dictionary = TalentComponent.TABS[i]
+		var t_info: Dictionary = TalentBook.tabs(_job())[i]
 		var btn := _tab_buttons[i]
 		var spent_in_tab := tal.get_tab_spent(i)
 		btn.text = "%s — %s (%d)" % [str(t_info["name"]), str(t_info["subtitle"]), spent_in_tab]
+		btn.icon = Job.emblem(_job(), i)
 		var c: Color = t_info["color"]
 		var active = (i == current_tab)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(c.r * 0.55, c.g * 0.55, c.b * 0.55, 0.95) if active else Color(0.08, 0.11, 0.20, 0.9)
-		sb.set_border_width_all(2 if active else 1)
-		sb.border_color = SoulTheme.GOLD_BRIGHT if active else Color(c.r, c.g, c.b, 0.55)
-		sb.set_corner_radius_all(4)
+		var sb := SoulTheme.make_flat(Color(c.r * 0.42, c.g * 0.42, c.b * 0.42) if active else SoulTheme.BG_SLOT, SoulTheme.GOLD_BRIGHT if active else SoulTheme.SLATE_BORDER, 3 if active else 2, 4)
 		btn.add_theme_stylebox_override("normal", sb)
 		btn.add_theme_stylebox_override("hover", sb)
 		btn.add_theme_stylebox_override("pressed", sb)
@@ -322,7 +379,7 @@ func refresh_all() -> void:
 	for tid_var in _node_widgets.keys():
 		var tid: String = str(tid_var)
 		var box: PanelContainer = _node_widgets[tid]
-		var def: Dictionary = TalentComponent.TALENT_DEFS[tid]
+		var def: Dictionary = _defs()[tid]
 		var cur: int = tal.get_rank(tid)
 		var mx: int = int(def["max_rank"])
 		var learnable: bool = tal.can_learn(tid)
@@ -341,17 +398,17 @@ func refresh_all() -> void:
 			icon.self_modulate = Color.WHITE
 		elif cur > 0:
 			brd = Color(0.36, 0.88, 0.48)
-			bg = Color(0.08, 0.18, 0.14, 0.96)
+			bg = Color(0.13, 0.19, 0.11)
 			badge.add_theme_color_override("font_color", Color(0.45, 0.98, 0.58))
 			icon.self_modulate = Color.WHITE
 		elif learnable:
 			brd = Color(0.42, 0.84, 0.54)
-			bg = Color(0.07, 0.14, 0.22, 0.96)
+			bg = Color(0.20, 0.15, 0.10)
 			badge.add_theme_color_override("font_color", Color.WHITE)
 			icon.self_modulate = Color(0.92, 0.95, 1.0)
 		else:
 			brd = Color(0.18, 0.22, 0.34, 0.85)
-			bg = Color(0.03, 0.04, 0.08, 0.92)
+			bg = Color(0.06, 0.056, 0.062)
 			badge.add_theme_color_override("font_color", Color(0.55, 0.58, 0.68))
 			icon.self_modulate = Color(0.42, 0.45, 0.55, 0.72)
 
@@ -363,26 +420,23 @@ func refresh_all() -> void:
 	_refresh_inspector(tal)
 
 func _refresh_inspector(tal: TalentComponent) -> void:
-	if not TalentComponent.TALENT_DEFS.has(selected_talent_id):
+	if not _defs().has(selected_talent_id):
 		return
-	var def: Dictionary = TalentComponent.TALENT_DEFS[selected_talent_id]
+	var def: Dictionary = _defs()[selected_talent_id]
 	var cur := tal.get_rank(selected_talent_id)
 	var mx := int(def["max_rank"])
 	var ic_path = str(def["icon"])
 	_insp_icon.texture = load(ic_path) if ResourceLoader.exists(ic_path) else null
 	_insp_name.text = str(def["name"])
-	var t_name = str(TalentComponent.TABS[int(def["tab"])]["name"])
+	var t_name = str(TalentBook.tabs(_job())[int(def["tab"])]["name"])
 	_insp_rank.text = "%s · Tier %d · Rank %d / %d" % [t_name, int(def["tier"]) + 1, cur, mx]
 	_insp_desc.text = str(def["desc"])
-	_insp_req.text = tal.get_lock_reason(selected_talent_id)
+	if int(def["tier"]) == TalentComponent.KEYSTONE_TIER:
+		_insp_desc.text += "\n\nYou can only ever hold one of the three top talents."
+	_insp_req.text = TouchControls.say(tal.get_lock_reason(selected_talent_id))
 	var can = tal.can_learn(selected_talent_id)
 	_spend_btn.disabled = not can
 	_spend_btn.text = "Max Rank" if cur >= mx else ("Spend 1 Talent Point" if can else "Locked")
 
 func _on_spend_pressed() -> void:
 	_try_learn(selected_talent_id)
-
-func _on_reset_pressed() -> void:
-	if is_instance_valid(player_ref) and player_ref.talents:
-		player_ref.talents.reset_talents()
-		refresh_all()

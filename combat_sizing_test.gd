@@ -60,19 +60,22 @@ func _run_tests() -> void:
 	_check(player.velocity.length() > 1.0, "Moves again after swing finishes (speed=%.1f)" % player.velocity.length())
 	Input.action_release("move_right")
 
-	# 3. Archetype sizing for Shields & Weapons
-	var s_buckler: float = WarriorAvatar._resolve_shield_scale(mk_item.call(ItemData.ItemType.OFFHAND, "Oak Buckler", "res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 1.png"))
-	var s_targe: float = WarriorAvatar._resolve_shield_scale(mk_item.call(ItemData.ItemType.OFFHAND, "Iron Targe", "res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 2.png"))
-	var s_kite: float = WarriorAvatar._resolve_shield_scale(mk_item.call(ItemData.ItemType.OFFHAND, "Ironbound Kite Shield", "res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 3.png"))
-	var s_tower: float = WarriorAvatar._resolve_shield_scale(mk_item.call(ItemData.ItemType.OFFHAND, "Bulwark Tower Shield", "res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD 5.png"))
-	_check(s_buckler < s_kite and s_targe < s_kite and s_kite < s_tower, "Shield sizing: buckler/targe (%.2f/%.2f) < kite (%.2f) < tower (%.2f)" % [s_buckler, s_targe, s_kite, s_tower])
+	# 3. Each weapon and shield archetype picks its own sprite, and they differ in size
+	var shield_h := func(nm: String, n: int) -> int:
+		var kind: String = WarriorAvatar._resolve_shield_kind(mk_item.call(ItemData.ItemType.OFFHAND, nm, "res://src/Assets/INVENTORY ICONS/SHIELDS/SHIELD %d.png" % n))
+		return WarriorAvatar._art("shield_" + kind).get_height()
+	var buckler_h: int = shield_h.call("Oak Buckler", 1)
+	var kite_h: int = shield_h.call("Ironbound Kite Shield", 3)
+	var tower_h: int = shield_h.call("Bulwark Tower Shield", 5)
+	_check(buckler_h < kite_h and kite_h < tower_h, "Shield sprites: buckler (%d) < kite (%d) < tower (%d) px tall" % [buckler_h, kite_h, tower_h])
 
-	var w_dagger: float = WarriorAvatar._resolve_weapon_scale(mk_item.call(ItemData.ItemType.WEAPON, "Steel Dagger", "res://src/Assets/INVENTORY ICONS/DAGGERS/DAGGER 7.png"))
-	var w_broad: float = WarriorAvatar._resolve_weapon_scale(mk_item.call(ItemData.ItemType.WEAPON, "Iron Broadsword", "res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 1.png"))
-	var w_long: float = WarriorAvatar._resolve_weapon_scale(mk_item.call(ItemData.ItemType.WEAPON, "Knight's Longsword", "res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 4.png"))
-	var w_great: float = WarriorAvatar._resolve_weapon_scale(mk_item.call(ItemData.ItemType.WEAPON, "Crimson Greatsword", "res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 8.png"))
-	var w_hammer: float = WarriorAvatar._resolve_weapon_scale(mk_item.call(ItemData.ItemType.WEAPON, "Siege Warhammer", "res://src/Assets/INVENTORY ICONS/HAMMERS/HAMMER 5.png"))
-	_check(w_dagger < w_broad and w_broad < w_long and w_long < w_great and w_long < w_hammer, "Weapon sizing: dagger(%.2f) < broad(%.2f) < long(%.2f) < great(%.2f)/hammer(%.2f)" % [w_dagger, w_broad, w_long, w_great, w_hammer])
+	var weapon_w := func(nm: String) -> int:
+		var kind: String = WeaponClass.kind_of(mk_item.call(ItemData.ItemType.WEAPON, nm, ""))
+		return WarriorAvatar._art("weapon_" + kind).get_width()
+	var dagger_w: int = weapon_w.call("Steel Dagger")
+	var sword_w: int = weapon_w.call("Knight's Longsword")
+	var great_w: int = weapon_w.call("Crimson Greatsword")
+	_check(dagger_w < sword_w and sword_w < great_w, "Weapon sprites: dagger (%d) < sword (%d) < greatsword (%d) px long" % [dagger_w, sword_w, great_w])
 
 	# 4. visual_scale round-trip serialization
 	var custom_it: ItemData = mk_item.call(ItemData.ItemType.WEAPON, "Custom Blade", "res://src/Assets/INVENTORY ICONS/SWORDS/SWORD 1.png")

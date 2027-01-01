@@ -125,12 +125,12 @@ func _on_hp_changed(current: float, max_val: float):
 
 func _on_stats_updated(att: int, def: int, spd: int, dex: int, vit: int, wis: int):
 	var stats_text = [
-		"ATT: %d" % att,
+		"%s: %d" % [Attributes.main_of().left(3).to_upper(), att],
 		"DEF: %d" % def,
 		"SPD: %d" % spd,
-		"DEX: %d" % dex,
+		"AGI: %d" % dex,
 		"VIT: %d" % vit,
-		"WIS: %d" % wis
+		"SPI: %d" % wis
 	]
 	for i in range(stats_text.size()):
 		var l = get_node_or_null("perk" + str(i + 1))

@@ -1,0 +1,137 @@
+[gd_resource type="Resource" script_class="Biome" load_steps=27 format=3]
+
+[ext_resource type="Script" path="res://src/World/Biome.gd" id="1_ext"]
+[ext_resource type="Script" path="res://src/World/LootEntry.gd" id="2_ext"]
+[ext_resource type="PackedScene" path="res://src/Enemies/Crab.tscn" id="3_ext"]
+[ext_resource type="PackedScene" path="res://src/Enemies/RollyPolly.tscn" id="rolly"]
+[ext_resource type="PackedScene" path="res://src/Enemies/Bat.tscn" id="bat"]
+[ext_resource type="PackedScene" path="res://src/Enemies/EliteCrab.tscn" id="4_ext"]
+[ext_resource type="PackedScene" path="res://src/Enemies/EliteScorpion.tscn" id="5_ext"]
+[ext_resource type="PackedScene" path="res://src/Bosses/Minotaur.tscn" id="6_ext"]
+[ext_resource type="Resource" path="res://src/Items/consumables/StaminaPotion_Small.tres" id="7_ext"]
+[ext_resource type="Resource" path="res://src/Items/consumables/HealthPotion_Small.tres" id="8_ext"]
+[ext_resource type="Resource" path="res://src/Items/consumables/StaminaPotion_Large.tres" id="9_ext"]
+[ext_resource type="Resource" path="res://src/Items/consumables/HealthPotion_Large.tres" id="10_ext"]
+[ext_resource type="Resource" path="res://src/Items/armor/CommonLeatherArmor.tres" id="11_ext"]
+[ext_resource type="Resource" path="res://src/Items/consumables/HealthPotion.tres" id="12_ext"]
+[ext_resource type="Resource" path="res://src/Items/weapons/SimpleSword.tres" id="13_ext"]
+[ext_resource type="TileSet" path="res://src/World/Biomes/FieldsTileSet.tres" id="14_ts"]
+
+[sub_resource type="Resource" id="Resource_normal_1"]
+script = ExtResource("2_ext")
+item = null
+is_gold = true
+drop_chance = 0.4
+min_amount = 1
+max_amount = 2
+enemy_name_filter = ""
+
+[sub_resource type="Resource" id="Resource_normal_2"]
+script = ExtResource("2_ext")
+item = ExtResource("7_ext")
+is_gold = false
+drop_chance = 0.05
+min_amount = 1
+max_amount = 1
+enemy_name_filter = ""
+
+[sub_resource type="Resource" id="Resource_normal_3"]
+script = ExtResource("2_ext")
+item = ExtResource("8_ext")
+is_gold = false
+drop_chance = 0.025
+min_amount = 1
+max_amount = 1
+enemy_name_filter = ""
+
+[sub_resource type="Resource" id="Resource_elite_4"]
+script = ExtResource("2_ext")
+item = null
+is_gold = true
+drop_chance = 1
+min_amount = 2
+max_amount = 3
+enemy_name_filter = ""
+
+[sub_resource type="Resource" id="Resource_elite_5"]
+script = ExtResource("2_ext")
+item = ExtResource("9_ext")
+is_gold = false
+drop_chance = 0.05
+min_amount = 1
+max_amount = 1
+enemy_name_filter = ""
+
+[sub_resource type="Resource" id="Resource_elite_6"]
+script = ExtResource("2_ext")
+item = ExtResource("10_ext")
+is_gold = false
+drop_chance = 0.05
+min_amount = 1
+max_amount = 1
+enemy_name_filter = ""
+
+[sub_resource type="Resource" id="Resource_elite_7"]
+script = ExtResource("2_ext")
+item = ExtResource("11_ext")
+is_gold = false
+drop_chance = 0.03
+min_amount = 1
+max_amount = 1
+enemy_name_filter = ""
+
+[sub_resource type="Resource" id="Resource_boss_9"]
+script = ExtResource("2_ext")
+item = null
+is_gold = true
+drop_chance = 1
+min_amount = 10
+max_amount = 25
+enemy_name_filter = ""
+
+[sub_resource type="Resource" id="Resource_boss_10"]
+script = ExtResource("2_ext")
+item = ExtResource("12_ext")
+is_gold = false
+drop_chance = 1
+min_amount = 1
+max_amount = 2
+enemy_name_filter = ""
+
+[sub_resource type="Resource" id="Resource_boss_11"]
+script = ExtResource("2_ext")
+item = ExtResource("11_ext")
+is_gold = false
+drop_chance = 0.1
+min_amount = 1
+max_amount = 1
+enemy_name_filter = ""
+
+[sub_resource type="Resource" id="Resource_boss_12"]
+script = ExtResource("2_ext")
+item = ExtResource("13_ext")
+is_gold = false
+drop_chance = 0.1
+min_amount = 1
+max_amount = 1
+enemy_name_filter = ""
+
+[resource]
+script = ExtResource("1_ext")
+tileset = ExtResource("14_ts")
+display_name = "Grassy Fields"
+ambient = Color(0.66, 0.68, 0.62, 1)
+torches = false
+enemy_chance = 0.011
+crate_groups = 1
+scenery_dir = "res://src/Assets/World/fields/"
+atlas_ground = Array[Vector2i]([Vector2i(0, 4), Vector2i(1, 4), Vector2i(0, 6), Vector2i(1, 6)])
+atlas_ground_bare = Array[Vector2i]([Vector2i(2, 6), Vector2i(3, 6), Vector2i(4, 6)])
+atlas_ground_lush = Array[Vector2i]([Vector2i(5, 6), Vector2i(6, 6), Vector2i(7, 6)])
+basic_enemy_scenes = Array[PackedScene]([ExtResource("3_ext"), ExtResource("rolly"), ExtResource("rolly"), ExtResource("bat")])
+elite_enemy_scenes = Array[PackedScene]([ExtResource("4_ext"), ExtResource("5_ext")])
+boss_scene = ExtResource("6_ext")
+normal_loot_table = Array[ExtResource("2_ext")]([SubResource("Resource_normal_1"), SubResource("Resource_normal_2"), SubResource("Resource_normal_3")])
+elite_loot_table = Array[ExtResource("2_ext")]([SubResource("Resource_elite_4"), SubResource("Resource_elite_5"), SubResource("Resource_elite_6"), SubResource("Resource_elite_7")])
+boss_loot_table = Array[ExtResource("2_ext")]([SubResource("Resource_boss_9"), SubResource("Resource_boss_10"), SubResource("Resource_boss_11"), SubResource("Resource_boss_12")])
+music = "fields"

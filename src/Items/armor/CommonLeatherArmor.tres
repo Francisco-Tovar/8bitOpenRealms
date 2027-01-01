@@ -12,14 +12,14 @@ type = 1
 description = "A standard leather chestpiece providing basic protection."
 visual_scale = 0.5
 stats = {
-"att": 0,
+"strength": 0,
 "def": 2,
-"dex": 0,
+"agility": 0,
 "max_hp": 10.0,
 "max_mp": 0.0,
 "spd": 0,
 "vit": 5,
-"wis": 0
+"spirit": 0
 }
 stat_ranges = {
 "def": Vector2(1, 3),

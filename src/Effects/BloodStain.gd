@@ -1,26 +1,19 @@
 extends Polygon2D
+## A small splat made of square pixels, matching the rest of the art.
+
+var _pixels: Dictionary = {}
 
 func init_with_damage(damage: int):
-	# Calculate scale factor (Dagger 25 -> 0.5, Sword 60 -> 1.0)
-	var scale_factor = clamp(damage / 60.0, 0.3, 1.5)
-	
-	# Procedural pixel-splat shape
-	var points = PackedVector2Array()
-	var num_points = randi_range(5, 8)
-	var base_radius = randf_range(3, 7) * scale_factor
-	
-	for i in range(num_points):
-		var angle = (PI * 2 / num_points) * i
-		var r = base_radius + randf_range(-2, 2) * scale_factor
-		points.append(Vector2(cos(angle), sin(angle)) * r)
-	
-	# Close the loop
-	polygon = points
-	
-	# Randomize look
-	rotation = randf_range(0, TAU)
-	var s = randf_range(0.8, 1.2)
-	scale = Vector2(s, s)
-	
-	# Blood color (Dark Red)
-	color = Color(0.6, 0.0, 0.0, randf_range(0.6, 0.9))
+	position = position.round()
+	var pos := Vector2i.ZERO
+	for i in clampi(int(damage / 12.0), 5, 14):
+		_pixels[pos] = Color("5e0f14") if randf() < 0.35 else Color("8c1a1c")
+		pos += [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT].pick_random()
+	for i in 2: # Loose drops
+		_pixels[Vector2i(randi_range(-6, 6), randi_range(-4, 4))] = Color("8c1a1c")
+	modulate.a = 0.75
+	queue_redraw()
+
+func _draw() -> void:
+	for p: Vector2i in _pixels:
+		draw_rect(Rect2(p, Vector2.ONE), _pixels[p])

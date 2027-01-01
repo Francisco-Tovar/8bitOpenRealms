@@ -9,7 +9,18 @@ var session_visited_rooms: Array[Vector2i] = [] # Rooms actually entered by play
 var chunk_scene: PackedScene = preload("res://src/World/WorldChunk.tscn")
 var world_root: Node = null
 var enabled: bool = true
-var current_biome: Biome = preload("res://src/World/Biomes/DungeonBiome.tres")
+const BIOMES := {
+	DungeonLayout.Place.DUNGEON: preload("res://src/World/Biomes/DungeonBiome.tres"),
+	DungeonLayout.Place.FIELDS: preload("res://src/World/Biomes/FieldsBiome.tres"),
+	DungeonLayout.Place.TOWN: preload("res://src/World/Biomes/TownBiome.tres"),
+}
+var current_biome: Biome = BIOMES[DungeonLayout.Place.DUNGEON] # Where the hero is right now
+
+## The run in progress: seed, what changed in the world, and the hero. Gone when he dies, leaves or gives up.
+const RUN_PATH := "user://run.dat"
+var run_path := RUN_PATH # TestHeroes puts its own here
+const RUN_VERSION := 3 # 2: towns were added to the map
+var _resume: Dictionary = {} # The run being continued, until the hero stands in it
 
 var current_grid_pos: Vector2i = Vector2i(-9999, -9999)
 var first_spawn_done: bool = false
@@ -27,20 +38,20 @@ const MAX_BLOOD_STAINS = 1000
 const ELITE_GOAL_KILLS = 5
 const ELITE_GOAL_ROOMS = 5
 
-# Extraction & Boss spawn thresholds
-const EXTRACTION_MIN_ELITES: int = 1   # Defeat 1 elite OR satisfy kills + rooms below
-const EXTRACTION_MIN_KILLS: int = 8
-const EXTRACTION_MIN_ROOMS: int = 8
-const BOSS_MIN_LEVEL: int = 8      # Player must be at least this level
-const BOSS_MIN_ROOMS: int = 40     # Player must have explored this many rooms
+# A run: explore, find the lair, slay its boss. Only then does the way home open, and each further
+# lair holds more embers. Embers count once they reach the camp.
+const LAIR_ROOMS_FIRST := 6 # Rooms to enter before the first lair is found
+const LAIR_ROOMS_NEXT := 8  # ... and after every slain boss
+const LAIR_DISTANCE := 6    # At least this many rooms away, beyond everything already loaded
+const EMBERS_ELITE := 1
+const EMBERS_BOSS := 5      # Times one more than the bosses slain, so 10, 15, 20 ...
 
 # --- ASYNC CHUNK STREAMING ---
 const CHUNKS_PER_FRAME = 2          # Max chunks to load per _process frame
 const ACTIVE_RADIUS = 2             # 5x5 required grid (radius 2)
 const UNLOAD_RADIUS = 4             # Unload beyond this distance
 var _load_queue: Array[Vector2i] = []       # Chunks waiting to be loaded
-var _refresh_pending: bool = false          # Flag to batch refresh after queue drains
-var _newly_loaded_batch: Array[Vector2i] = [] # Track loaded chunks for refresh pass
+var _refresh_pending: bool = false          # Announce the new map once the queue drains
 
 
 const BOSS_AREA_MAP = {
@@ -48,15 +59,22 @@ const BOSS_AREA_MAP = {
 	Vector2i(0, 1): "BL", Vector2i(1, 1): "BR"
 }
 var world_seed: int = 0
+var layout: DungeonLayout = DungeonLayout.new()
 var is_elite_spawned: bool = false
 var defeated_elites_count: int = 0
 var boss_arena_planned: bool = false
-var boss_defeated: bool = false
+var bosses_slain: int = 0
+var lair: Vector2i = Vector2i.ZERO # Top left room of the lair, while boss_arena_planned
+var rooms_at_last_boss: int = 0
+var lost_embers: int = 0 # For the death screen
+var saved_embers: int = 0
+var embers: int = 0 # Carried by the hero; lost if he dies
 
 
 func _ready():
 	randomize()
 	world_seed = randi()
+	layout = DungeonLayout.new(world_seed)
 	print("WorldManager: Session started with Seed: ", world_seed)
 	# Set Custom Mouse Cursor (2.0x size)
 	var cursor_tex = preload("res://src/Assets/kenney_tiny-dungeon/Tiles/tile_0060.png")
@@ -90,10 +108,10 @@ func _ready():
 func _process(_delta):
 	# --- ASYNC CHUNK LOADER ---
 	if _load_queue.is_empty():
-		# Queue drained — run batched neighbor refresh if pending
-		if _refresh_pending and _newly_loaded_batch.size() > 0:
-			_batch_refresh_neighbors()
+		if _refresh_pending:
 			_refresh_pending = false
+			if StatBus:
+				StatBus.map_updated.emit(active_chunks)
 		return
 	
 	if not is_instance_valid(world_root): return
@@ -126,14 +144,106 @@ func update_grid(player_pos: Vector2) -> void:
 		if not is_instance_valid(world_root): return # Wait for world root to be ready before updating pos
 		
 		current_grid_pos = new_grid_pos
+		_enter_place(biome_at(current_grid_pos))
+		var is_new := not session_visited_rooms.has(current_grid_pos)
 		if not session_visited_rooms.has(current_grid_pos):
 			session_visited_rooms.append(current_grid_pos)
 			print("WorldManager: Room Discovered: ", current_grid_pos, " | Total Visited: ", session_visited_rooms.size())
-			# Check extraction & boss conditions every time a new room is found
-			_check_extraction_spawn()
 			if not boss_arena_planned:
 				_check_boss_arena_spawn()
 		_recalculate_active_chunks()
+		if is_new:
+			save_run()
+
+func biome_at(chunk: Vector2i) -> Biome:
+	return BIOMES[layout.place_of(chunk)]
+
+func _enter_place(biome: Biome) -> void:
+	var sky := world_root.get_node_or_null("CanvasModulate") as CanvasModulate
+	if biome == current_biome:
+		if sky and not first_spawn_done:
+			sky.color = biome.ambient
+		return
+	current_biome = biome
+	if sky:
+		create_tween().tween_property(sky, "color", biome.ambient, 1.5 if first_spawn_done else 0.01)
+	var hero := get_tree().get_first_node_in_group("player") as Node2D
+	if hero and first_spawn_done:
+		StatBus.spawn_text.emit(hero.global_position, "You enter the " + biome.display_name, Color(0.95, 0.88, 0.6), true)
+
+# --- The run in progress -------------------------------------------------------------
+
+func save_run() -> void:
+	var hero := get_tree().get_first_node_in_group("player") as PlayerBase
+	if not enabled or not first_spawn_done or not _resume.is_empty() or not is_instance_valid(world_root) or hero == null or hero.is_dead:
+		return
+	var rooms := chunk_memory.duplicate(true)
+	for pos: Vector2i in active_chunks:
+		rooms[pos] = active_chunks[pos].get_state().duplicate(true)
+	for pos: Vector2i in rooms:
+		rooms[pos].erase("enemies_spawned") # The living ones come back, the dead ones are listed
+	var file := FileAccess.open(run_path, FileAccess.WRITE)
+	if file == null:
+		push_warning("WorldManager: the run could not be saved.")
+		return
+	file.store_var({
+		"version": RUN_VERSION, "seed": world_seed, "rooms": rooms, "arenas": layout.arenas,
+		"visited": session_visited_rooms, "killed": session_killed_enemies, "elites": defeated_elites_count,
+		"boss_planned": boss_arena_planned, "bosses_slain": bosses_slain, "lair": lair, "rooms_at_last_boss": rooms_at_last_boss,
+		"embers": embers, "portal": portal_instance.global_position if is_instance_valid(portal_instance) else null,
+		"job": Job.now(), "hero": SaveManager.pack(hero), "position": hero.global_position, "hp": hero.hp, "mp": hero.mp, "risen": hero.powers.risen,
+	})
+
+func _read_run() -> Dictionary:
+	if not FileAccess.file_exists(run_path):
+		return {}
+	var file := FileAccess.open(run_path, FileAccess.READ)
+	var data: Variant = file.get_var() if file and file.get_length() > 8 else null
+	return data if data is Dictionary and data.get("version") == RUN_VERSION else {}
+
+func has_saved_run() -> bool:
+	return not _read_run().is_empty()
+
+func delete_run() -> void:
+	if FileAccess.file_exists(run_path):
+		DirAccess.remove_absolute(run_path)
+
+## Puts the world back as it was. The main scene then takes the hero from resumed_hero().
+func load_run() -> bool:
+	var run := _read_run()
+	if run.is_empty():
+		return false
+	_reset_session()
+	_resume = run
+	world_seed = run["seed"]
+	layout = DungeonLayout.new(world_seed)
+	for pos: Vector2i in run["arenas"]:
+		layout.add_arena_chunk(pos, run["arenas"][pos])
+	chunk_memory = run["rooms"]
+	session_visited_rooms.assign(run["visited"])
+	session_killed_enemies.assign(run["killed"])
+	defeated_elites_count = run["elites"]
+	boss_arena_planned = run["boss_planned"]
+	bosses_slain = run["bosses_slain"]
+	lair = run["lair"]
+	rooms_at_last_boss = run["rooms_at_last_boss"]
+	embers = run["embers"]
+	return true
+
+func resumed_run() -> Dictionary:
+	return _resume
+
+## The hero stands in the world again.
+func finish_resume() -> void:
+	var way_home: Variant = _resume["portal"]
+	_resume = {}
+	if way_home is Vector2:
+		_open_portal(way_home)
+	StatBus.embers_changed.emit(embers)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree():
+		save_run()
 
 
 func _recalculate_active_chunks() -> void:
@@ -170,8 +280,7 @@ func _recalculate_active_chunks() -> void:
 		for pos in required_chunks:
 			if not active_chunks.has(pos):
 				_load_single_chunk(pos)
-		_batch_refresh_neighbors()
-		
+		first_spawn_done = true
 		if StatBus:
 			StatBus.map_updated.emit(active_chunks)
 		return
@@ -199,7 +308,7 @@ func _recalculate_active_chunks() -> void:
 
 func _load_single_chunk(pos: Vector2i) -> void:
 	var chunk = chunk_scene.instantiate()
-	chunk.biome = current_biome
+	chunk.biome = biome_at(pos)
 	
 	# Determine if it's an elite room
 	var was_existing_elite = false
@@ -222,44 +331,16 @@ func _load_single_chunk(pos: Vector2i) -> void:
 		chunk.set_state(chunk_memory[pos])
 		
 	chunk.initialize(pos)
-	_newly_loaded_batch.append(pos)
 	
 	# SAFE SPAWN: If this is the start chunk (0,0), find a valid floor for player
-	if pos == Vector2i.ZERO and not first_spawn_done:
-		first_spawn_done = true
+	if pos == Vector2i.ZERO and not first_spawn_done and _resume.is_empty():
 		_teleport_player_to_safe_zone(chunk)
 
-func _batch_refresh_neighbors() -> void:
-	if _newly_loaded_batch.is_empty(): return
-	
-	var needs_refresh: Dictionary = {} # pos -> true (used as a set)
-	for pos in _newly_loaded_batch:
-		for dir in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-			var n_pos = pos + dir
-			# Only refresh chunks that already existed (not newly loaded ones)
-			if active_chunks.has(n_pos) and not _newly_loaded_batch.has(n_pos):
-				needs_refresh[n_pos] = true
-	
-	for n_pos in needs_refresh.keys():
-		if active_chunks.has(n_pos):
-			var n_chunk = active_chunks[n_pos]
-			n_chunk._generate_from_pattern()
-			n_chunk._generate_collisions()
-	
-	_newly_loaded_batch.clear()
-	
-	if StatBus:
-		StatBus.map_updated.emit(active_chunks)
-
-func _refresh_neighbor_tiling(pos: Vector2i) -> void:
-	# Tell adjacent chunks to redraw their tiling because a new neighbor just appeared
-	for dir in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-		var n_pos = pos + dir
-		if active_chunks.has(n_pos):
-			var n_chunk = active_chunks[n_pos]
-			if n_chunk.has_method("_generate_from_pattern"):
-				n_chunk._generate_from_pattern() # Redraw tiles with neighbor awareness
-				n_chunk._generate_collisions()   # Update collisions too just in case
+## Redraws a chunk and its four neighbours after its doors changed.
+func rebuild_around(pos: Vector2i) -> void:
+	for dir: Vector2i in [Vector2i.ZERO, Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		if active_chunks.has(pos + dir):
+			active_chunks[pos + dir].rebuild()
 
 func _teleport_player_to_safe_zone(chunk: WorldChunk):
 	var player = get_tree().get_nodes_in_group("player").front()
@@ -293,10 +374,9 @@ func _find_world_root(silent: bool = false):
 			blood_root = null
 			blood_stain_count = 0
 			_load_queue.clear()
-			_newly_loaded_batch.clear()
 			_refresh_pending = false
 			if AudioManager:
-				AudioManager.play_music()
+				AudioManager.play_music(current_biome.music if current_biome else "dungeon")
 	else:
 		world_root = null
 		if enabled and not silent:
@@ -305,58 +385,44 @@ func _find_world_root(silent: bool = false):
 
 
 
-func _spawn_extraction_portal(override_grid_pos: Variant = null):
-	if not portal_scene or not is_instance_valid(world_root): return
-	
-	if is_instance_valid(portal_instance) or portal_spawned:
+## The way home. There is only ever one; a newer one replaces it.
+func _open_portal(at: Vector2) -> void:
+	if not is_instance_valid(world_root):
 		return
-
-	var grid_target: Vector2i = current_grid_pos
-	if override_grid_pos is Vector2i:
-		grid_target = override_grid_pos
-
-	var target_pos = Vector2(grid_target.x * 256.0 + 128.0, grid_target.y * 256.0 + 128.0)
-	if active_chunks.has(grid_target):
-		target_pos = active_chunks[grid_target].get_first_floor_pos()
-
-	var portal = portal_scene.instantiate()
-	portal_instance = portal
-	portal.global_position = target_pos
-	world_root.add_child(portal)
+	if is_instance_valid(portal_instance):
+		portal_instance.queue_free()
+	portal_instance = portal_scene.instantiate()
+	portal_instance.position = at
+	world_root.add_child(portal_instance)
 	portal_spawned = true
-	print("WorldManager: EXTRACTION PORTAL INITIALIZED at ", target_pos)
-	
-	var players = get_tree().get_nodes_in_group("player")
-	if StatBus and players.size() > 0:
-		StatBus.spawn_text.emit(players[0].global_position, "EXTRACTION SIGNAL ACTIVE!", Color.CYAN, true)
-	if StatBus:
-		StatBus.map_updated.emit(active_chunks)
+	StatBus.map_updated.emit(active_chunks)
 
-func _check_extraction_spawn():
-	if portal_spawned: return
-	var enough_elites = defeated_elites_count >= EXTRACTION_MIN_ELITES
-	var enough_exploration = (
-		session_killed_enemies.size() >= EXTRACTION_MIN_KILLS
-		and session_visited_rooms.size() >= EXTRACTION_MIN_ROOMS
-	)
-	if enough_elites or enough_exploration:
-		# Spawn portal in a safe neighboring or origin-ward visited room if possible so player doesn't instantly step on it mid-fight
-		var spawn_room = current_grid_pos
-		for i in range(session_visited_rooms.size() - 1, -1, -1):
-			var candidate = session_visited_rooms[i]
-			if candidate != current_grid_pos and active_chunks.has(candidate):
-				spawn_room = candidate
-				break
-		_spawn_extraction_portal(spawn_room)
+func add_embers(amount: int) -> void:
+	embers += amount
+	StatBus.embers_changed.emit(embers)
+	var hero := get_tree().get_first_node_in_group("player") as Node2D
+	if hero:
+		StatBus.spawn_text.emit(hero.global_position, "+%d ember%s" % [amount, "" if amount == 1 else "s"], SoulTheme.EMBER, true)
+	AudioManager.play("ember")
+
+## Rooms still to enter before the next lair is found.
+func rooms_to_lair() -> int:
+	return maxi(0, (LAIR_ROOMS_FIRST if bosses_slain == 0 else LAIR_ROOMS_NEXT) + rooms_at_last_boss - session_visited_rooms.size())
+
+func lair_center() -> Vector2:
+	return Vector2(lair + Vector2i.ONE) * chunk_size
 
 func _on_session_win():
 	print("WorldManager: Session Win - Saving progress and returning to Character Select.")
 	# Save the character's progress before leaving
 	var players = get_tree().get_nodes_in_group("player")
 	if players.size() > 0 and SaveManager and StatBus:
+		players[0].talents.award_first("escape")
 		SaveManager.save_character(StatBus.selected_character, players[0])
 		# Extraction is done: nothing later in this frame may kill the saved player.
 		players[0].iframe_timer = 1.0
+	Camp.bring_home(embers)
+	embers = 0
 	# The portal emits session_win from a physics callback, where removing the scene is not allowed.
 	_return_to_lobby.call_deferred()
 
@@ -364,17 +430,37 @@ func _return_to_lobby():
 	clear_session_state()
 	get_tree().change_scene_to_file("res://src/UI/CharacterSelect.tscn")
 
+## He falls, and what he carried goes out, but for what the jar saves.
+func _on_session_fail_embers() -> void:
+	Camp.bring_home(Camp.kept_after_death(embers))
+	embers = 0
+
 func _on_session_fail():
+	lost_embers = embers - Camp.kept_after_death(embers)
+	saved_embers = embers - lost_embers
+	_on_session_fail_embers()
 	print("WorldManager: Session Fail - Clearing character save immediately and transitioning to Death Summary.")
 	if SaveManager and StatBus:
-		var char_name = StatBus.selected_character if StatBus.selected_character != "" else "Knight"
-		SaveManager.clear_character(char_name)
+		SaveManager.clear_character(Job.now())
+	delete_run()
 	if AudioManager:
 		AudioManager.stop_music()
+		AudioManager.play("death")
 	# No limpiamos el estado de sesión inmediatamente para que la pantalla de muerte pueda leer las stats
 	get_tree().change_scene_to_file("res://src/UI/DeathScreen.tscn")
 
+## Ends the run for good and gets a new world ready.
 func clear_session_state():
+	delete_run()
+	_reset_session()
+
+## Back to the menu while the saved run stays.
+func leave_world() -> void:
+	_reset_session()
+
+func _reset_session() -> void:
+	_resume = {}
+	current_biome = BIOMES[DungeonLayout.Place.DUNGEON]
 	chunk_memory.clear()
 	active_chunks.clear()
 	session_killed_enemies.clear()
@@ -389,11 +475,13 @@ func clear_session_state():
 	is_elite_spawned = false
 	defeated_elites_count = 0
 	boss_arena_planned = false
-	boss_defeated = false
+	bosses_slain = 0
+	rooms_at_last_boss = 0
+	embers = 0
 	_load_queue.clear()
-	_newly_loaded_batch.clear()
 	_refresh_pending = false
 	world_seed = randi()
+	layout = DungeonLayout.new(world_seed)
 	print("WorldManager: Session state reset. NEW Seed: ", world_seed)
 	print("WorldManager: Session state cleared (Roguelite Reset).")
 	if AudioManager:
@@ -402,49 +490,34 @@ func clear_session_state():
 func mark_elite_as_defeated():
 	defeated_elites_count += 1
 	is_elite_spawned = false
-	print("WorldManager: Elite derrotado. Total: ", defeated_elites_count)
-	_check_extraction_spawn()
+	add_embers(EMBERS_ELITE)
 
 func mark_boss_as_defeated():
-	boss_defeated = true
-	print("WorldManager: BOSS DEFEATED! Victory sequence initiated.")
-	# Maybe drop a special item or trigger extraction portal directly?
-	_spawn_extraction_portal()
-	
-	if StatBus:
-		StatBus.spawn_text.emit(current_grid_pos * chunk_size + Vector2(128, 128), "VICTORY!", Color.GOLD, true)
+	bosses_slain += 1
+	rooms_at_last_boss = session_visited_rooms.size()
+	add_embers(EMBERS_BOSS * (bosses_slain + 1))
+	if boss_arena_planned:
+		_open_portal(lair_center())
+	else: # A boss called up from the debug menu
+		_open_portal(Vector2(current_grid_pos) * chunk_size + Vector2(128, 128))
+	boss_arena_planned = false
+	StatBus.spawn_text.emit(portal_instance.position, "The way home is open", Color(0.5, 0.9, 1.0), true)
+	AudioManager.play_music(current_biome.music)
+	save_run()
 
 func clear_boss_arena_lockdown(arena_id: String):
 	print("WorldManager: CLEARING BOSS ARENA LOCKDOWN for ", arena_id)
 	
-	var affected_chunks = []
-	
-	for p in active_chunks:
+	for p: Vector2i in active_chunks:
 		var chunk = active_chunks[p]
 		if chunk.internal_state.get("arena_id") == arena_id:
 			chunk.elite_active = false
 			chunk.elite_defeated_in_chunk = true
 			chunk.can_despawn = true
-			affected_chunks.append(chunk)
-			
-			for dir in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
-				if active_chunks.has(p + dir):
-					var n = active_chunks[p + dir]
-					if not n.internal_state.get("is_boss_arena", false) and not affected_chunks.has(n):
-						affected_chunks.append(n)
-						
-	# Pass 1: Reset all affected chunks to base patterns WITHOUT neighbor sealing
-	for c in affected_chunks:
-		c.ignore_neighbor_seals = true
-		c._generate_from_pattern()
-		c.ignore_neighbor_seals = false
-		
-	# Pass 2: Re-evaluate neighbor seals and collisions (now that everyone is open)
-	for c in affected_chunks:
-		c._generate_from_pattern()
-		c._generate_collisions()
-
-
+			layout.sealed.erase(p)
+	for p: Vector2i in active_chunks:
+		if active_chunks[p].internal_state.get("arena_id") == arena_id:
+			rebuild_around(p)
 
 func is_elite_room_tracked() -> bool:
 	# Check Active Chunks: If an elite is ALIVE, we don't spawn another one
@@ -463,6 +536,8 @@ func is_elite_room_tracked() -> bool:
 	return false
 
 func plan_boss_arena(center_coords: Vector2i):
+	boss_arena_planned = true
+	lair = center_coords
 	var arena_id = "arena_%d_%d" % [center_coords.x, center_coords.y]
 	for offset in BOSS_AREA_MAP.keys():
 		var target_pos = center_coords + offset
@@ -475,6 +550,7 @@ func plan_boss_arena(center_coords: Vector2i):
 		chunk_memory[target_pos]["sub_type"] = sub_type
 		chunk_memory[target_pos]["cleared"] = false
 		chunk_memory[target_pos]["arena_id"] = arena_id
+		layout.add_arena_chunk(target_pos, sub_type)
 		print("WorldManager: Boss Arena chunk planned at ", target_pos, " as ", sub_type)
 
 func trigger_megastructure_lockdown(arena_id: String):
@@ -487,53 +563,28 @@ func trigger_megastructure_lockdown(arena_id: String):
 func _check_boss_arena_spawn():
 	if boss_arena_planned: return
 
-	# Condition: player must have explored enough AND be strong enough
-	var rooms_explored = session_visited_rooms.size()
-	var players = get_tree().get_nodes_in_group("player")
-	var player_level = 1
-	if players.size() > 0 and "level" in players[0]:
-		player_level = players[0].level
-
-	print("WorldManager: Boss check — Level: %d/%d | Rooms: %d/%d" % [player_level, BOSS_MIN_LEVEL, rooms_explored, BOSS_MIN_ROOMS])
-
-	if player_level < BOSS_MIN_LEVEL or rooms_explored < BOSS_MIN_ROOMS:
+	if rooms_to_lair() > 0:
+		return
+	# Somewhere further out than here, so every lair draws him deeper into the world
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world_seed, "lair", bosses_slain])
+	for attempt in 300:
+		var spread := 0.9 if attempt < 100 else PI
+		var way := Vector2(current_grid_pos).angle() + rng.randf_range(-spread, spread)
+		var spot := current_grid_pos + Vector2i((Vector2.from_angle(way) * rng.randf_range(LAIR_DISTANCE, LAIR_DISTANCE + 3)).round())
+		if not BOSS_AREA_MAP.keys().all(func(o: Vector2i) -> bool: return _is_untouched(spot + o)):
+			continue
+		plan_boss_arena(spot)
+		var hero := get_tree().get_first_node_in_group("player") as Node2D
+		if hero:
+			StatBus.spawn_text.emit(hero.global_position, "You sense a lair. Its boss guards the way home", SoulTheme.EMBER, true)
+			AudioManager.play("roar", -12.0)
 		return
 
-	print("WorldManager: BOSS CONDITIONS MET (Lv%d, %d rooms). Planning Boss Arena..." % [player_level, rooms_explored])
-	var player_grid_pos = current_grid_pos
-	if player_grid_pos == Vector2i(-9999, -9999): player_grid_pos = Vector2i.ZERO
-	
-	var found_spot = false
-	var target_center: Vector2i
-	
-	# Attempt to find a free spot in 50 attempts
-	for attempt in range(50):
-		var angle = randf() * TAU
-		var dist = randi_range(10, 15)
-		var offset_vec = Vector2(cos(angle), sin(angle)) * dist
-		target_center = player_grid_pos + Vector2i(round(offset_vec.x), round(offset_vec.y))
-		
-		# Check if 2x2 is free in chunk_memory
-		var is_free = true
-		for offset in BOSS_AREA_MAP.keys():
-			if chunk_memory.has(target_center + offset):
-				is_free = false
-				break
-		
-		if is_free:
-			found_spot = true
-			break
-	
-	if found_spot:
-		boss_arena_planned = true
-		plan_boss_arena(target_center)
-		print("WorldManager: BOSS ARENA constructed at ", target_center)
-		
-		if StatBus:
-			if players.size() > 0:
-				StatBus.spawn_text.emit(players[0].global_position, "BOSS ANOMALY DETECTED!", Color.GOLD, true)
-	else:
-		print("WorldManager: FAILED to find free spot for Boss Arena after 50 attempts.")
+## Never loaded in this run, and out of sight of every room that is.
+func _is_untouched(chunk: Vector2i) -> bool:
+	var away := (chunk - current_grid_pos).abs()
+	return maxi(away.x, away.y) >= UNLOAD_RADIUS + 1 and not chunk_memory.has(chunk) and not active_chunks.has(chunk) and not layout.arenas.has(chunk)
 
 func _clear_all_elite_designations():
 	# 1. Clear Active Chunks
@@ -553,7 +604,6 @@ func _clear_all_elite_designations():
 func notify_enemy_death(id: String):
 	if id == "" or session_killed_enemies.has(id): return	
 	session_killed_enemies.append(id)
-	_check_extraction_spawn()
 	#print("WorldManager: Tracked death of ", id, " (Total: ", session_killed_enemies.size(), ")")
 	
 	#if session_killed_enemies.size() >= ELITE_GOAL_KILLS:
@@ -562,9 +612,14 @@ func notify_enemy_death(id: String):
 			#_recalculate_active_chunks()
 
 
+static func is_number_text(val: String) -> bool:
+	return val.trim_prefix("+").trim_suffix("!").is_valid_int()
+
 func _on_spawn_text(pos: Vector2, val: String, color: Color, is_crit: bool):
-	if not fct_scene or not is_instance_valid(world_root): return
+	# Only numbers are drawn in the world; SoulHUD shows the words
+	if not fct_scene or not is_instance_valid(world_root) or not is_number_text(val): return
 	var text_node = fct_scene.instantiate()
+	text_node.z_index = 50
 	world_root.add_child(text_node)
 	text_node.setup(pos, val, color, is_crit)
 
@@ -574,7 +629,7 @@ func _on_spawn_blood(pos: Vector2, damage: int):
 	if not is_instance_valid(blood_root):
 		blood_root = Node2D.new()
 		blood_root.name = "BloodRoot"
-		blood_root.z_index = 1
+		blood_root.z_index = 1 # The stains themselves lie on the ground
 		world_root.add_child(blood_root)
 		blood_stain_count = 0
 	
@@ -584,7 +639,7 @@ func _on_spawn_blood(pos: Vector2, damage: int):
 	splash.global_position = pos
 	splash.amount = particle_count
 	
-	var stain_count = clamp(int(damage / 25.0), 1, 4)
+	var stain_count = clamp(int(damage / 60.0), 1, 2)
 	for i in range(stain_count):
 		var stain = blood_stain_scene.instantiate()
 		blood_root.add_child(stain)

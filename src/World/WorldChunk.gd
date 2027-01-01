@@ -7,14 +7,13 @@ const TILE_SIZE = 16
 
 @export var biome: Biome
 
-## PATTERN DICTIONARY (Final 10 Curated Rooms)
-# Static patterns removed in favor of RoomGenerator.gd algorithm
-
 enum TileType { ROOF, FLOOR, WALL, ENTRY, FACADE, SHADOW }
 
 var grid_pos: Vector2i = Vector2i.ZERO
 var map_layer: TileMapLayer
 var static_body: StaticBody2D
+const DUNGEON: Biome = preload("res://src/World/Biomes/DungeonBiome.tres")
+const GRASS_EDGE := "res://src/Assets/World/town/edge.png"
 var artifact_scene = preload("res://src/Items/ArtifactItem.tscn")
 var elite_scorpion_scene = preload("res://src/Enemies/EliteScorpion.tscn")
 var elite_crab_scene = preload("res://src/Enemies/EliteCrab.tscn")
@@ -28,11 +27,14 @@ var is_elite_room: bool = false
 var can_despawn: bool = true # Elite rooms set this to false
 var elite_active: bool = false
 var elite_defeated_in_chunk: bool = false
-var ignore_neighbor_seals: bool = false
 var _chunk_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # Logical Buffer
 var logical_grid: Array = []
+var _scenery: Array[Scenery] = []
+var _stone_layer: TileMapLayer # Dungeon walls at the edge of open country
+var _wall_tops: Array[WallTop] = []
+var _houses: Array[House] = []
 var internal_state: Dictionary = { 
 	"opened_chests": [], 
 	"broken_decorations": [],
@@ -56,20 +58,12 @@ func set_state(state: Dictionary) -> void:
 		internal_state["broken_decorations"] = state["broken_decorations"]
 	if state.has("enemies_spawned"):
 		internal_state["enemies_spawned"] = state["enemies_spawned"]
-	if state.has("saved_pattern"):
-		internal_state["saved_pattern"] = state["saved_pattern"]
 	if state.has("is_boss_arena"):
 		internal_state["is_boss_arena"] = state["is_boss_arena"]
 	if state.has("sub_type"):
 		internal_state["sub_type"] = state["sub_type"]
 	if state.has("arena_id"):
 		internal_state["arena_id"] = state["arena_id"]
-	
-	# Boss arena: clear procedural pattern so initialize() generates the boss layout
-	var is_new_boss_arena = internal_state.get("is_boss_arena", false) and not state.get("saved_pattern", []).size() > 0
-	if is_new_boss_arena:
-		internal_state.erase("saved_pattern")
-
 
 func _ready():
 	if not biome:
@@ -87,8 +81,8 @@ func _setup_layer():
 		add_child(map_layer)
 	
 	map_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	map_layer.show_behind_parent = true
-	map_layer.z_index = -5 # Floor slightly behind player
+	map_layer.z_index = -10 # The ground is under everything; the rest is sorted by depth
+	y_sort_enabled = true
 	map_layer.visible = true
 
 func _setup_physics():
@@ -103,338 +97,305 @@ func _setup_physics():
 func initialize(pos: Vector2i) -> void:
 	_setup_layer()
 	_setup_physics()
-	
+
 	grid_pos = pos
 	position = Vector2(pos.x * 256.0, pos.y * 256.0)
-	
-	if WorldManager:
-		_chunk_rng.seed = hash(Vector3(pos.x, pos.y, WorldManager.world_seed))
-	else:
-		_chunk_rng.seed = hash(Vector2(pos.x, pos.y))
-	
-	_generate_from_pattern()
-	_generate_collisions()
+	_chunk_rng.seed = hash(Vector3(pos.x, pos.y, WorldManager.world_seed))
+
+	rebuild()
 
 	if internal_state.get("is_boss_arena", false):
 		print("WorldChunk: Boss Arena [%s] created at %s" % [internal_state.get("sub_type"), pos])
-		return 
+		return
 
 	_spawn_enemies()
 	_spawn_decorations()
+	_spawn_scenery()
+	_overgrow_doorways()
+
+## Redraws tiles and collisions, e.g. after a boss arena seals or opens.
+func rebuild() -> void:
+	_paint_tiles()
+	_generate_collisions()
+	_build_houses()
+
+func _cell_center(x: int, y: int) -> Vector2:
+	return Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
 
 func _spawn_decorations() -> void:
-	# Ignore boss rooms
-	if internal_state.get("is_boss_arena", false): return
-	
-	var rng = RandomNumberGenerator.new()
-	var chunk_seed = grid_pos.x * 374761393 + grid_pos.y * 668265263
-	rng.seed = chunk_seed
-	
-	# Spawn breakables on random floor tiles (approx 1% chance per floor tile)
-	for y in range(1, CHUNK_SIZE - 1):
-		for x in range(1, CHUNK_SIZE - 1):
-			if logical_grid[y][x] == TileType.FLOOR:
-				var deco_id = "deco_%d_%d" % [x, y]
-				if not internal_state["broken_decorations"].has(deco_id):
-					if rng.randf() < 0.01:
-						var obj = breakable_scene.instantiate()
-						obj.position = Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
-						add_child(obj)
-						# Connect to know when it's broken
-						if obj.has_signal("broken"):
-							obj.broken.connect(func(): _on_decoration_broken(deco_id))
-						elif obj.has_signal("tree_exited"):
-							obj.tree_exited.connect(func(): _on_decoration_broken(deco_id))
-					
-	# Spawn torches on walls and facades (approx 5-10% chance)
-	var torch_positions = []
-	for y in range(1, CHUNK_SIZE - 1):
-		for x in range(1, CHUNK_SIZE - 1):
-			var tile = logical_grid[y][x]
-			var can_place_torch = true
-			for t_pos in torch_positions:
-				if t_pos.y == y and abs(t_pos.x - x) < 3:
-					can_place_torch = false
-					break
-			
-			if not can_place_torch: continue
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([WorldManager.world_seed, grid_pos.x, grid_pos.y, "deco"])
 
-			if tile == TileType.WALL:
-				# Check if there is floor below (north wall)
-				if y + 1 < CHUNK_SIZE and logical_grid[y+1][x] == TileType.FLOOR:
-					if rng.randf() < 0.08:
-						var torch = torch_scene.instantiate()
-						torch.position = Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
-						add_child(torch)
-						torch_positions.append(Vector2i(x, y))
-			elif tile == TileType.FACADE:
-				# Spawn on facades with 14% chance for lush warm SOUL-style lighting
-				if rng.randf() < 0.14:
-					var torch = torch_scene.instantiate()
-					torch.position = Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
-					add_child(torch)
-					torch_positions.append(Vector2i(x, y))
+	# Crates and barrels stand in small groups along the walls
+	var spots: Array[Vector2i] = []
+	for y in range(2, CHUNK_SIZE - 2):
+		for x in range(2, CHUNK_SIZE - 2):
+			if not _open(x, y) or not _open(x, y - 1):
+				continue
+			if not _open(x - 1, y) or not _open(x + 1, y) or not _open(x, y - 2) or not _open(x, y + 1):
+				spots.append(Vector2i(x, y))
+	var taken: Dictionary = {}
+	if not spots.is_empty() and grid_pos != Vector2i.ZERO:
+		for group in rng.randi_range(0, biome.crate_groups):
+			var anchor: Vector2i = spots[rng.randi() % spots.size()]
+			var amount := rng.randi_range(1, 4)
+			for spot in spots:
+				if amount > 0 and not taken.has(spot) and (spot - anchor).length_squared() <= 2:
+					taken[spot] = true
+					amount -= 1
+	for spot: Vector2i in taken:
+		var kind := rng.randi()
+		var jitter := Vector2(rng.randi_range(-1, 1), rng.randi_range(-1, 1))
+		var deco_id := "deco_%d_%d" % [spot.x, spot.y]
+		if internal_state["broken_decorations"].has(deco_id):
+			continue
+		var obj: BreakableObject = breakable_scene.instantiate()
+		obj.kind = kind
+		obj.position = _cell_center(spot.x, spot.y) + jitter
+		obj.broken.connect(_on_decoration_broken.bind(deco_id))
+		add_child(obj)
+
+	if not biome.torches:
+		return
+	# Torches on wall faces, never closer than three cells on the same row
+	for y in range(1, CHUNK_SIZE - 1):
+		var last_x := -3
+		for x in range(1, CHUNK_SIZE - 1):
+			if logical_grid[y][x] == TileType.FACADE and x - last_x >= 3 and rng.randf() < 0.14:
+				var torch := torch_scene.instantiate()
+				torch.position = _cell_center(x, y)
+				add_child(torch)
+				last_x = x
+
+## Trees stand in loose woods, rocks and bushes between them. Two cells apart, so there is always a way through.
+func _spawn_scenery() -> void:
+	if biome.scenery_dir == "":
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([WorldManager.world_seed, grid_pos.x, grid_pos.y, "scenery"])
+	var town := _is_town()
+	if town:
+		_furnish_town(rng)
+		_overgrow_edges()
+	for gy in range(1, CHUNK_SIZE, 3):
+		for gx in range(1, CHUNK_SIZE, 3):
+			var x := gx + rng.randi_range(0, 1)
+			var y := gy + rng.randi_range(0, 1)
+			var woods := WorldManager.layout.patch(grid_pos, x, y, 1)
+			if town:
+				woods = -1.0
+			var roll := rng.randf()
+			var kind := ""
+			if roll < 0.06 + maxf(0.0, woods) * 0.65:
+				kind = Scenery.pick("dead" if town else "woods", rng)
+			elif roll > 0.86:
+				kind = Scenery.pick("rubble" if town else "open", rng)
+			var mirrored := rng.randf() < 0.5
+			var nudge := Vector2(rng.randi_range(-3, 3), rng.randi_range(-3, 3))
+			if kind == "" or not _clear_around(x, y) or (town and (WorldManager.layout.is_street(grid_pos, x, y) or _on_a_lot(x, y))):
+				continue
+			_place(kind, _cell_center(x, y) + nudge, mirrored)
+
+func _place(kind: String, at: Vector2, mirrored: bool = false) -> void:
+	var thing := Scenery.new()
+	thing.setup(kind, biome.scenery_dir, mirrored)
+	thing.position = at - Vector2(0, thing.lift)
+	add_child(thing)
+	_scenery.append(thing)
+
+# --- Towns ---
+
+func _is_town() -> bool:
+	return WorldManager.layout.place_of(grid_pos) == DungeonLayout.Place.TOWN
+
+func _build_houses() -> void:
+	for house in _houses:
+		house.queue_free()
+	_houses.clear()
+	if not _is_town():
+		return
+	for plan: Dictionary in WorldManager.layout.town_plan(grid_pos)["houses"]:
+		var house := House.new()
+		house.setup(plan["rect"], plan["kind"], biome.scenery_dir, hash([WorldManager.world_seed, grid_pos, plan["rect"].position]))
+		add_child(house)
+		_houses.append(house)
+
+## Grass from the fields next door creeps over the edge of the town.
+func _overgrow_edges() -> void:
+	for turn in 4:
+		var side: Vector2i = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT][turn]
+		if WorldManager.layout.place_of(grid_pos + side) != DungeonLayout.Place.FIELDS:
+			continue
+		_lay_grass([Vector2.ZERO, Vector2(256, 0), Vector2(256, 256), Vector2(0, 256)][turn], turn * PI / 2.0, 0.0, 256.0)
+
+## A ragged fringe of grass. It grows to the left of the line that starts at `at` and runs along `angle`.
+func _lay_grass(at: Vector2, angle: float, from: float, length: float) -> void:
+	var grass := Sprite2D.new()
+	grass.texture = load(GRASS_EDGE)
+	grass.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	grass.centered = false
+	grass.region_enabled = true
+	grass.region_rect = Rect2(from * 2.0, 0, length * 2.0, 40)
+	grass.scale = Vector2(0.5, 0.5)
+	grass.rotation = angle
+	grass.position = at
+	grass.z_index = -9
+	add_child(grass)
+
+## Where a doorway of the dungeon opens onto the land, grass creeps in over its last stones.
+func _overgrow_doorways() -> void:
+	var layout := WorldManager.layout
+	if not layout.is_open_country(grid_pos):
+		return
+	for side: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		if layout.is_open_country(grid_pos + side):
+			continue
+		var door := layout.doorway(grid_pos + side if side in [Vector2i.UP, Vector2i.LEFT] else grid_pos, side.y != 0)
+		if door.y == 0:
+			continue
+		var first := float(door.x * TILE_SIZE)
+		var last := float((door.x + door.y) * TILE_SIZE)
+		if side.x != 0:
+			first += TILE_SIZE # The first cell is the face of the wall above the doorway
+		match side:
+			Vector2i.UP: _lay_grass(Vector2(last, 16), PI, first, last - first)
+			Vector2i.RIGHT: _lay_grass(Vector2(240, last), -PI / 2.0, first, last - first)
+			Vector2i.DOWN: _lay_grass(Vector2(first, 240), 0.0, first, last - first)
+			Vector2i.LEFT: _lay_grass(Vector2(16, first), PI / 2.0, first, last - first)
+
+func _on_a_lot(x: int, y: int) -> bool:
+	var plan := WorldManager.layout.town_plan(grid_pos)
+	for lot: Rect2i in plan["graves"] + plan["yards"]:
+		if lot.grow(1).has_point(Vector2i(x, y)):
+			return true
+	return false
+
+## Graveyards, wells and carts on the lots without a house, and lamps along the street.
+func _furnish_town(rng: RandomNumberGenerator) -> void:
+	var plan := WorldManager.layout.town_plan(grid_pos)
+	for lot: Rect2i in plan["graves"]:
+		# Fence along the back, open to the street
+		for x in range(lot.position.x, lot.end.x):
+			if rng.randf() < 0.8:
+				_place("fence_iron", _cell_center(x, lot.position.y - 1) + Vector2(0, 4))
+		for y in range(lot.position.y, lot.end.y, 2):
+			for x in range(lot.position.x, lot.end.x, 2):
+				var spot := _cell_center(x, y) + Vector2(rng.randi_range(-1, 5), rng.randi_range(4, 8))
+				if rng.randf() < 0.8:
+					_place("grave_cross" if rng.randf() < 0.35 else "grave_stone", spot)
+	for lot: Rect2i in plan["yards"]:
+		for x in range(lot.position.x, lot.end.x):
+			if rng.randf() < 0.7:
+				_place("fence_wood", _cell_center(x, lot.position.y - 1) + Vector2(0, 4))
+		var middle := Vector2(lot.position * TILE_SIZE) + Vector2(lot.size * TILE_SIZE) / 2.0
+		_place(["well", "cart", "tree_dead"][rng.randi() % 3], middle + Vector2(rng.randi_range(-8, 8), 6), rng.randf() < 0.5)
+		if rng.randf() < 0.6:
+			_place("rock_small", middle + Vector2(-20 if rng.randf() < 0.5 else 20, 14))
+	if rng.randf() < 0.6:
+		var south := WorldManager.layout._street_x(grid_pos.x)
+		var y := WorldManager.layout._street_y(grid_pos.y) + 3
+		var x := south.x + south.y - 1
+		if _open(x, y) and _open(x, y - 1):
+			_place("lamp_lit" if rng.randf() < 0.5 else "lamp", _cell_center(x, y) + Vector2(5, 0))
+
+func _clear_around(x: int, y: int) -> bool:
+	for dy in range(-2, 2):
+		for dx in range(-1, 2):
+			if not _open(x + dx, y + dy):
+				return false
+	return true
+
+## A tree fades while the hero is hidden behind it.
+func fade_scenery(hero: Vector2) -> void:
+	for thing in _scenery:
+		var away := hero - thing.global_position
+		var hides := away.y < 0.0 and away.y > -34.0 and absf(away.x) < 14.0 and thing.texture.get_height() > 30
+		thing.self_modulate.a = move_toward(thing.self_modulate.a, 0.5 if hides else 1.0, 0.08)
 
 func _on_decoration_broken(id: String):
 	if not internal_state["broken_decorations"].has(id):
 		internal_state["broken_decorations"].append(id)
 
-func _generate_from_pattern() -> void:
-	if biome and biome.tileset and map_layer.tile_set != biome.tileset:
-		map_layer.tile_set = biome.tileset
-		
-	var ts = map_layer.tile_set
-	var source_id = 0
-	if ts:
-		if ts.tile_size.x > 0:
-			var ts_scale: float = float(TILE_SIZE) / float(ts.tile_size.x)
-			map_layer.scale = Vector2(ts_scale, ts_scale)
-		source_id = ts.get_source_id(0)
-		if source_id == -1: source_id = 0
-		
-	var pattern: Array[String] = []
-	
-	if internal_state.get("saved_pattern", []).size() > 0:
-		pattern = internal_state["saved_pattern"].duplicate()
-	elif internal_state.get("is_boss_arena", false):
-		var base_pattern = create_boss_wall_pattern(internal_state.get("sub_type", ""))
-		internal_state["saved_pattern"] = base_pattern
-		pattern = base_pattern.duplicate()
-	else:
-		# Use Procedural Room Generator with isolated per-chunk RNG (never reseed global RNG)
-		# Starting room (0,0) must always have all exits open
-		var is_spawn = (grid_pos == Vector2i.ZERO)
-		var base_pattern = RoomGenerator.generate_random_room(is_spawn, _chunk_rng)
-		internal_state["saved_pattern"] = base_pattern
-		pattern = base_pattern.duplicate()
-	
-	# --- NEIGHBOR TILECHECK (Dynamic Sealing) ---
-	if WorldManager and not ignore_neighbor_seals:
-		# North Edge (y=0)
-		var north_pos = grid_pos + Vector2i(0, -1)
-		if WorldManager.active_chunks.has(north_pos):
-			var n = WorldManager.active_chunks[north_pos]
-			if n.logical_grid.size() > 15:
-				if north_pos == Vector2i.ZERO:
-					# Force open corridor toward spawn room (border + 2 rows deep)
-					for open_x in range(6, 10):
-						pattern[0] = pattern[0].substr(0, open_x) + "+" + pattern[0].substr(open_x + 1)
-						pattern[1] = pattern[1].substr(0, open_x) + "." + pattern[1].substr(open_x + 1)
-						pattern[2] = pattern[2].substr(0, open_x) + "." + pattern[2].substr(open_x + 1)
-					# Wall flanks for the corridor (only if there was no floor there)
-					for flank_y in range(0, 3):
-						if pattern[flank_y][5] == "O": pattern[flank_y] = pattern[flank_y].substr(0, 5) + "#" + pattern[flank_y].substr(6)
-						if pattern[flank_y][10] == "O": pattern[flank_y] = pattern[flank_y].substr(0, 10) + "#" + pattern[flank_y].substr(11)
-				else:
-					var need_seal = false
-					for check_x in range(6, 10):
-						if pattern[0][check_x] == "+" and (n.logical_grid[15][check_x] == TileType.ROOF or n.logical_grid[15][check_x] == TileType.WALL): need_seal = true
-						elif (pattern[0][check_x] == "O" or pattern[0][check_x] == "#") and (n.logical_grid[15][check_x] == TileType.FLOOR or n.logical_grid[15][check_x] == TileType.ENTRY): need_seal = true
-					if need_seal:
-						for seal_x in range(5, 11):
-							pattern[0] = pattern[0].substr(0, seal_x) + "#" + pattern[0].substr(seal_x + 1)
-						
-		# South Edge (y=15)
-		var south_pos = grid_pos + Vector2i(0, 1)
-		if WorldManager.active_chunks.has(south_pos):
-			var n = WorldManager.active_chunks[south_pos]
-			if n.logical_grid.size() > 0:
-				if south_pos == Vector2i.ZERO:
-					for open_x in range(6, 10):
-						pattern[15] = pattern[15].substr(0, open_x) + "+" + pattern[15].substr(open_x + 1)
-						pattern[14] = pattern[14].substr(0, open_x) + "." + pattern[14].substr(open_x + 1)
-						pattern[13] = pattern[13].substr(0, open_x) + "." + pattern[13].substr(open_x + 1)
-					for flank_y in range(13, 16):
-						if pattern[flank_y][5] == "O": pattern[flank_y] = pattern[flank_y].substr(0, 5) + "#" + pattern[flank_y].substr(6)
-						if pattern[flank_y][10] == "O": pattern[flank_y] = pattern[flank_y].substr(0, 10) + "#" + pattern[flank_y].substr(11)
-				else:
-					var need_seal = false
-					for check_x in range(6, 10):
-						if pattern[15][check_x] == "+" and (n.logical_grid[0][check_x] == TileType.ROOF or n.logical_grid[0][check_x] == TileType.WALL): need_seal = true
-						elif (pattern[15][check_x] == "O" or pattern[15][check_x] == "#") and (n.logical_grid[0][check_x] == TileType.FLOOR or n.logical_grid[0][check_x] == TileType.ENTRY): need_seal = true
-					if need_seal:
-						for seal_x in range(5, 11):
-							pattern[15] = pattern[15].substr(0, seal_x) + "#" + pattern[15].substr(seal_x + 1)
-						
-		# West Edge (x=0)
-		var west_pos = grid_pos + Vector2i(-1, 0)
-		if WorldManager.active_chunks.has(west_pos):
-			var n = WorldManager.active_chunks[west_pos]
-			if n.logical_grid.size() > 10:
-				if west_pos == Vector2i.ZERO:
-					for open_y in range(6, 10):
-						pattern[open_y] = "+" + pattern[open_y].substr(1)
-						pattern[open_y] = pattern[open_y][0] + "." + pattern[open_y].substr(2)
-						pattern[open_y] = pattern[open_y].substr(0, 2) + "." + pattern[open_y].substr(3)
-					# Wall flanks for the corridor
-					for flank_x in range(0, 3):
-						if pattern[5][flank_x] == "O": pattern[5] = pattern[5].substr(0, flank_x) + "#" + pattern[5].substr(flank_x + 1)
-						if pattern[10][flank_x] == "O": pattern[10] = pattern[10].substr(0, flank_x) + "#" + pattern[10].substr(flank_x + 1)
-				else:
-					var need_seal = false
-					for check_y in range(6, 10):
-						if pattern[check_y][0] == "+" and (n.logical_grid[check_y][15] == TileType.ROOF or n.logical_grid[check_y][15] == TileType.WALL): need_seal = true
-						elif (pattern[check_y][0] == "O" or pattern[check_y][0] == "#") and (n.logical_grid[check_y][15] == TileType.FLOOR or n.logical_grid[check_y][15] == TileType.ENTRY): need_seal = true
-					if need_seal:
-						for seal_y in range(5, 11):
-							pattern[seal_y] = pattern[seal_y].substr(0, 0) + "#" + pattern[seal_y].substr(1)
-						
-		# East Edge (x=15)
-		var east_pos = grid_pos + Vector2i(1, 0)
-		if WorldManager.active_chunks.has(east_pos):
-			var n = WorldManager.active_chunks[east_pos]
-			if n.logical_grid.size() > 10:
-				if east_pos == Vector2i.ZERO:
-					for open_y in range(6, 10):
-						pattern[open_y] = pattern[open_y].substr(0, 15) + "+" + pattern[open_y].substr(16)
-						pattern[open_y] = pattern[open_y].substr(0, 14) + "." + pattern[open_y].substr(15)
-						pattern[open_y] = pattern[open_y].substr(0, 13) + "." + pattern[open_y].substr(14)
-					for flank_x in range(13, 16):
-						if pattern[5][flank_x] == "O": pattern[5] = pattern[5].substr(0, flank_x) + "#" + pattern[5].substr(flank_x + 1)
-						if pattern[10][flank_x] == "O": pattern[10] = pattern[10].substr(0, flank_x) + "#" + pattern[10].substr(flank_x + 1)
-				else:
-					var need_seal = false
-					for check_y in range(6, 10):
-						if pattern[check_y][15] == "+" and (n.logical_grid[check_y][0] == TileType.ROOF or n.logical_grid[check_y][0] == TileType.WALL): need_seal = true
-						elif (pattern[check_y][15] == "O" or pattern[check_y][15] == "#") and (n.logical_grid[check_y][0] == TileType.FLOOR or n.logical_grid[check_y][0] == TileType.ENTRY): need_seal = true
-					if need_seal:
-						for seal_y in range(5, 11):
-							pattern[seal_y] = pattern[seal_y].substr(0, 15) + "#" + pattern[seal_y].substr(16)
-						
-	# --- ELITE LOCKDOWN (Force Sealing) ---
-	if elite_active:
-		# Seal all 4 directions if they are exits
-		for seal_x in range(5, 11):
-			if pattern[0][seal_x] in ["+", "O"]: 
-				pattern[0] = pattern[0].substr(0, seal_x) + "#" + pattern[0].substr(seal_x + 1)
-			if pattern[15][seal_x] in ["+", "O"]: 
-				pattern[15] = pattern[15].substr(0, seal_x) + "#" + pattern[15].substr(seal_x + 1)
-		for seal_y in range(5, 11):
-			if pattern[seal_y][0] in ["+", "O"]: 
-				pattern[seal_y] = pattern[seal_y].substr(0, 0) + "#" + pattern[seal_y].substr(1)
-			if pattern[seal_y][15] in ["+", "O"]: 
-				pattern[seal_y] = pattern[seal_y].substr(0, 15) + "#" + pattern[seal_y].substr(16)
-	# --------------------------------------------
-	
-	# --------------------------------------------
-	
-	# Initialize logical grid
+func _open(x: int, y: int) -> bool:
+	return WorldManager.layout.is_floor(grid_pos, x, y)
+
+## Ready for the tiles of a biome, each cell made of two by two quarter tiles.
+func _dress_layer(layer: TileMapLayer, look: Biome) -> void:
+	layer.tile_set = Biome.quarter_tileset(look.tileset)
+	layer.scale = Vector2.ONE * (TILE_SIZE / 2.0) / float(layer.tile_set.tile_size.x)
+
+func _paint_tiles() -> void:
+	if biome and biome.tileset:
+		_dress_layer(map_layer, biome)
+	if biome != DUNGEON and _stone_layer == null:
+		_stone_layer = TileMapLayer.new()
+		_stone_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_stone_layer.z_index = -10
+		add_child(_stone_layer)
+		_dress_layer(_stone_layer, DUNGEON)
+	for top in _wall_tops:
+		top.queue_free()
+	_wall_tops.clear()
+
 	logical_grid.clear()
 	for y in range(CHUNK_SIZE):
-		logical_grid.append([])
+		var row: Array = []
 		for x in range(CHUNK_SIZE):
-			logical_grid[y].append(TileType.ROOF)
-	
-	# USE STABLE RNG for visual variations so they don't change on refresh
-	var base_seed = hash(grid_pos)
-	var rng = RandomNumberGenerator.new()
-	
-	# Parse ASCII and Set Cells Directly
+			row.append(_classify(x, y))
+		logical_grid.append(row)
+
+	# Each cell seeds its own rolls, so repainting never changes the look of a tile
+	var rng := RandomNumberGenerator.new()
+	var base_seed := hash([grid_pos.x, grid_pos.y])
 	for y in range(CHUNK_SIZE):
-		var row_str = pattern[y]
+		var tops: WallTop = null
 		for x in range(CHUNK_SIZE):
-			var tile_char = row_str[x]
-			var cell_pos = Vector2i(x, y)
-			
-			# SEED RNG specifically for this tile to prevent sequence shifting
-			rng.seed = base_seed + (y * CHUNK_SIZE + x)
-			
-			var atlas_coords = biome.get_tile_for_character(self, pattern, logical_grid, x, y, tile_char, rng)
-			map_layer.set_cell(cell_pos, source_id, atlas_coords)
+			rng.seed = base_seed + y * CHUNK_SIZE + x
+			var type: int = logical_grid[y][x]
+			var solid := type == TileType.WALL or type == TileType.ROOF
+			var look := biome
+			var layer := map_layer
+			# A wall face is part of the wall above it
+			if biome != DUNGEON and WorldManager.layout.is_dungeon_stone(grid_pos, x, y - 1 if type == TileType.FACADE else y):
+				look = DUNGEON
+				layer = _stone_layer
+			var tile := Vector2i.ZERO
+			if type == TileType.ROOF:
+				var roll := rng.randf()
+				tile = look.atlas_roof_var1 if roll < 0.01 else (look.atlas_roof_var2 if roll < 0.03 else look.atlas_roof)
+			elif not solid:
+				tile = look.get_floor_tile(_open, x, y, type, rng, WorldManager.layout.patch(grid_pos, x, y, 0) if look.scenery_dir != "" else 0.0)
+			# The upper edge, and the inner corners it runs into
+			var is_top := solid and (_open(x, y - 1) or (_open(x - 1, y - 1) and not _open(x - 1, y)) or (_open(x + 1, y - 1) and not _open(x + 1, y)))
+			if is_top and tops == null:
+				tops = WallTop.new(y)
+				add_child(tops)
+				_wall_tops.append(tops)
+			for qy in 2:
+				for qx in 2:
+					if type == TileType.WALL:
+						tile = look.get_wall_quarter(_open, x, y, qx * 2 - 1, qy * 2 - 1, rng)
+					var quarter := Vector2i(x * 2 + qx, y * 2 + qy)
+					var atlas := tile * 2 + Vector2i(qx, qy)
+					layer.set_cell(quarter, 0, atlas)
+					if is_top:
+						var size: Vector2i = layer.tile_set.tile_size
+						tops.add((layer.tile_set.get_source(0) as TileSetAtlasSource).texture, quarter, Rect2(atlas * size, size))
 
-func _is_floor_at(pattern: Array[String], x: int, y: int) -> bool:
-	if x >= 0 and x < CHUNK_SIZE and y >= 0 and y < CHUNK_SIZE:
-		return pattern[y][x] == "." or pattern[y][x] == "+"
-	
-	# Check Neighbor chunks
-	if not WorldManager: return false
-	var n_pos = grid_pos
-	var nx = x
-	var ny = y
-	if x < 0: n_pos.x -= 1; nx = CHUNK_SIZE - 1
-	elif x >= CHUNK_SIZE: n_pos.x += 1; nx = 0
-	if y < 0: n_pos.y -= 1; ny = CHUNK_SIZE - 1
-	elif y >= CHUNK_SIZE: n_pos.y += 1; ny = 0
-	
-	if WorldManager.active_chunks.has(n_pos):
-		var n = WorldManager.active_chunks[n_pos]
-		if n.logical_grid.size() > ny and n.logical_grid[ny].size() > nx:
-			var n_type = n.logical_grid[ny][nx]
-			# Shadows and Facades are logically floors for wall connections
-			return n_type == TileType.FLOOR or n_type == TileType.ENTRY or n_type == TileType.SHADOW or n_type == TileType.FACADE
-	return false
-
-func _is_wall_at(pattern: Array[String], x: int, y: int) -> bool:
-	if x >= 0 and x < CHUNK_SIZE and y >= 0 and y < CHUNK_SIZE:
-		return pattern[y][x] == "#" or pattern[y][x] == "O"
-	
-	# Check Neighbor chunks
-	if not WorldManager: return false
-	var n_pos = grid_pos
-	var nx = x
-	var ny = y
-	if x < 0: n_pos.x -= 1; nx = CHUNK_SIZE - 1
-	elif x >= CHUNK_SIZE: n_pos.x += 1; nx = 0
-	if y < 0: n_pos.y -= 1; ny = CHUNK_SIZE - 1
-	elif y >= CHUNK_SIZE: n_pos.y += 1; ny = 0
-	
-	if WorldManager.active_chunks.has(n_pos):
-		var n = WorldManager.active_chunks[n_pos]
-		if n.logical_grid.size() > ny and n.logical_grid[ny].size() > nx:
-			var n_type = n.logical_grid[ny][nx]
-			# Roofs are visually walls. Facades are logically floors.
-			return n_type == TileType.WALL or n_type == TileType.ROOF
-	return false
-
-func _is_facade_at(pattern: Array[String], x: int, y: int) -> bool:
-	if x >= 0 and x < CHUNK_SIZE and y >= 0 and y < CHUNK_SIZE:
-		# A facade is a floor tile with a wall to the north and floor to the south
-		return (pattern[y][x] == "." or pattern[y][x] == "+") and \
-			   _is_wall_at(pattern, x, y - 1) and \
-			   _is_floor_at(pattern, x, y + 1)
-	
-	# Check Neighbor chunks
-	if not WorldManager: return false
-	var n_pos = grid_pos
-	var nx = x
-	var ny = y
-	if x < 0: n_pos.x -= 1; nx = CHUNK_SIZE - 1
-	elif x >= CHUNK_SIZE: n_pos.x += 1; nx = 0
-	if y < 0: n_pos.y -= 1; ny = CHUNK_SIZE - 1
-	elif y >= CHUNK_SIZE: n_pos.y += 1; ny = 0
-	
-	if WorldManager.active_chunks.has(n_pos):
-		var n = WorldManager.active_chunks[n_pos]
-		if n.logical_grid.size() > ny and n.logical_grid[ny].size() > nx:
-			return n.logical_grid[ny][nx] == TileType.FACADE
-	return false
-
-func create_boss_wall_pattern(type: String) -> Array[String]:
-	var pattern: Array[String] = []
-	for y in range(CHUNK_SIZE):
-		var row = ""
-		for x in range(CHUNK_SIZE):
-			var tile = "."
-			var is_wall = false
-			if type.contains("T") and y == 0:
-				if x >= 6 and x <= 9: tile = "+"
-				else: is_wall = true
-			if type.contains("B") and y == 15: 
-				if x >= 6 and x <= 9: tile = "+"
-				else: is_wall = true
-			if type.contains("L") and x == 0:
-				if y >= 6 and y <= 9: tile = "+"
-				else: is_wall = true
-			if type.contains("R") and x == 15:
-				if y >= 6 and y <= 9: tile = "+"
-				else: is_wall = true
-			
-			if is_wall:
-				tile = "#"
-			
-			row += tile
-		pattern.append(row)
-	return pattern
+func _classify(x: int, y: int) -> int:
+	if not _open(x, y):
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				if _open(x + dx, y + dy):
+					return TileType.WALL
+		return TileType.ROOF
+	if not _open(x, y - 1) and _open(x, y + 1):
+		return TileType.FACADE
+	if not _open(x, y - 2) or not _open(x + 1, y):
+		return TileType.SHADOW
+	if x == 0 or y == 0 or x == CHUNK_SIZE - 1 or y == CHUNK_SIZE - 1:
+		return TileType.ENTRY
+	return TileType.FLOOR
 
 func _generate_collisions():
 	if not static_body: return
@@ -443,8 +404,6 @@ func _generate_collisions():
 	for child in static_body.get_children():
 		child.queue_free()
 		
-	var pattern = internal_state.get("saved_pattern", [])
-	
 	for y in range(CHUNK_SIZE):
 		var start_x_solid = -1
 		var start_x_facade = -1
@@ -455,12 +414,11 @@ func _generate_collisions():
 			var is_facade = (type == TileType.FACADE)
 			
 			# SOLID COLLISION GROUPING
-			if is_solid:
-				if start_x_solid == -1: start_x_solid = x
-			else:
-				if start_x_solid != -1:
-					_add_collision_rect(start_x_solid, x - 1, y)
-					start_x_solid = -1
+			if start_x_solid != -1 and (not is_solid or _open(x, y - 1) != _open(start_x_solid, y - 1)):
+				_add_collision_rect(start_x_solid, x - 1, y)
+				start_x_solid = -1
+			if is_solid and start_x_solid == -1:
+				start_x_solid = x
 			
 			# FACADE COLLISION GROUPING (Half-height)
 			if is_facade:
@@ -479,10 +437,11 @@ func _generate_collisions():
 func _add_collision_rect(x1: int, x2: int, y: int) -> void:
 	var width_tiles = (x2 - x1) + 1
 	var shape = RectangleShape2D.new()
-	shape.size = Vector2(width_tiles * TILE_SIZE, TILE_SIZE)
+	var recess := WallTop.RECESS if _open(x1, y - 1) else 0.0 # Room to pass behind the edge of the wall
+	shape.size = Vector2(width_tiles * TILE_SIZE, TILE_SIZE - recess)
 	var col_node = CollisionShape2D.new()
 	col_node.shape = shape
-	col_node.position = Vector2(x1 * TILE_SIZE + (width_tiles * TILE_SIZE) / 2.0, y * TILE_SIZE + (TILE_SIZE / 2.0))
+	col_node.position = Vector2(x1 * TILE_SIZE + (width_tiles * TILE_SIZE) / 2.0, y * TILE_SIZE + (TILE_SIZE + recess) / 2.0)
 	static_body.add_child(col_node)
 
 func _add_facade_collision_rect(x1: int, x2: int, y: int) -> void:
@@ -541,44 +500,6 @@ func find_closest_floor_pos(target_global: Vector2) -> Vector2:
 	# 3. Ultimate Safety: Room Center
 	return global_position + Vector2(128, 128)
 
-#func _spawn_enemies():
-	#if not enemy_scene or grid_pos == Vector2i.ZERO: return
-	#
-	#var wr = get_parent()
-	#if not wr: return
-	#
-	#for y in range(CHUNK_SIZE):
-		#for x in range(CHUNK_SIZE):
-			#if logical_grid[y][x] == TileType.FLOOR:
-				#if randf() < 0.006:
-					#var enemy_id = "e_%d_%d_%d_%d" % [grid_pos.x, grid_pos.y, x, y]
-					#
-					#if WorldManager and WorldManager.session_killed_enemies.has(enemy_id):
-						#continue
-					#
-					#var is_already_alive = false
-					#for e in get_tree().get_nodes_in_group("enemies"):
-						#if e.entity_id == enemy_id:
-							#is_already_alive = true
-							#break
-					#if is_already_alive: continue
-					#
-					## 5% Araña Elite, 10% Cangrejo Elite
-					#var roll = randf()
-					#var e
-					#if roll < 0.10: # Cangrejo (10%)
-						#e = elite_crab_scene.instantiate()
-						#e.died.connect(_on_elite_died)
-					#elif roll < 0.15: # Araña (5%, de 0.10 a 0.15)
-						#e = elite_scorpion_scene.instantiate()
-						#e.died.connect(_on_elite_died)
-					#else: # Normal (85%)
-						#e = enemy_scene.instantiate()
-						#e.died.connect(_on_enemy_died)
-					#
-					#e.entity_id = enemy_id
-					#e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8)
-					#wr.add_child(e)
 func _spawn_enemies():
 	if grid_pos == Vector2i.ZERO: return
 	if internal_state.get("enemies_spawned", false): return
@@ -590,25 +511,28 @@ func _spawn_enemies():
 	for y in range(CHUNK_SIZE):
 		for x in range(CHUNK_SIZE):
 			if logical_grid[y][x] == TileType.FLOOR:
-				# Base group spawn probability (Increased to 2.0%)
-				if _chunk_rng.randf() < 0.02: 
+				# Base group spawn probability
+				if _chunk_rng.randf() < biome.enemy_chance:
+					# Every foe rolls its own dice, so the others stay the same once he is dead
 					var enemy_id = "e_%d_%d_%d_%d" % [grid_pos.x, grid_pos.y, x, y]
+					var dice := RandomNumberGenerator.new()
+					dice.seed = hash([WorldManager.world_seed, enemy_id])
 					if WorldManager and WorldManager.session_killed_enemies.has(enemy_id): continue
 
-					var roll = _chunk_rng.randf()
+					var roll = dice.randf()
 					var e = null
 					
 					var is_elite = roll < 0.12
 					if is_elite: # 12% Elite
 						if biome and biome.elite_enemy_scenes.size() > 0:
-							var scene = biome.elite_enemy_scenes[_chunk_rng.randi() % biome.elite_enemy_scenes.size()]
+							var scene = biome.elite_enemy_scenes[dice.randi() % biome.elite_enemy_scenes.size()]
 							e = scene.instantiate()
 						else:
-							e = Instantiate.EliteScorpion() if _chunk_rng.randf() < 0.5 else Instantiate.EliteCrab()
+							e = Instantiate.EliteScorpion() if dice.randf() < 0.5 else Instantiate.EliteCrab()
 						e.died.connect(_on_elite_died)
 					else: # 88% Basic
 						if biome and biome.basic_enemy_scenes.size() > 0:
-							var scene = biome.basic_enemy_scenes[_chunk_rng.randi() % biome.basic_enemy_scenes.size()]
+							var scene = biome.basic_enemy_scenes[dice.randi() % biome.basic_enemy_scenes.size()]
 							e = scene.instantiate()
 						else:
 							e = Instantiate.Crab()
@@ -616,22 +540,29 @@ func _spawn_enemies():
 
 					e.entity_id = enemy_id
 					
-					# Level scales faster: +1 per 3 chunks from origin
-					var dist_from_origin = grid_pos.length()
-					e.level = 1 + int(floor(dist_from_origin / 3.0))
+					e.level = _enemy_level(dice)
 					
 					# Added small random jitter to prevent perfect stacking at spawn
-					var spawn_offset = Vector2(_chunk_rng.randf_range(-8, 8), _chunk_rng.randf_range(-8, 8))
+					var spawn_offset = Vector2(dice.randf_range(-8, 8), dice.randf_range(-8, 8))
 					e.global_position = global_position + Vector2(x * TILE_SIZE + 8, y * TILE_SIZE + 8) + spawn_offset
 					wr.add_child(e)
 
-# func _create_elite_instance() no longer needed, replaced by Instantiate singleton
+## Foes keep pace with the hero and get tougher the deeper you go.
+func _enemy_level(dice: RandomNumberGenerator) -> int:
+	var hero := get_tree().get_first_node_in_group("player") as PlayerBase
+	var hero_level := hero.level if hero else 1
+	return maxi(1, hero_level + int(grid_pos.length() / 5.0) - (1 if dice.randf() < 0.3 else 0))
 
 func _on_enemy_died(id: String):
 	if WorldManager:
 		WorldManager.notify_enemy_death(id)
 
 func _process(_delta):
+	if not _scenery.is_empty():
+		var hero := get_tree().get_first_node_in_group("player") as Node2D
+		if hero:
+			fade_scenery(hero.global_position)
+
 	# Boss Arena Ambush Logic (Elites no longer trigger lockdown and roam free)
 	if internal_state.get("is_boss_arena", false) and not elite_active and not elite_defeated_in_chunk:
 		var players = get_tree().get_nodes_in_group("player")
@@ -654,35 +585,28 @@ func trigger_lockdown(propagate: bool = true):
 	elite_active = true
 	can_despawn = false
 	
-	_generate_from_pattern()
-	_generate_collisions()
-	
-	# Force neighbor regeneration to seal their side of the doors
-	for dir in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
-		if WorldManager.active_chunks.has(grid_pos + dir):
-			var n = WorldManager.active_chunks[grid_pos + dir]
-			if not n.internal_state.get("is_boss_arena", false):
-				n._generate_from_pattern()
-				n._generate_collisions()
+	WorldManager.layout.sealed[grid_pos] = true
+	WorldManager.rebuild_around(grid_pos)
 	
 	if internal_state.get("is_boss_arena", false):
 		print("WorldChunk: Boss Arena sealed. Ready for boss spawn logic.")
 		if internal_state.get("sub_type") == "TL":
+			AudioManager.play("gate")
+			AudioManager.play("roar")
+			AudioManager.play_music("boss")
 			_spawn_boss()
 
 
 
 # Elite Spawning handled within _spawn_enemies()
 
-func _on_elite_died(_id):
+func _on_elite_died(id):
 	if WorldManager:
+		WorldManager.notify_enemy_death(id)
 		WorldManager.mark_elite_as_defeated()
 	
 	elite_defeated_in_chunk = true
 	can_despawn = true
-	
-	_generate_from_pattern()
-	_generate_collisions()
 
 func _spawn_boss():
 	var wr = get_parent()
@@ -691,9 +615,9 @@ func _spawn_boss():
 	var boss = null
 	if biome and biome.boss_scene:
 		boss = biome.boss_scene.instantiate()
-		boss.level = 10
+		boss.level = _boss_level()
 	else:
-		boss = Instantiate.Minotaur(10)
+		boss = Instantiate.Minotaur(_boss_level())
 		
 	# Spawn in the center of the 2x2 arena (boundary of the 4 chunks)
 	boss.global_position = global_position + Vector2(256, 256) 
@@ -703,6 +627,10 @@ func _spawn_boss():
 	
 	# Add Arena Light
 	_add_boss_arena_light(wr, boss.global_position)
+
+func _boss_level() -> int:
+	var hero := get_tree().get_first_node_in_group("player") as PlayerBase
+	return (hero.level if hero else 1) + 1 + WorldManager.bosses_slain
 
 func _add_boss_arena_light(wr: Node, center: Vector2):
 	var light = PointLight2D.new()
@@ -736,10 +664,6 @@ func _on_boss_died(_id):
 	elite_defeated_in_chunk = true
 	can_despawn = true
 	
-	# Open this chunk
-	_generate_from_pattern()
-	_generate_collisions()
-	
-	# Open other chunks in the same arena
+	# Open every chunk of the arena
 	if internal_state.has("arena_id") and WorldManager:
 		WorldManager.clear_boss_arena_lockdown(internal_state["arena_id"])

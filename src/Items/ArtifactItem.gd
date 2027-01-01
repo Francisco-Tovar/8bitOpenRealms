@@ -13,7 +13,7 @@ func _on_body_entered(body):
 	if body.is_in_group("player"):
 		print("ArtifactItem: Pulse established. Activating Chassis switch.")
 		if AudioManager:
-			AudioManager.play_relic()
+			AudioManager.play("loot_rare")
 		if StatBus:
 			StatBus.artifact_equipped.emit(true)
 		queue_free()

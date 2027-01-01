@@ -103,6 +103,7 @@ script = ExtResource("1_crab")
 shape = SubResource("CircleShape2D_crab")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=283792700]
+position = Vector2(0, -3)
 sprite_frames = SubResource("SpriteFrames_crab")
 animation = &"walk_down"
 autoplay = "walk_down"
@@ -119,9 +120,9 @@ polygon = PackedVector2Array(-10, -10, 0, -14, 10, -10, 14, 0, 10, 10, 0, 14, -1
 
 [node name="HPBar" type="ProgressBar" parent="." unique_id=194250993]
 offset_left = -8.0
-offset_top = -20.0
+offset_top = -23.0
 offset_right = 8.0
-offset_bottom = -16.0
+offset_bottom = -19.0
 theme_override_styles/fill = SubResource("StyleBoxFlat_hp")
 value = 100.0
 show_percentage = false

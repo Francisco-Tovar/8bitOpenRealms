@@ -3,9 +3,6 @@
 [ext_resource type="Script" uid="uid://ccovr77f5u6v6" path="res://src/UI/DeathScreen.gd" id="1_death"]
 [ext_resource type="Texture2D" uid="uid://2rniinyee406" path="res://src/Assets/Screens/diedBG.png" id="2_bg"]
 [ext_resource type="Texture2D" uid="uid://lfe85iei6dq7" path="res://src/Assets/Screens/diedTitle.png" id="3_title"]
-[ext_resource type="Texture2D" uid="uid://c6jcx00epiwtw" path="res://src/Assets/frame.png" id="4_frame"]
-[ext_resource type="Shader" uid="uid://dehhy5lrnyyus" path="res://src/Shaders/CRT.gdshader" id="5_crt"]
-
 [sub_resource type="Gradient" id="Gradient_band"]
 offsets = PackedFloat32Array(0, 0.5, 1)
 colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0.705882, 0, 0, 0, 0)
@@ -14,12 +11,6 @@ colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0.705882, 0, 0, 0, 0)
 gradient = SubResource("Gradient_band")
 fill_from = Vector2(0.5, 0)
 fill_to = Vector2(0.5, 1)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
-shader = ExtResource("5_crt")
-shader_parameter/scanline_count = 320.0
-shader_parameter/scanline_strength = 0.25
-shader_parameter/aberration_amount = 0.5
 
 [node name="DeathScreen" type="Control" unique_id=816142276]
 layout_mode = 3
@@ -148,28 +139,7 @@ offset_bottom = -50.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_font_sizes/font_size = 20
-text = "CONTINUE TO HUB"
+text = "Back to the Camp"
 
-
-[node name="Frame" type="TextureRect" parent="." unique_id=1030311744]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("4_frame")
-expand_mode = 1
-
-[node name="CRTOverlay" type="ColorRect" parent="." unique_id=1869853027]
-material = SubResource("ShaderMaterial_crt")
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
 
 [connection signal="pressed" from="ContinueButton" to="." method="_on_continue_button_pressed"]

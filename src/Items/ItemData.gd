@@ -39,16 +39,18 @@ enum Rarity {
 @export var stats: Dictionary = {
 	"max_hp": 0.0,
 	"max_mp": 0.0,
-	"att": 0,
-	"def": 0,
-	"spd": 0,
-	"dex": 0,
+	"strength": 0,
+	"dexterity": 0,
+	"intellect": 0,
+	"agility": 0,
+	"spirit": 0,
 	"vit": 0,
-	"wis": 0
+	"def": 0,
+	"spd": 0
 }
 
 # Stat Ranges (for rolling dynamic stats)
-# E.g., {"att": Vector2i(1, 6), "max_hp": Vector2i(10, 30)}
+# E.g., {"strength": Vector2i(1, 6), "max_hp": Vector2i(10, 30)}
 @export var stat_ranges: Dictionary = {}
 
 # If it's a weapon or shield
@@ -57,6 +59,7 @@ enum Rarity {
 @export var crit_bonus: float = 0.0
 @export var block_bonus: float = 0.0
 @export var item_level: int = 1
+@export var power: String = "" # One of Power.BOOK, only on talismans and trinkets
 @export var sell_value: int = 10
 @export var icon_path: String = ""
 
@@ -147,6 +150,8 @@ func roll_stats():
 	has_rolled = true
 
 func can_be_equipped_by(character_class: String) -> bool:
+	if not Job.can_use(character_class, self):
+		return false
 	if allowed_classes.is_empty():
 		return true
 	for allowed in allowed_classes:

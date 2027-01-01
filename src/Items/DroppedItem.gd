@@ -1,11 +1,13 @@
 extends Area2D
 class_name DroppedItem
+## An item on the ground. Picked up with a click from close by (see PlayerBase._try_pick_up).
 
 @export var item_resource: ItemData
 var is_flying: bool = false
 
 var is_mouse_hovering: bool = false
 var hover_time: float = 0.0
+var _reachable: bool = false
 
 func setup_item(item: ItemData):
 	if item:
@@ -23,6 +25,7 @@ func setup_item(item: ItemData):
 	queue_redraw()
 
 func _ready():
+	add_to_group("pickups")
 	if item_resource:
 		if not item_resource.has_rolled:
 			var base_path = item_resource.resource_path
@@ -34,7 +37,6 @@ func _ready():
 		$Sprite2D.texture = item_resource.icon
 		_apply_fitted_sprite_scale()
 	
-	body_entered.connect(_on_body_entered)
 	if not is_flying:
 		_ensure_safe_spawn()
 		var tween = create_tween().set_loops()
@@ -46,8 +48,8 @@ func _get_fitted_scale() -> Vector2:
 	var v_scale = item_resource.visual_scale if (item_resource and "visual_scale" in item_resource) else 1.0
 	if item_resource and item_resource.icon:
 		var max_dim = float(max(1, max(item_resource.icon.get_width(), item_resource.icon.get_height())))
-		# Target ~15px world size regardless of whether source icon is 16x16 or 128x128!
-		var base_fit = 15.0 / max_dim
+		# Target 16px world size, so a 16x16 art tile (stored at 3x) lands on whole pixels.
+		var base_fit = 16.0 / max_dim
 		return Vector2(base_fit, base_fit) * v_scale
 	return Vector2(0.75, 0.75) * v_scale
 
@@ -60,6 +62,12 @@ func _draw():
 	# SOUL-style ground rarity aura & vertical loot beam for Uncommon+ gear
 	var col = ItemData.get_rarity_color(item_resource.rarity)
 	draw_circle(Vector2(0, 4), 7.5, Color(0, 0, 0, 0.38))
+	if is_mouse_hovering:
+		# White when it can be picked up, grey when it is too far away
+		draw_arc(Vector2(0, 0), 12.0, 0.0, TAU, 24, Color.WHITE if _reachable else Color(0.6, 0.6, 0.65, 0.7), 1.0)
+	if item_resource.power != "": # A star above everything that has a power
+		for way: Vector2 in [Vector2(0, 6), Vector2(3, 0)]:
+			draw_line(Vector2(0, -16) - way, Vector2(0, -16) + way, Power.COLOR, 2.0)
 	if item_resource.type != ItemData.ItemType.CONSUMABLE:
 		draw_arc(Vector2(0, 3), 8.0, 0.0, TAU, 20, Color(col.r, col.g, col.b, 0.75), 1.3)
 		if item_resource.rarity >= ItemData.Rarity.RARE:
@@ -70,23 +78,22 @@ func _process(delta):
 	# Custom distance-based hover engine: 100% immune to CanvasLayer mouse interception!
 	if is_flying or not item_resource: return
 	
-	var m_pos = get_global_mouse_position()
-	var dist = global_position.distance_to(m_pos)
-	
-	# Radius threshold of 16.0 pixels provides a comfortable and generous interactive area!
-	if dist <= 16.0:
+	if not TouchControls.on and is_clickable_at(get_global_mouse_position()):
 		if not is_mouse_hovering:
 			is_mouse_hovering = true
 			hover_time = 0.0
 		else:
 			hover_time += delta
-			if hover_time >= 1.0:
+			if hover_time >= 0.25:
 				StatBus.show_tooltip.emit(item_resource, global_position)
+		_reachable = is_in_reach_of(get_tree().get_first_node_in_group("player"))
+		queue_redraw()
 	else:
 		if is_mouse_hovering:
 			is_mouse_hovering = false
 			hover_time = 0.0
 			StatBus.hide_tooltip.emit()
+			queue_redraw()
 
 func _exit_tree():
 	# Graceful cleanup to prevent ghost tooltips
@@ -96,7 +103,6 @@ func _exit_tree():
 func launch_item(start_pos: Vector2, target_pos: Vector2):
 	global_position = start_pos
 	is_flying = true
-	monitoring = false
 	
 	# Parabolic Arc Tweens: 0.4s flight time
 	var throw_time = 0.4
@@ -125,19 +131,14 @@ func launch_item(start_pos: Vector2, target_pos: Vector2):
 	await pos_tween.finished
 	
 	is_flying = false
-	monitoring = true
 	$Sprite2D.rotation = 0.0
 	
 	# Ensure safe positioning in case we landed on a wall
 	_ensure_safe_spawn()
 	
 	# Small landing visual sound
-	if AudioManager and AudioManager.has_method("play_hit"):
-		AudioManager.play_hit()
-		
-	# Spawn a small landing text/effect
-	if StatBus:
-		StatBus.spawn_text.emit(global_position, "*thud*", Color.DIM_GRAY, true)
+	if AudioManager and item_resource:
+		AudioManager.play_at("drop_rare" if item_resource.rarity >= ItemData.Rarity.RARE else "drop", global_position)
 		
 	# Fall into gentle idle hover animation
 	var hover_tween = create_tween().set_loops()
@@ -163,29 +164,23 @@ func _ensure_safe_spawn():
 		else:
 			global_position += push_dir * 8.0 
 
-func _on_body_entered(body):
-	if is_flying: return
-	if body.is_in_group("player"):
-		var inv = body.inventory
-		if inv and item_resource:
-			var added = inv.add_to_bag(item_resource, 1)
-			if added:
-				if is_mouse_hovering:
-					is_mouse_hovering = false
-					StatBus.hide_tooltip.emit()
-				
-				if item_resource.type == ItemData.ItemType.CONSUMABLE:
-					AudioManager.play_potion()
-				elif item_resource.rarity >= ItemData.Rarity.RARE:
-					AudioManager.play_relic()
-				else:
-					AudioManager.play_pickup()
-				
-				if StatBus:
-					var col = ItemData.get_rarity_color(item_resource.rarity)
-					StatBus.spawn_text.emit(global_position, "+ " + item_resource.name, col, item_resource.rarity >= ItemData.Rarity.RARE)
-					StatBus.loot_acquired.emit(item_resource, 1)
-				queue_free()
-			else:
-				if StatBus:
-					StatBus.spawn_text.emit(global_position, "Bag is Full!", Color.RED, true)
+func is_clickable_at(point: Vector2, slack: float = 0.0) -> bool:
+	return not is_flying and item_resource != null and global_position.distance_to(point) <= 14.0 + slack
+
+func is_in_reach_of(player: PlayerBase) -> bool:
+	return player != null and global_position.distance_to(player.global_position) <= player.pickup_reach
+
+func pick_up(player: PlayerBase) -> void:
+	if not player.inventory.add_to_bag(item_resource, 1):
+		StatBus.spawn_text.emit(global_position, "Bag is Full!", Color(1.0, 0.45, 0.45), true)
+		AudioManager.play("denied")
+		return
+	if item_resource.type == ItemData.ItemType.CONSUMABLE:
+		AudioManager.play("pickup")
+	elif item_resource.rarity >= ItemData.Rarity.RARE:
+		AudioManager.play("loot_rare")
+	else:
+		AudioManager.play("loot")
+	StatBus.loot_acquired.emit(item_resource, 1)
+	remove_from_group("pickups")
+	queue_free()

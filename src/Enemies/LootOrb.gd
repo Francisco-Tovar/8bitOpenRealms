@@ -34,5 +34,5 @@ func _ready():
 func _on_body_entered(body: Node2D) -> void:
     if body is PlayerBase:
         print("Loot Collected! Value: ", item_value, " Rarity: ", rarity)
-        # AudioManager.play("loot_pickup")
+        # AudioManager.play("loot")
         queue_free()

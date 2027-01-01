@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/Items/ItemData.gd" id="1"]
+[ext_resource type="Texture2D" path="res://src/Assets/World/npc/life_gem.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "life_gem"
+name = "LifeGem"
+icon = ExtResource("2")
+type = 5
+rarity = 4
+description = "A life not yet lived, held in stone. The Old Master at the camp can teach you a new job with it."
+max_stack = 99
+sell_value = 0

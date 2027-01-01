@@ -1,6 +1,7 @@
 extends EnemyBase
 
 var burst_timer = 0.0
+var _volleys := 0
 var burst_count = 0
 var elite_color: Color = Color(0, 0.4, 1.0) # Deep Blue
 var simple_sword_scene = preload("res://src/Items/weapons/SimpleSword.tscn")
@@ -8,12 +9,13 @@ var simple_sword_scene = preload("res://src/Items/weapons/SimpleSword.tscn")
 func _ready():
 	add_to_group("elites")
 	speed = 30.0 # Agile scorpion
-	hp = 300.0 # Adjusted
-	max_hp = 300.0
+	hp = 850.0
+	max_hp = 850.0
 	fire_rate = 1.0 # Burst logic handled in _process or timer
 	fire_timer = 1.0 # Wait 1s before first attack burst
 	can_despawn = true
 	exp_reward = 80.0
+	first_kill = "elite_scorpion"
 	
 	# Visual scale - adjusted for the new high-res sprite (was too small at 0.7)
 	scale = Vector2(1.0, 1.0)
@@ -33,7 +35,7 @@ func _physics_process(delta: float):
 	_update_directional_animation()
 
 func _update_directional_animation():
-	if velocity.length() < 5.0: return # Small threshold
+	if velocity.length() < 5.0 or _stagger_timer > 0.0: return # Small threshold
 	
 	var anim = "walk_down"
 	if abs(velocity.x) > abs(velocity.y):
@@ -54,22 +56,33 @@ func take_damage(amount: float):
 func _fire_pattern():
 	if not is_instance_valid(player_ref): return
 	
-	var dist = global_position.distance_to(player_ref.global_position)
+	var dist = global_position.distance_to(target().global_position)
 	if dist > 350.0: return 
 	
+	_volleys += 1
+	if _volleys % 3 == 2 and dist < 150.0: # The sting: straight ahead, and far
+		var sting := Telegraph.lane(target().global_position - global_position, 165.0, 24.0)
+		sting.time = 0.7
+		sting.damage = 70.0
+		sting.sound = "claw"
+		sting.shake = 4.0
+		cast(sting)
+		return
+
 	# Venom Burst: 5 fast bullets in a spread towards player
 	if BulletManager:
-		AudioManager.play_enemy_shoot()
-		var base_dir = (player_ref.global_position - global_position).normalized()
+		AudioManager.play_at("elite_shoot", global_position)
+		var base_dir = (target().global_position - global_position).normalized()
 		
 		for i in range(5):
 			var spread = deg_to_rad((i - 2) * 15.0) # -30, -15, 0, 15, 30
 			var dir = base_dir.rotated(spread)
 			# Spawn green bullets
-			BulletManager.spawn_bullet(global_position, dir, 180.0, false, 4.0, 20.0 * damage_multiplier)
+			BulletManager.spawn_bullet(global_position, dir, 180.0, false, 4.0, 26.0 * damage_multiplier)
 
 func _die():
 	print("EliteScorpion: EXTERMINATED!")
+	AudioManager.play_at("die_big", global_position)
 	drop_loot()
 		
 	# Signal Victory (Counters reset in WorldManager via mark_elite_as_defeated)

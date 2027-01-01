@@ -9,18 +9,18 @@ id = "health_potion_small"
 name = "Small Potion"
 icon = ExtResource("2_tex")
 type = 4
-description = "Restores 10 HP."
+description = "A small flask. Closes light wounds."
 allowed_classes = []
 max_stack = 4
 stats = {
 "max_hp": 0.0,
 "max_mp": 0.0,
-"att": 0,
+"strength": 0,
 "def": 0,
 "spd": 0,
-"dex": 0,
+"agility": 0,
 "vit": 0,
-"wis": 0
+"spirit": 0
 }
 base_melee_damage = 0.0
 base_ranged_damage = 0.0

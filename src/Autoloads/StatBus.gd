@@ -19,6 +19,10 @@ signal talent_points_changed(unspent: int)
 signal talents_updated()
 signal loot_acquired(item: Resource, count: int)
 signal boss_engaged(boss: Node)
+signal vendor_opened(npc: VendorNPC)
+signal fire_opened
+signal camp_changed
+signal embers_changed(carried: int)
 
 signal show_tooltip(item: ItemData, global_pos: Vector2)
 signal hide_tooltip()

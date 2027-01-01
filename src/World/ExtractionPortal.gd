@@ -11,10 +11,9 @@ func _ready() -> void:
 	if sprite:
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_to_group("portals")
-	body_entered.connect(_on_body_entered)
+	add_to_group("prompts")
 	_spawn_soul_motes()
-	# Check for people already standing inside on spawn
-	call_deferred("_check_initial_overlap")
+	AudioManager.play("portal")
 	print("ExtractionPortal: Ready.")
 
 func _process(delta: float) -> void:
@@ -86,13 +85,34 @@ func _spawn_soul_motes() -> void:
 	motes.color_ramp = color_ramp
 	add_child(motes)
 
-func _check_initial_overlap() -> void:
-	for body in get_overlapping_bodies():
-		_on_body_entered(body)
+# --- Going home is a choice: walk up and click it ---
 
-func _on_body_entered(body: Node) -> void:
-	if body.is_in_group("player"):
-		print("ExtractionPortal: Player reached extraction point!")
-		if StatBus:
-			StatBus.session_win.emit()
-		queue_free()
+const REACH := 44.0
+var _used := false
+
+func prompt() -> PackedStringArray:
+	return ["The Way Home", "Click to bring %d embers to the camp" % WorldManager.embers]
+
+func prompt_spot() -> Vector2:
+	return global_position + Vector2(0, -30)
+
+func shows_prompt_to(player: PlayerBase) -> bool:
+	return global_position.distance_to(player.global_position) < REACH * 2.0
+
+func is_in_reach_of(player: PlayerBase) -> bool:
+	return player != null and global_position.distance_to(player.global_position) <= REACH
+
+## Clicks from further away are blows at the enemy.
+func is_clickable_at(point: Vector2) -> bool:
+	return point.distance_to(global_position) <= 24.0 and is_in_reach_of(get_tree().get_first_node_in_group("player") as PlayerBase)
+
+func use() -> void:
+	var player := get_tree().get_first_node_in_group("player") as PlayerBase
+	if player.is_dead or _used:
+		return
+	_used = true
+	AudioManager.play("extract")
+	StatBus.session_win.emit()
+
+func highlight(on: bool) -> void:
+	modulate = Color(1.3, 1.3, 1.3) if on else Color.WHITE

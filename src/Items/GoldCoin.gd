@@ -1,5 +1,7 @@
 extends Area2D
 
+var value: int = 1
+
 func _ready():
 	add_to_group("gold")
 	
@@ -45,5 +47,5 @@ func _ensure_safe_spawn():
 func _on_body_entered(body):
 	if body.is_in_group("player"):
 		if body.has_method("collect_gold"):
-			body.collect_gold(1)
+			body.collect_gold(value)
 		queue_free()

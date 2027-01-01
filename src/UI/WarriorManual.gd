@@ -26,7 +26,7 @@ func show_manual():
 	show()
 	get_tree().paused = true
 	# Optional: play paper sound if AudioManager exists
-	# if AudioManager: AudioManager.play_paper_sound()
+	# if AudioManager: AudioManager.play("ui_open")
 
 func hide_manual():
 	hide()

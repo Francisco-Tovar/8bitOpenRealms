@@ -1,0 +1,311 @@
+Baseline of 31 December 2026, before any change to the balance. See tools/benchmark_builds.gd.
+A name with a minus is the full tree without that one talent.
+
+job         build                                        lvl weapon       boss s  pack s   ±%  falls  lost  casts
+Assassin    Bloodletter                                   10 dagger         14.1    10.3    2    0.0   0.9     17
+Assassin    Bloodletter                                   20 dagger          7.0     5.8    3    0.0   0.5     26
+Assassin    Bloodletter                                   30 dagger          3.4     3.6    3    0.0   0.1     36
+Assassin    Bloodletter                                   40 dagger          2.9     3.3    5    0.0   0.1     42
+Assassin    Bloodletter + Cutthroat                       30 dagger          5.9     5.4    4    0.0   0.2     31
+Assassin    Bloodletter + Phantom                         30 dagger          7.2     6.7    3    0.0   0.2     25
+Assassin    Bloodletter - Cold Steel                      30 dagger          4.3     5.0    4    0.0   0.1     42
+Assassin    Bloodletter - Knife in the Back               30 dagger          5.0     4.8    5    0.0   0.2     29
+Assassin    Bloodletter - No Mercy                        30 dagger          4.2     3.4    6    0.0   0.0     32
+Assassin    Bloodletter - Open Wounds                     30 dagger          4.4     3.5    6    0.0   0.1     32
+Assassin    Bloodletter - Red Harvest                     30 dagger          3.3     7.5    3    0.0   0.1     37
+Assassin    Bloodletter - Thirsting Blades                30 dagger          3.5     3.4    6    0.0   0.2     35
+Assassin    Bloodletter - Vital Points                    30 dagger          4.8     5.4    3    0.0   0.1     37
+Assassin    Cutthroat                                     10 dagger         12.5    10.1    3    0.0   0.8     24
+Assassin    Cutthroat                                     20 dagger          8.5     8.3    3    0.0   0.3     28
+Assassin    Cutthroat                                     30 dagger          6.1     6.3    3    0.0   0.2     27
+Assassin    Cutthroat                                     40 dagger          4.1     5.1    4    0.0   0.1     30
+Assassin    Cutthroat + Bloodletter                       30 dagger          3.3     4.5    3    0.0   0.4     36
+Assassin    Cutthroat + Phantom                           30 dagger          6.2     6.4    5    0.0   0.2     30
+Assassin    Cutthroat - Balanced Blades                   30 dagger          6.0     6.2    4    0.0   0.3     30
+Assassin    Cutthroat - Crippling Cuts                    30 dagger          5.7     6.9    3    0.0   0.3     32
+Assassin    Cutthroat - Fan of Knives                     30 dagger          7.0     7.4    4    0.0   0.2     26
+Assassin    Cutthroat - Pickpocket                        30 dagger          5.6     5.9    4    0.0   0.2     30
+Assassin    Cutthroat - Quick Hands                       30 dagger          6.1     6.0    4    0.0   0.2     28
+Assassin    Cutthroat - Ricochet                          30 dagger          6.0     7.4    2    0.0   0.3     30
+Assassin    Cutthroat - Two at Once                       30 dagger          7.6     7.1    3    0.0   0.4     18
+Assassin    No talents                                     1 dagger         32.1    28.2    1    1.1   2.2     13
+Assassin    No talents                                    10 dagger         21.9    24.6    2    0.0   0.9     16
+Assassin    No talents                                    20 dagger         16.0    18.0    2    0.0   0.8     19
+Assassin    No talents                                    30 dagger         11.6    14.0    1    0.0   0.4     21
+Assassin    No talents                                    40 dagger          9.5    11.2    2    0.0   0.2     19
+Assassin    No talents, first gear                        30 dagger         44.8    50.1    1    2.5   3.7     14
+Assassin    Phantom                                       10 dagger         19.4    19.3    2    0.0   0.5     16
+Assassin    Phantom                                       20 dagger         12.7    13.8    2    0.0   0.6     22
+Assassin    Phantom                                       30 dagger          8.8    10.6    2    0.0   0.1     20
+Assassin    Phantom                                       40 dagger          7.6     8.7    2    0.0   0.1     19
+Assassin    Phantom + Bloodletter                         30 dagger          4.0     7.6    2    0.0   0.2     30
+Assassin    Phantom + Cutthroat                           30 dagger          7.3     7.4    2    0.0   0.2     28
+Assassin    Phantom - Blur                                30 dagger          8.8    10.3    2    0.0   0.1     21
+Assassin    Phantom - First Blood                         30 dagger          9.4    11.6    2    0.0   0.1     19
+Assassin    Phantom - Long Shadows                        30 dagger          8.9    10.1    3    0.0   0.1     20
+Assassin    Phantom - Night Rush                          30 dagger          8.7    10.3    4    0.0   0.2     21
+Assassin    Phantom - Shadow Skin                         30 dagger          8.6    10.8    2    0.0   0.1     21
+Assassin    Phantom - Smoke Step                          30 dagger          8.2     9.7    2    0.0   0.2     22
+Assassin    Phantom - Twin Shade                          30 dagger          9.9    12.0    2    0.0   0.1     18
+Barbarian   Berserker                                     10 axe+axe        14.6    16.2    5    0.0   0.8     13
+Barbarian   Berserker                                     20 axe+axe        11.2    12.2    5    0.0   0.6     13
+Barbarian   Berserker                                     30 axe+axe         7.7    10.3    6    0.0   0.5     17
+Barbarian   Berserker                                     40 axe+axe         5.6     9.1    4    0.0   0.3     13
+Barbarian   Berserker + Ironhide                          30 axe+axe         9.1    11.0    4    0.0   0.4     14
+Barbarian   Berserker + Wolfheart                         30 axe+axe         9.4     8.6    5    0.0   0.5     13
+Barbarian   Berserker - Battle Frenzy                     30 axe+axe         8.1    11.5    5    0.0   0.5     16
+Barbarian   Berserker - Bloodthirst                       30 axe+axe         7.7    10.7    4    0.0   0.7     16
+Barbarian   Berserker - Boiling Blood                     30 axe+axe         8.5    11.9    4    0.0   0.5     13
+Barbarian   Berserker - Brutal Might                      30 axe+axe         9.0    12.0    4    0.0   0.6     16
+Barbarian   Berserker - Red Haze                          30 axe+axe         8.2    10.1    5    0.0   0.6     16
+Barbarian   Berserker - Savage Blows                      30 axe+axe         9.6    11.9    5    0.0   0.6     19
+Barbarian   Berserker - Wrath and Fury                    30 axe            10.7    12.8    5    0.0   0.5     20
+Barbarian   Ironhide                                      10 hammer         20.7    16.0    3    0.0   0.7     12
+Barbarian   Ironhide                                      20 hammer         13.4    10.4    6    0.0   0.6     13
+Barbarian   Ironhide                                      30 hammer         10.2     8.4    6    0.0   0.5     12
+Barbarian   Ironhide                                      40 hammer          7.7     7.3    5    0.0   0.3     16
+Barbarian   Ironhide + Berserker                          30 hammer          8.4     8.1    5    0.0   0.5     14
+Barbarian   Ironhide + Wolfheart                          30 hammer         12.7     9.0    6    0.0   0.4     11
+Barbarian   Ironhide - Fueled by Pain                     30 hammer          9.2     7.9    6    0.0   0.4     13
+Barbarian   Ironhide - Mountain's Wrath                   30 hammer         10.3    13.4    5    0.0   0.4     17
+Barbarian   Ironhide - Quake                              30 hammer         11.1    10.4    5    0.0   0.5     14
+Barbarian   Ironhide - Scar Tissue                        30 hammer          9.9     8.4    6    0.0   0.5     12
+Barbarian   Ironhide - Spiked Hide                        30 hammer          9.8     7.9    6    0.0   0.5     12
+Barbarian   Ironhide - Thick Hide                         30 hammer         10.3     8.1    7    0.0   0.6     13
+Barbarian   Ironhide - Too Angry to Die                   30 hammer          9.7     8.6    8    0.0   0.5     13
+Barbarian   No talents                                     1 hammer         24.2    24.4    4    0.4   1.4     15
+Barbarian   No talents                                    10 hammer         21.2    22.4    4    0.0   1.0     14
+Barbarian   No talents                                    20 hammer         16.5    18.2    4    0.0   0.8     16
+Barbarian   No talents                                    30 hammer         14.1    16.6    7    0.0   0.7     16
+Barbarian   No talents                                    40 hammer          9.5    13.8    4    0.0   0.4     17
+Barbarian   No talents, first gear                        30 hammer         39.9    46.6    3    2.7   3.7     21
+Barbarian   Wolfheart                                     10 hammer         23.1    16.2   11    0.0   0.5     12
+Barbarian   Wolfheart                                     20 hammer         15.2    10.6    5    0.0   0.3     12
+Barbarian   Wolfheart                                     30 hammer          9.6     8.8   11    0.0   0.2     16
+Barbarian   Wolfheart                                     40 hammer          7.3     7.6   10    0.0   0.1     18
+Barbarian   Wolfheart + Berserker                         30 hammer          9.4     9.7   15    0.0   0.2     15
+Barbarian   Wolfheart + Ironhide                          30 hammer         14.6    11.5   12    0.0   0.2     11
+Barbarian   Wolfheart - Crushing Roll                     30 hammer         13.9     9.6    7    0.0   0.4     14
+Barbarian   Wolfheart - Feast                             30 hammer          9.6     9.2    7    0.0   0.2     17
+Barbarian   Wolfheart - Howl                              30 hammer          8.7    11.1    4    0.0   0.3     15
+Barbarian   Wolfheart - Long Fangs                        30 hammer         13.6     9.2    5    0.0   0.2     10
+Barbarian   Wolfheart - Savage Leap                       30 hammer          8.7    10.5    3    0.0   0.3     18
+Barbarian   Wolfheart - Scent of Prey                     30 hammer          9.3     8.4    8    0.0   0.2     16
+Barbarian   Wolfheart - Wolf Blood                        30 hammer         10.1     8.5   15    0.0   0.1     19
+Druid       Hunter                                        10 bow            14.2    16.6    2    0.3   2.1     20
+Druid       Hunter                                        20 bow             8.5    12.2    3    0.1   1.8     29
+Druid       Hunter                                        30 bow             5.2     9.8    5    0.0   1.0     35
+Druid       Hunter                                        40 bow             4.2     8.2    7    0.0   0.5     31
+Druid       Hunter + Thornwarden                          30 bow             5.5     8.4    3    0.0   0.8     33
+Druid       Hunter + Wildrunner                           30 bow             9.9    11.5    2    0.0   0.8     23
+Druid       Hunter - Broadheads                           30 bow             5.6     9.3    5    0.0   1.1     32
+Druid       Hunter - Eagle Eye                            30 bow             6.8    10.1    2    0.0   1.0     28
+Druid       Hunter - Finishing Shot                       30 bow             6.4     9.3    3    0.0   1.1     28
+Druid       Hunter - Heartseeker                          30 bow             4.0     7.3    7    0.0   1.1     31
+Druid       Hunter - Long Shot                            30 bow             5.9     9.6    3    0.0   1.1     31
+Druid       Hunter - Quick Draw                           30 bow             5.3     9.0    5    0.0   1.1     30
+Druid       Hunter - True Aim                             30 bow             5.8    10.2    6    0.0   1.0     32
+Druid       No talents                                     1 bow            27.4    25.6    2    4.5   5.7     14
+Druid       No talents                                    10 bow            18.8    22.2    1    0.6   2.3     19
+Druid       No talents                                    20 bow            12.5    16.5    2    0.1   1.9     24
+Druid       No talents                                    30 bow            10.4    13.2    3    0.0   1.2     26
+Druid       No talents                                    40 bow             7.3     9.9    4    0.0   0.7     29
+Druid       No talents, first gear                        30 bow            40.3    48.3    3    7.0   8.2     13
+Druid       Thornwarden                                   10 bow            21.9    17.0    2    0.1   1.6     17
+Druid       Thornwarden                                   20 bow            11.7    11.2    2    0.0   1.3     30
+Druid       Thornwarden                                   30 bow             8.8     7.0    3    0.0   0.7     28
+Druid       Thornwarden                                   40 bow             7.1     6.3    4    0.0   0.4     26
+Druid       Thornwarden + Hunter                          30 bow             6.6     6.1    3    0.0   1.0     29
+Druid       Thornwarden + Wildrunner                      30 bow            10.5     9.1    2    0.0   0.6     22
+Druid       Thornwarden - Barbed Arrows                   30 bow             9.9     8.1    3    0.0   0.8     28
+Druid       Thornwarden - Bramble Mail                    30 bow             9.0     7.4    3    0.0   0.8     27
+Druid       Thornwarden - Clinging Vines                  30 bow             8.7     7.1    5    0.0   0.9     29
+Druid       Thornwarden - Grasping Roots                  30 bow             5.4     9.2    5    0.0   1.0     34
+Druid       Thornwarden - Hardened Bark                   30 bow             8.8     7.0    4    0.0   0.8     28
+Druid       Thornwarden - Oakskin                         30 bow             9.1     6.8    3    0.0   0.9     28
+Druid       Thornwarden - Overgrowth                      30 bow             9.9     9.7    3    0.0   0.8     26
+Druid       Wildrunner                                    10 bow            13.3    14.9    3    0.3   2.1     23
+Druid       Wildrunner                                    20 bow            10.5    11.7    2    0.0   1.3     22
+Druid       Wildrunner                                    30 bow             7.4     8.8    2    0.0   0.6     22
+Druid       Wildrunner                                    40 bow             6.3     7.6    3    0.0   0.4     19
+Druid       Wildrunner + Hunter                           30 bow             4.8     6.4    3    0.0   0.9     23
+Druid       Wildrunner + Thornwarden                      30 bow             6.0     8.0    3    0.0   0.6     20
+Druid       Wildrunner - Fleet Hooves                     30 bow             7.7     9.3    3    0.0   0.7     22
+Druid       Wildrunner - Forest Breath                    30 bow             7.4     9.7    3    0.0   0.8     24
+Druid       Wildrunner - Heart of the Wild                30 bow             7.3     9.3    3    0.0   0.8     23
+Druid       Wildrunner - Rain of Thorns                   30 bow             7.8    10.5    2    0.0   0.8     23
+Druid       Wildrunner - Split Arrow                      30 bow             7.7     9.8    2    0.0   0.6     24
+Druid       Wildrunner - Stampede                         30 bow             7.0     9.0    4    0.0   0.8     26
+Druid       Wildrunner - Wild Mending                     30 bow             7.1     9.1    2    0.0   0.7     25
+Necromancer Gravelord                                     10 staff          22.4    15.8    3    0.0   1.6     21
+Necromancer Gravelord                                     20 staff          18.3    12.6    2    0.0   1.2     22
+Necromancer Gravelord                                     30 staff          11.7     8.7    3    0.0   0.7     29
+Necromancer Gravelord                                     40 staff           8.2     6.8    3    0.0   0.4     34
+Necromancer Gravelord + Plaguebringer                     30 staff          10.4     6.7    3    0.0   0.8     31
+Necromancer Gravelord + Reaper                            30 staff           8.2     6.1    2    0.0   0.9     31
+Necromancer Gravelord - Bone Armor                        30 staff          12.4     8.6    2    0.0   0.9     29
+Necromancer Gravelord - Bone Shards                       30 staff          12.1     8.7    4    0.0   0.9     30
+Necromancer Gravelord - Bone Spikes                       30 staff          11.8     8.9    3    0.0   0.6     29
+Necromancer Gravelord - Corpse Burst                      30 staff          11.7     9.8    2    0.0   0.7     31
+Necromancer Gravelord - Death's Embrace                   30 staff          11.9     8.6    2    0.0   0.7     29
+Necromancer Gravelord - Grave Chill                       30 staff          11.5     8.4    3    0.0   0.9     26
+Necromancer Gravelord - Raise the Dead                    30 staff          15.9    10.8    3    0.0   0.7     25
+Necromancer No talents                                     1 staff          42.7    26.2    1    3.7   5.6     15
+Necromancer No talents                                    10 staff          30.7    24.9    2    0.0   1.9     19
+Necromancer No talents                                    20 staff          24.0    18.6    1    0.0   1.6     21
+Necromancer No talents                                    30 staff          17.2    14.4    3    0.0   1.0     24
+Necromancer No talents                                    40 staff          12.2    10.7    3    0.0   0.6     30
+Necromancer No talents, first gear                        30 staff          59.5    49.6    1    5.4   7.1     15
+Necromancer Plaguebringer                                 10 staff          19.1    11.7    2    0.0   1.7     30
+Necromancer Plaguebringer                                 20 staff          14.3     8.1    2    0.0   1.3     29
+Necromancer Plaguebringer                                 30 staff           9.7     6.9    3    0.0   0.6     32
+Necromancer Plaguebringer                                 40 staff           6.4     5.9    4    0.0   0.5     34
+Necromancer Plaguebringer + Gravelord                     30 staff          13.8     8.0    3    0.0   0.7     30
+Necromancer Plaguebringer + Reaper                        30 staff           7.5     5.8    3    0.0   0.8     31
+Necromancer Plaguebringer - Contagion                     30 staff           9.4     9.0    2    0.0   0.6     31
+Necromancer Plaguebringer - Foul Breath                   30 staff           9.3     6.9    4    0.0   0.8     31
+Necromancer Plaguebringer - Plague Cloud                  30 staff          12.9     8.1    5    0.0   0.9     29
+Necromancer Plaguebringer - Rotting Limbs                 30 staff           9.8     6.7    3    0.0   0.8     30
+Necromancer Plaguebringer - Strange Brews                 30 staff           9.6     6.7    5    0.0   0.7     32
+Necromancer Plaguebringer - Virulence                     30 staff          11.1     8.2    3    0.0   0.7     31
+Necromancer Plaguebringer - Withering                     30 staff          10.6     7.7    3    0.0   0.6     34
+Necromancer Reaper                                        10 staff          18.9    15.4    2    0.0   1.9     22
+Necromancer Reaper                                        20 staff          11.0    10.1    5    0.0   1.6     32
+Necromancer Reaper                                        30 staff           5.9     5.8    4    0.0   0.9     33
+Necromancer Reaper                                        40 staff           4.3     5.0    5    0.0   0.5     37
+Necromancer Reaper + Gravelord                            30 staff          11.5     7.8    4    0.0   0.8     28
+Necromancer Reaper + Plaguebringer                        30 staff           8.5     6.6    3    0.0   0.9     32
+Necromancer Reaper - Cold Hand                            30 staff           7.0     6.2    4    0.0   0.8     34
+Necromancer Reaper - Death's Door                         30 staff           7.2     6.3    5    0.0   1.0     32
+Necromancer Reaper - Grave Power                          30 staff           6.6     6.4    5    0.0   0.8     33
+Necromancer Reaper - Grim Harvest                         30 staff           8.1     7.5    5    0.0   0.7     34
+Necromancer Reaper - Ripe Souls                           30 staff           7.8     6.8    6    0.0   1.0     32
+Necromancer Reaper - Soul Drain                           30 staff           5.5     5.7    6    0.0   0.6     35
+Necromancer Reaper - Wide Harvest                         30 staff           7.3     7.5    3    0.0   0.8     30
+Sorceress   Frostweaver                                   10 staff          20.9    12.0    3    0.0   1.7     28
+Sorceress   Frostweaver                                   20 staff          16.6    10.2    4    0.0   0.9     30
+Sorceress   Frostweaver                                   30 staff          10.0     7.0    3    0.0   0.6     31
+Sorceress   Frostweaver                                   40 staff           7.3     6.0    3    0.0   0.3     33
+Sorceress   Frostweaver + Pyromancer                      30 staff           6.7     5.6    2    0.0   0.8     32
+Sorceress   Frostweaver + Stormcaller                     30 staff           9.9     5.8    5    0.0   0.7     32
+Sorceress   Frostweaver - Absolute Zero                   30 staff           6.7     7.0    3    0.0   0.5     31
+Sorceress   Frostweaver - Bitter Cold                     30 staff           9.9     7.3    3    0.0   0.6     31
+Sorceress   Frostweaver - Frozen Heart                    30 staff          10.7     7.5    4    0.0   0.7     32
+Sorceress   Frostweaver - Ice Armor                       30 staff          10.0     7.3    3    0.0   0.7     31
+Sorceress   Frostweaver - Numbing Touch                   30 staff          10.4     7.7    2    0.0   0.5     30
+Sorceress   Frostweaver - Shatter                         30 staff          12.4     8.1    3    0.0   0.6     30
+Sorceress   Frostweaver - Winter's Reach                  30 staff          10.5     8.6    2    0.0   0.7     30
+Sorceress   No talents                                     1 staff          28.8    20.1    2    5.3   6.5     19
+Sorceress   No talents                                    10 staff          20.5    16.6    3    0.8   2.4     23
+Sorceress   No talents                                    20 staff          17.2    14.1    2    0.0   1.6     22
+Sorceress   No talents                                    30 staff          12.2    10.2    4    0.0   1.1     26
+Sorceress   No talents                                    40 staff           8.6     8.3    4    0.0   0.6     30
+Sorceress   No talents, first gear                        30 staff          47.6    36.3    1    7.3   8.4     17
+Sorceress   Pyromancer                                    10 staff          16.4    12.7    5    0.2   2.4     21
+Sorceress   Pyromancer                                    20 staff          12.2    10.3    4    0.0   1.7     25
+Sorceress   Pyromancer                                    30 staff           7.4     6.0    6    0.0   1.0     30
+Sorceress   Pyromancer                                    40 staff           5.6     5.4    6    0.0   0.5     33
+Sorceress   Pyromancer + Frostweaver                      30 staff           8.1     6.9    5    0.0   0.6     31
+Sorceress   Pyromancer + Stormcaller                      30 staff           8.9     7.6    9    0.0   0.7     32
+Sorceress   Pyromancer - Combustion                       30 staff           8.1     6.6    6    0.0   0.9     31
+Sorceress   Pyromancer - Great Fireball                   30 staff           5.1     5.0    6    0.0   0.9     36
+Sorceress   Pyromancer - Ignite                           30 staff           9.1     7.2    4    0.0   1.0     31
+Sorceress   Pyromancer - Kindle                           30 staff           8.1     7.1    5    0.0   1.0     31
+Sorceress   Pyromancer - Quick Tongue                     30 staff           7.1     5.8    3    0.0   1.0     32
+Sorceress   Pyromancer - Twin Flame                       30 staff           7.4     6.5    5    0.0   0.9     30
+Sorceress   Pyromancer - White Heat                       30 staff           9.2     6.8    7    0.0   1.0     29
+Sorceress   Stormcaller                                   10 staff          11.5     8.4    3    0.0   1.9     29
+Sorceress   Stormcaller                                   20 staff           8.9     6.7    3    0.0   1.4     32
+Sorceress   Stormcaller                                   30 staff           5.8     5.0    4    0.0   0.9     32
+Sorceress   Stormcaller                                   40 staff           4.6     4.2    4    0.0   0.4     36
+Sorceress   Stormcaller + Frostweaver                     30 staff           5.7     5.4    5    0.0   0.5     32
+Sorceress   Stormcaller + Pyromancer                      30 staff           4.7     4.4    4    0.0   1.0     31
+Sorceress   Stormcaller - Conduit                         30 staff           5.5     4.8    4    0.0   1.0     33
+Sorceress   Stormcaller - Eye of the Storm                30 staff           7.8     5.9    4    0.0   0.8     31
+Sorceress   Stormcaller - Forked Lightning                30 staff           5.7     5.9    6    0.0   0.8     32
+Sorceress   Stormcaller - Lightning Step                  30 staff           5.9     4.9    7    0.0   1.0     33
+Sorceress   Stormcaller - Overload                        30 staff           6.2     4.8    5    0.0   0.8     30
+Sorceress   Stormcaller - Static Charge                   30 staff           6.0     5.2    4    0.0   1.0     30
+Sorceress   Stormcaller - Tempest                         30 staff           7.4     6.0    4    0.0   0.9     33
+Warrior     Berserker                                     10 sword          12.8    14.9    6    0.0   0.8     33
+Warrior     Berserker                                     20 sword           9.9    10.4    6    0.0   0.6     29
+Warrior     Berserker                                     30 sword           8.1     7.5    5    0.0   0.4     24
+Warrior     Berserker                                     40 sword           6.5     6.3    6    0.0   0.2     23
+Warrior     Berserker + Vanguard                          30 sword           9.6     9.5    4    0.0   0.4     23
+Warrior     Berserker + Warlord                           30 sword           9.4    10.6    6    0.0   0.3     37
+Warrior     Berserker - Battle Tempo                      30 sword           7.4     8.3    7    0.0   0.4     27
+Warrior     Berserker - Cyclone Training                  30 sword           9.0    10.0    6    0.0   0.4     23
+Warrior     Berserker - Endless Cyclone                   30 sword          10.1    12.5    6    0.0   0.4     25
+Warrior     Berserker - Executioner                       30 sword           9.1     8.0   10    0.0   0.3     23
+Warrior     Berserker - Iron Might                        30 sword           9.7     7.4    7    0.0   0.4     23
+Warrior     Berserker - Keen Edge                         30 sword           9.3     8.1    9    0.0   0.4     26
+Warrior     Berserker - Sweeping Blade                    30 sword           8.2     8.2    6    0.0   0.5     24
+Warrior     No talents                                     1 sword          27.4    49.9    2    0.9   1.3     32
+Warrior     No talents                                    10 sword          23.1    36.1    1    0.3   0.7     30
+Warrior     No talents                                    20 sword          20.0    31.0    2    0.1   0.8     28
+Warrior     No talents                                    30 sword          17.2    24.9    2    0.0   0.6     28
+Warrior     No talents                                    40 sword          14.3    18.2    2    0.0   0.3     17
+Warrior     No talents, first gear                        30 sword          42.5    96.7    6    3.0   3.6     31
+Warrior     Vanguard                                      10 sword          25.8    33.1    2    0.0   0.0     26
+Warrior     Vanguard                                      20 sword          16.3    20.9    2    0.0   0.0     25
+Warrior     Vanguard                                      30 sword          12.9    16.4    3    0.0   0.0     25
+Warrior     Vanguard                                      40 sword          12.1    13.3    2    0.0   0.0     14
+Warrior     Vanguard + Berserker                          30 sword          11.2    12.6    6    0.0   0.0     27
+Warrior     Vanguard + Warlord                            30 sword          16.9    20.4    2    0.0   0.0     32
+Warrior     Vanguard - Aegis of the Realm                 30 sword          11.2    16.2    3    0.0   0.5     24
+Warrior     Vanguard - Ironclad Bulwark                   30 sword          13.1    16.2    3    0.0   0.0     25
+Warrior     Vanguard - Shield Slam                        30 sword          14.5    17.4    3    0.0   0.0     23
+Warrior     Vanguard - Spiked Mail                        30 sword          13.6    16.9    4    0.0   0.0     25
+Warrior     Vanguard - Stalwart Guard                     30 sword          13.5    16.1    3    0.0   0.0     24
+Warrior     Vanguard - Sword Parry                        30 sword          15.3    18.9    5    0.0   0.0     24
+Warrior     Vanguard - Unbreakable                        30 sword          13.1    15.9    2    0.0   0.0     26
+Warrior     Warlord                                       10 sword          19.1    28.7    3    0.0   0.9     25
+Warrior     Warlord                                       20 sword          16.8    23.8    2    0.0   0.6     33
+Warrior     Warlord                                       30 sword          14.0    17.1    4    0.0   0.3     34
+Warrior     Warlord                                       40 sword          11.0    14.5    6    0.0   0.2     34
+Warrior     Warlord + Berserker                           30 sword           7.6    11.7    3    0.0   0.3     35
+Warrior     Warlord + Vanguard                            30 sword           9.7    14.6    2    0.0   0.3     38
+Warrior     Warlord - Battle Breathing                    30 sword          13.5    18.5    3    0.0   0.4     34
+Warrior     Warlord - Crushing Roll                       30 sword          17.4    18.9    3    0.0   0.4     20
+Warrior     Warlord - Field Alchemy                       30 sword          13.3    17.9    3    0.0   0.4     35
+Warrior     Warlord - Fleet Footwork                      30 sword          13.0    17.4    3    0.0   0.4     31
+Warrior     Warlord - Spoils of War                       30 sword          13.2    17.4    4    0.0   0.4     36
+Warrior     Warlord - Vitality of the Bear                30 sword          13.9    18.2    3    0.0   0.5     34
+Warrior     Warlord - War Banner                          30 sword          16.4    19.7    3    0.0   0.3     32
+
+Other weapons, level 30:
+Barbarian   Berserker                                     30 axe            11.5    12.8    4    0.0   0.5     19
+Barbarian   Berserker                                     30 axe+axe         7.3    11.0    7    0.0   0.6     17
+Barbarian   Berserker                                     30 greataxe        8.6    11.0    9    0.0   0.6     18
+Barbarian   Berserker                                     30 greatsword     10.3    11.1    6    0.0   0.6     17
+Barbarian   Berserker                                     30 hammer          7.7    13.1    4    0.0   0.5     18
+Barbarian   Berserker                                     30 sword          11.7    13.4    6    0.0   0.5     20
+Barbarian   Berserker                                     30 sword+sword     8.7    11.0    4    0.0   0.5     18
+Barbarian   Ironhide                                      30 axe            11.6    10.4    5    0.0   0.4     16
+Barbarian   Ironhide                                      30 greataxe        9.9     7.9    9    0.0   0.4     12
+Barbarian   Ironhide                                      30 greatsword     11.1     8.0    7    0.0   0.5     13
+Barbarian   Ironhide                                      30 hammer          9.6     7.9    8    0.0   0.5     13
+Barbarian   Ironhide                                      30 sword          12.7    10.2    5    0.0   0.5     14
+Barbarian   Wolfheart                                     30 axe            14.0    10.1    4    0.0   0.1     14
+Barbarian   Wolfheart                                     30 greataxe       11.9     8.7   12    0.0   0.2     13
+Barbarian   Wolfheart                                     30 greatsword     12.2     8.2    9    0.0   0.1     13
+Barbarian   Wolfheart                                     30 hammer         11.0     9.2   13    0.0   0.2     15
+Barbarian   Wolfheart                                     30 sword          16.1     9.9    3    0.0   0.1     15
+Warrior     Berserker                                     30 axe             7.2     7.1    6    0.0   0.4     28
+Warrior     Berserker                                     30 dagger          7.6     7.1    8    0.0   0.4     16
+Warrior     Berserker                                     30 greataxe        5.3     8.4    5    0.0   0.5     31
+Warrior     Berserker                                     30 greatsword      5.8     7.5    5    0.0   0.6     31
+Warrior     Berserker                                     30 hammer          5.9     7.7    5    0.0   0.6     30
+Warrior     Berserker                                     30 sword           8.4     7.8   10    0.0   0.3     22
+Warrior     Vanguard                                      30 axe            12.1    16.0    5    0.0   0.0     27
+Warrior     Vanguard                                      30 dagger         13.0    13.6    1    0.0   0.0     12
+Warrior     Vanguard                                      30 greataxe        8.9    12.7    3    0.0   0.2     28
+Warrior     Vanguard                                      30 greatsword      9.4    12.4    4    0.0   0.2     27
+Warrior     Vanguard                                      30 hammer          8.4    13.0    4    0.0   0.1     28
+Warrior     Vanguard                                      30 sword          13.2    16.3    3    0.0   0.0     25
+Warrior     Warlord                                       30 axe            13.4    17.3    2    0.0   0.3     34
+Warrior     Warlord                                       30 dagger         13.1    14.8    5    0.0   0.4     34
+Warrior     Warlord                                       30 greataxe       10.3    14.1    4    0.0   0.4     37
+Warrior     Warlord                                       30 greatsword     11.7    14.9    4    0.0   0.4     38
+Warrior     Warlord                                       30 hammer         10.7    14.5    4    0.0   0.4     35
+Warrior     Warlord                                       30 sword          13.6    17.0    5    0.0   0.4     34

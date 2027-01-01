@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://cfrmgpc8yxin6"
+path="res://.godot/imported/grim.fnt-7feb7706eb616702f8dc59f3cc353dec.fontdata"
+
+[deps]
+
+source_file="res://src/Assets/ui/grim.fnt"
+dest_files=["res://.godot/imported/grim.fnt-7feb7706eb616702f8dc59f3cc353dec.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

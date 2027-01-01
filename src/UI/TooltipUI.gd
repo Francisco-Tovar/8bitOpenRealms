@@ -9,6 +9,7 @@ extends PanelContainer
 var current_item: ItemData = null
 var is_ctrl_held: bool = false
 var _compare_rt: RichTextLabel = null
+var _power_label := Label.new() # What a talisman or trinket can do, apart from its numbers
 
 func _ready():
 	visible = false
@@ -16,6 +17,11 @@ func _ready():
 	z_index = 100 # Keep on top of all UI elements
 	custom_minimum_size = Vector2(280, 0)
 	
+	_power_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_power_label.custom_minimum_size.x = 260
+	SoulTheme.style_label(_power_label, 13, Power.COLOR)
+	$VBox.add_child(_power_label)
+	$VBox.move_child(_power_label, desc_label.get_index() + 1)
 	if compare_label:
 		compare_label.visible = false
 		_compare_rt = RichTextLabel.new()
@@ -31,18 +37,7 @@ func _ready():
 	StatBus.show_tooltip.connect(_on_show_tooltip)
 	StatBus.hide_tooltip.connect(_on_hide_tooltip)
 	
-	# Custom StyleBoxTexture using the premium slate-blue/grey metal tile (tile_0015)
-	var sb = StyleBoxTexture.new()
-	sb.texture = preload("res://src/Assets/uiPack/Tiles/Large tiles/Thick outline/tile_0015.png")
-	sb.texture_margin_left = 8.0
-	sb.texture_margin_top = 8.0
-	sb.texture_margin_right = 8.0
-	sb.texture_margin_bottom = 8.0
-	sb.content_margin_left = 10
-	sb.content_margin_top = 10
-	sb.content_margin_right = 10
-	sb.content_margin_bottom = 10
-	add_theme_stylebox_override("panel", sb)
+	add_theme_stylebox_override("panel", SoulTheme.make_panel_style(SoulTheme.BG_HUD_CARD))
 
 func _process(_delta):
 	if visible:
@@ -116,25 +111,17 @@ func _update_tooltip_content():
 	name_label.text = current_item.name
 	name_label.add_theme_color_override("font_color", rarity_color)
 	
-	var stylebox = StyleBoxFlat.new()
-	stylebox.bg_color = Color(0.1, 0.1, 0.1, 0.95)
-	stylebox.border_width_left = 2
-	stylebox.border_width_top = 2
-	stylebox.border_width_right = 2
-	stylebox.border_width_bottom = 2
-	stylebox.border_color = rarity_color
-	stylebox.corner_radius_top_left = 4
-	stylebox.corner_radius_top_right = 4
-	stylebox.corner_radius_bottom_right = 4
-	stylebox.corner_radius_bottom_left = 4
-	stylebox.content_margin_left = 8
-	stylebox.content_margin_top = 8
-	stylebox.content_margin_right = 8
-	stylebox.content_margin_bottom = 8
-	add_theme_stylebox_override("panel", stylebox)
+	add_theme_stylebox_override("panel", SoulTheme.make_flat(SoulTheme.BG_INSET, rarity_color, 3, 10))
 	
 	desc_label.text = rarity_text + " | " + current_item.description
+	if current_item.type == ItemData.ItemType.WEAPON:
+		desc_label.text += "\n" + WeaponClass.describe(current_item)
+	elif ArmorWeight.of(current_item) >= 0:
+		desc_label.text += "\n" + ArmorWeight.describe(current_item)
 	
+	var owner_now := get_tree().get_first_node_in_group("player") as PlayerBase
+	_power_label.text = Power.describe(current_item, owner_now != null and owner_now.powers.risen)
+	_power_label.visible = _power_label.text != ""
 	# Base attributes display
 	var stats_text = ""
 	
@@ -189,7 +176,8 @@ func _update_tooltip_content():
 				has_potential = int(r_val[1]) > 0
 				
 		if val != 0 or has_potential:
-			stats_text += "%s: +%d%s\n" % [stat_name.to_upper(), val, range_str]
+			var label: String = Job.bar_name() if stat_name == "max_mp" else str(Attributes.LABELS.get(stat_name, stat_name.capitalize()))
+			stats_text += "%s: +%d%s%s\n" % [label, val, range_str, " (does little for a %s)" % Job.now() if Attributes.is_weak(stat_name) else ""]
 
 	if "crit_bonus" in current_item and current_item.crit_bonus > 0.001:
 		stats_text += "CRIT CHANCE: +%d%%\n" % int(round(current_item.crit_bonus * 100.0))
@@ -201,8 +189,9 @@ func _update_tooltip_content():
 	# Class restrictions
 	if not current_item.allowed_classes.is_empty():
 		stats_text += "Classes: " + ", ".join(current_item.allowed_classes) + "\n"
-	else:
-		stats_text += "Classes: All\n"
+	elif InventoryComponent.slot_index_for_type(current_item.type) != -1:
+		var can := Job.ALL.keys().filter(func(job: String) -> bool: return Job.can_use(job, current_item))
+		stats_text += "Classes: %s\n" % ("All" if can.size() == Job.ALL.size() else ", ".join(can))
 		
 	stats_label.text = stats_text
 	
@@ -239,24 +228,27 @@ func _show_comparison():
 		_compare_rt.visible = false
 		return
 		
-	var eq_item: ItemData = inv.equipment[slot_idx]
-	var verdict: Dictionary = EquipmentModal.get_compare_verdict(current_item, eq_item)
+	var worn: Array[ItemData] = inv.items_replaced_by(current_item)
+	var verdict: Dictionary = EquipmentModal.get_compare_verdict(current_item, worn)
 	var v_col: Color = verdict["color"]
 	var v_hex: String = "#" + v_col.to_html(false)
 	var lines: Array[String] = []
 	lines.append("[color=%s][b]%s[/b][/color]" % [v_hex, str(verdict["text"])])
 
-	if not eq_item:
+	if inv.equip_problem(current_item) != "":
+		lines.append("[color=#ff5c5c]%s[/color]" % inv.equip_problem(current_item))
+	if worn.is_empty():
 		lines.append("[color=#7cf592]vs (Empty Slot) — upgrades everything![/color]")
 	else:
-		var eq_hex: String = "#" + ItemData.get_rarity_color(eq_item.rarity).to_html(false)
-		lines.append("vs [color=%s]%s[/color]" % [eq_hex, eq_item.name])
+		for eq_item in worn:
+			var eq_hex: String = "#" + ItemData.get_rarity_color(eq_item.rarity).to_html(false)
+			lines.append("vs [color=%s]%s[/color]" % [eq_hex, eq_item.name])
 		for entry in EquipmentModal.STAT_ORDER:
 			var k: String = str(entry["key"])
-			var lbl_name: String = str(entry["label"])
+			var lbl_name: String = EquipmentModal.label_of(entry)
 			var is_pct: bool = bool(entry["is_pct"])
 			var nv: float = EquipmentModal.get_item_stat_value(current_item, k)
-			var ev: float = EquipmentModal.get_item_stat_value(eq_item, k)
+			var ev: float = EquipmentModal.sum_stat(worn, k)
 			if absf(nv) < 0.01 and absf(ev) < 0.01:
 				continue
 			var suffix: String = "%" if is_pct else ""

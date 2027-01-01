@@ -5,19 +5,23 @@ extends Node
 
 const SAVE_PATH := "user://save.json"
 
+## TestHeroes puts its own file here. It must not be named in this script: the save system loads first,
+## and would drag the whole game in with it in the wrong order.
+var path := SAVE_PATH
+
 # The fields we persist from player
 const SAVED_FIELDS := [
 	"level", "exp", "exp_required", "gold",
 	"base_max_hp", "base_max_mp",
 	"initial_base_melee_damage", "initial_base_ranged_damage",
-	"base_att", "base_def", "base_spd", "base_dex", "base_vit", "base_wis"
+	"base_att", "base_def", "base_spd", "base_agility", "base_vit", "base_spirit"
 ]
 
 ## Returns a Dictionary with all saves, keyed by character name.
 func _load_all() -> Dictionary:
-	if not FileAccess.file_exists(SAVE_PATH):
+	if not FileAccess.file_exists(path):
 		return {}
-	var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file = FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		push_warning("SaveManager: could not open save file for reading.")
 		return {}
@@ -30,7 +34,7 @@ func _load_all() -> Dictionary:
 	return parsed
 
 func _write_all(data: Dictionary) -> void:
-	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file = FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_error("SaveManager: could not open save file for writing!")
 		return
@@ -47,6 +51,18 @@ func load_character(char_name: String) -> Dictionary:
 ## Saves a player node's progression data under char_name.
 func save_character(char_name: String, player: Node) -> void:
 	var all = _load_all()
+	all[char_name] = pack(player)
+	_write_all(all)
+	print("SaveManager: saved [%s] — lvl %d, gold %d" % [char_name, int(player.get("level")), int(player.get("gold"))])
+
+## Saves something that is not a hero, e.g. the camp.
+func save_slot(slot_name: String, data: Dictionary) -> void:
+	var all = _load_all()
+	all[slot_name] = data
+	_write_all(all)
+
+## Everything about the hero that lasts, as plain data.
+func pack(player: Node) -> Dictionary:
 	var slot := {}
 	for field in SAVED_FIELDS:
 		if field in player:
@@ -58,13 +74,7 @@ func save_character(char_name: String, player: Node) -> void:
 	# Save talents if present
 	if "talents" in player and player.talents and player.talents.has_method("serialize_talents"):
 		slot["talents"] = player.talents.serialize_talents()
-		
-	all[char_name] = slot
-	_write_all(all)
-	
-	var lvl = player.get("level") if "level" in player else 1
-	var gld = player.get("gold") if "gold" in player else 0
-	print("SaveManager: saved [%s] — lvl %d, gold %d" % [char_name, lvl, gld])
+	return slot
 
 ## Applies saved data onto a freshly instantiated player node.
 func apply_save(char_name: String, player: Node) -> void:
@@ -72,19 +82,18 @@ func apply_save(char_name: String, player: Node) -> void:
 	if slot.is_empty():
 		print("SaveManager: no save found for [%s], starting fresh." % char_name)
 		return
-		
-	# Legacy backwards compatibility mapping
-	if slot.has("max_hp") and not slot.has("base_max_hp"):
-		player.set("base_max_hp", slot["max_hp"])
-	if slot.has("base_melee_damage") and not slot.has("initial_base_melee_damage"):
-		player.set("initial_base_melee_damage", slot["base_melee_damage"])
-	if slot.has("base_ranged_damage") and not slot.has("initial_base_ranged_damage"):
-		player.set("initial_base_ranged_damage", slot["base_ranged_damage"])
-		
+	unpack(slot, player)
+	print("SaveManager: loaded [%s] — lvl %d, gold %d" % [char_name, int(player.get("level")), int(player.get("gold"))])
+
+func unpack(slot: Dictionary, player: Node) -> void:
 	for field in SAVED_FIELDS:
 		if slot.has(field) and field in player:
 			player.set(field, slot[field])
 			
+	# Base stats come from the level, not the save, so balance changes reach old heroes too
+	if player.has_method("apply_level_growth"):
+		player.apply_level_growth()
+
 	# Load inventory if present in slot and player
 	if slot.has("inventory") and "inventory" in player and player.inventory and player.inventory.has_method("deserialize_inventory"):
 		player.inventory.deserialize_inventory(slot["inventory"])
@@ -105,10 +114,9 @@ func apply_save(char_name: String, player: Node) -> void:
 		player.set("hp", player.get("max_hp"))
 	if "stamina" in player and "max_stamina" in player:
 		player.set("stamina", player.get("max_stamina"))
-		
-	var lvl = player.get("level") if "level" in player else 1
-	var gld = player.get("gold") if "gold" in player else 0
-	print("SaveManager: loaded [%s] — lvl %d, gold %d" % [char_name, lvl, gld])
+
+func erase_all() -> void:
+	_write_all({})
 
 ## Deletes saved data for a character (called on death).
 func clear_character(char_name: String) -> void:
